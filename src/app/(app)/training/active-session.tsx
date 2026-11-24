@@ -40,6 +40,7 @@ import {
 import { formatSet, setWeight, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
+import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
 import { discardSession, finishSession, getPrevious, saveDay, saveDraft, setExerciseNote, setUnilateral } from "./actions";
 
 type Props = {
@@ -391,10 +392,12 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
         res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
       }
       if (!res.ok) {
+        hapticError();
         setFinishError(res.error);
         schedule();
         return;
       }
+      hapticSuccess();
       ended.current = true;
       try {
         localStorage.removeItem(storageKey);
@@ -899,7 +902,10 @@ function SessionBlock({
         </button>
         <button
           type="button"
-          onClick={() => onChange((b) => ({ ...b, setCount: Math.min(30, b.setCount + 1) }))}
+          onClick={() => {
+            hapticTap();
+            onChange((b) => ({ ...b, setCount: Math.min(30, b.setCount + 1) }));
+          }}
           aria-label="Add a set"
           className="tap inline-flex h-9 items-center gap-1 px-1.5 text-sm text-fg-2 hover:text-fg"
         >

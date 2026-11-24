@@ -1,0 +1,27 @@
+{
+  "name": "sblift-ios",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SBLift for iPhone: a Capacitor shell that loads the production site (remote mode). The website is built and deployed separately.",
+  "scripts": {
+    "sync": "node scripts/prepare-web.mjs && cap sync ios",
+    "open": "cap open ios",
+    "build:sim": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build",
+    "build:device": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build",
+    "archive": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/SBLift.xcarchive archive",
+    "prepare": "node scripts/prepare-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2",
+    "typescript": "5.9.3"
+  }
+}

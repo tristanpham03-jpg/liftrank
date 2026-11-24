@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { trackClientEvent } from "@/app/(app)/track-action";
 import { Button } from "@/components/ui/button";
+import { nativeShare } from "@/lib/native";
 
 /** Native share sheet when available, clipboard otherwise. */
 export function ShareButton({
@@ -28,7 +29,9 @@ export function ShareButton({
 
   async function share() {
     if (event) void trackClientEvent(event);
-    if (typeof navigator !== "undefined" && navigator.share) {
+    const inApp = await nativeShare({ title, text, url });
+    if (inApp === "shared" || inApp === "cancelled") return;
+    if (inApp === null && typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title, text, url });
         return;

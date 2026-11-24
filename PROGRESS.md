@@ -1,6 +1,27 @@
 # SBLift (formerly LiftRank): Progress
 
-_Last updated: 2026-10-15 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
+_Last updated: 2026-11-24 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
+
+## 2026-11-24 iPhone app (Capacitor), branch `ios-app` (NOT merged, pushed or deployed)
+
+- **What:** `ios-app/`, a Capacitor 8 shell (bundle ID `app.sblift.ios`) that loads the site. Guide, test results and limitations: `docs/ios-app.md`. Plan: `docs/ios-capacitor-plan.md`.
+- **Native side:**
+  - launch screen and launch cover until the first page loads; offline page that retries;
+  - navigation pinned to the site; edge-swipe back; `sblift://` links;
+  - Universal Links (Release only, needs a paid team); background grace period;
+  - `SBLiftNative.shareFile`; permissions text; privacy manifest; temporary icon from the existing mark.
+- **Website changes (additive, browsers unchanged):**
+  - `src/lib/native.ts`: haptics on + Set, workout saved or failed, and upload done; native share for links and images in the app;
+  - `/.well-known/apple-app-site-association`: a 404 until `APPLE_TEAM_ID` is set;
+  - proxy: the app's signed-out `/` goes to `/login`, except `/?deleted=1`;
+  - `/dev/native` checks page (dev only);
+  - `ios-app/` excluded from lint, typecheck and the Vercel upload.
+- **Simulator (iPhone 18 Pro, iOS 27.2):** sign-in, persistence, onboarding, workout, background and force-quit recovery, real R2 upload, playback and delete, share sheets, haptic bridge, swipe-back, links, offline, sign-out and account deletion all worked (details in `docs/ios-app.md`). Two throwaway accounts (`iosa_*`), both removed.
+- **Fixed during testing:**
+  - `allowNavigation` needs hostnames (with a port, the app sent pages to Safari);
+  - the offline page's status line never showed (`var status` is `window.status`);
+  - `/dev/native` hydration mismatch.
+- **Needs the owner:** a physical iPhone run (free Apple ID is enough); the Developer Program for TestFlight; then `APPLE_TEAM_ID` in Vercel for Universal Links (production change; approval needed).
 
 ## 2026-11-23 Pre-launch security audit (migration `…2400` APPLIED with the owner's approval; deployed)
 
