@@ -2,7 +2,17 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-11-29 Workout Live Activity (iPhone app), branch `ios-app` (NOT merged, pushed or deployed)
+## 2026-11-29 iPhone app website integration DEPLOYED (`5afb7e7`); native app stays on branch `ios-app`
+
+- **Deployed with the owner's approval:** only the website side of `ios-app` (bridge helpers, Live Activity sync/reconcile, AASA route, the app-only `/` → `/login` proxy rule, lint/typecheck/Vercel excludes, docs). `ios-app/` itself is not on main.
+- **Before pushing:** Flow T in WebKit 10/10 (the earlier one-off failure did not reproduce), 0 stalls; typecheck, lint, unit 101/101 on main.
+- **After deploying:** Vercel build succeeded; `/`, `/login`, `/signup` 200; protected pages redirect to sign-in; `/dev/native` and the AASA file 404 (no `APPLE_TEAM_ID`); the app user agent on `/` goes to `/login`, browsers still get the landing page; no `window.Capacitor` and no console errors in a browser.
+- **Hosted suite against production:** 24 passed, 15 skipped (opt-in), 2 failed:
+  - Flow U3 (delete a completed workout): intermittent, passed on rerun.
+  - Flow R: every proxied 404 on Vercel has status 404, the not-found page and the `x-robots-tag: noindex` header, but not the `<meta name="robots">` tag the test also expects; passes on a local production build of the same code. The 404 rewrite code is unchanged since `1b19726`, so this is a Vercel-vs-local difference, not this deploy. Crawlers honour the header. Follow-up: assert the header or the tag in Flow R.
+- **iPhone:** a Debug build signed with the owner's development team installed and launched on the owner's iPhone 17 Pro. Not on TestFlight or the App Store.
+
+## 2026-11-29 Workout Live Activity (iPhone app), branch `ios-app` (website side deployed 2026-11-29; native not merged)
 
 - **What:** an ActivityKit Live Activity for the active workout on the Lock Screen and in the Dynamic Island.
   - Native: widget extension `SBLiftWidgets` (`app.sblift.ios.widgets`, iOS 16.2+) plus the `SBLiftLiveActivity` Capacitor plugin.
@@ -17,7 +27,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Tests:** 8 new unit tests (101 total).
 - **Limits and device-only checks:** in `docs/ios-app.md` → Live Activity.
 
-## 2026-11-24 iPhone app (Capacitor), branch `ios-app` (NOT merged, pushed or deployed)
+## 2026-11-24 iPhone app (Capacitor), branch `ios-app` (website side deployed 2026-11-29; native not merged)
 
 - **What:** `ios-app/`, a Capacitor 8 shell (bundle ID `app.sblift.ios`) that loads the site. Guide, test results and limitations: `docs/ios-app.md`. Plan: `docs/ios-capacitor-plan.md`.
 - **Native side:**
