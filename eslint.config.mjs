@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The iPhone app shell has its own package and build output.
+    "ios-app/**",
   ]),
 ]);
 

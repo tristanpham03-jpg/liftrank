@@ -6,6 +6,7 @@ import { trackClientEvent } from "@/app/(app)/track-action";
 import { createFriendInvite } from "@/app/(app)/social-actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
+import { isNativeApp, nativeShare } from "@/lib/native";
 
 /**
  * Makes a personal invite link, then offers Share (native sheet where
@@ -17,7 +18,7 @@ export function InviteFriends() {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const canShare = isNativeApp() || (typeof navigator !== "undefined" && typeof navigator.share === "function");
 
   async function copy(link: string) {
     try {
@@ -63,8 +64,12 @@ export function InviteFriends() {
             className="flex-1"
             onClick={async () => {
               void trackClientEvent("friend_invite_shared");
+              const share = { title: "SBLift", text: "Add me on SBLift and let’s see who’s stronger.", url };
+              const inApp = await nativeShare(share);
+              if (inApp === "shared" || inApp === "cancelled") return;
+              if (inApp === "failed") return void copy(url);
               try {
-                await navigator.share({ title: "SBLift", text: "Add me on SBLift and let’s see who’s stronger.", url });
+                await navigator.share(share);
               } catch (e) {
                 if (!(e instanceof DOMException && e.name === "AbortError")) void copy(url);
               }

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, RotateCcw, Video, X } from "lucide-react";
 import { beginRecordingUpload, cancelRecordingUpload, finishRecordingUpload, renewRecordingUpload } from "@/app/(app)/recordings/actions";
 import { cn } from "@/lib/cn";
+import { hapticSuccess } from "@/lib/native";
 import { MAX_RECORDING_BYTES, MAX_RECORDING_SECONDS, RECORDING_ERRORS, recordingMime } from "@/lib/recordings/limits";
 import type { Recording } from "@/lib/recordings/types";
 
@@ -170,6 +171,7 @@ export function UploadProvider({ enabled, children }: { enabled: boolean; childr
           files.current.delete(localId);
           const finished: Upload = { localId, id, target, fileName: file.name || "Video", bytes: file.size, loaded: file.size, status: "done", error: null, retryable: false, recording: res.data };
           patch(localId, finished);
+          hapticSuccess();
           emit({ type: "done", upload: finished });
           return;
         }

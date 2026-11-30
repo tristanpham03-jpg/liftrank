@@ -154,6 +154,8 @@ test.describe("iPhone SE", () => {
     const long = "Anterior / Posterior Hypertrophy Block 3"; // 40 characters, the limit
     await db().from("training_splits").update({ name: long }).eq("user_id", await uidOf(name));
     await page.reload();
+    // The reload can restore the scroll position from "Use A/P" (at the bottom); this checks the header itself.
+    await page.evaluate(() => window.scrollTo(0, 0));
     const header = page.getByTestId("training-header");
     const splitName = page.getByTestId("split-name");
     await expect(splitName).toContainText(long);

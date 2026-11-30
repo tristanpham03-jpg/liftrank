@@ -5,6 +5,7 @@ import { Download, Share2 } from "lucide-react";
 import { trackClientEvent } from "@/app/(app)/track-action";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { nativeShareFile } from "@/lib/native";
 
 type Status = "idle" | "working" | "ready" | "saved" | "error";
 
@@ -68,6 +69,10 @@ export function ShareImageButton({
     if (!file.current) setStatus("working");
     const f = await load();
     if (!f) return setStatus("error");
+    // Inside the iPhone app: the native share sheet (Save Image, Messages, Instagram…). The web view can't download.
+    const inApp = await nativeShareFile(f, f.name);
+    if (inApp === "shared" || inApp === "cancelled") return setStatus("idle");
+    if (inApp === "failed") return setStatus("error");
     if (navigator.canShare?.({ files: [f] })) {
       try {
         await navigator.share({ files: [f], title });

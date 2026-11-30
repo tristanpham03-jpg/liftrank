@@ -40,6 +40,8 @@ import {
 import { formatSet, setWeight, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
+import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
+import { liveActivityEnd, liveActivitySync, workoutProgress } from "@/lib/live-activity";
 import { discardSession, finishSession, getPrevious, saveDay, saveDraft, setExerciseNote, setUnilateral } from "./actions";
 
 type Props = {
@@ -107,6 +109,20 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
   const [finishError, setFinishError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  // ───── Live Activity (iPhone app only): the workout on the Lock Screen and in the Dynamic Island ─────
+  // Started when the session opens, updated when a set is completed or the current exercise changes (not on
+  // every keystroke). The timer is drawn by iOS from the real start time.
+  const progress = useMemo(() => workoutProgress(draft, (id) => byId.get(id)?.name ?? "Exercise"), [draft, byId]);
+  const { exercise: laExercise, setsDone: laDone, setsTotal: laTotal } = progress;
+  useEffect(() => {
+    if (ended.current) return;
+    const t = setTimeout(() => {
+      if (ended.current) return;
+      liveActivitySync({ sessionId: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), exercise: laExercise, setsDone: laDone, setsTotal: laTotal });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [session.id, session.dayName, session.startedAt, laExercise, laDone, laTotal]);
 
   // ───── Recordings made during this workout (optional; never blocks logging) ─────
   const uploads = useUploads();
@@ -391,10 +407,13 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
         res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
       }
       if (!res.ok) {
+        hapticError();
         setFinishError(res.error);
         schedule();
         return;
       }
+      hapticSuccess();
+      liveActivityEnd(session.id);
       ended.current = true;
       try {
         localStorage.removeItem(storageKey);
@@ -411,6 +430,7 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
     start(async () => {
       const res = await discardSession(session.id);
       if (!res.ok) return setFinishError(res.error);
+      liveActivityEnd(session.id);
       ended.current = true;
       if (timer.current) clearTimeout(timer.current);
       try {
@@ -899,7 +919,10 @@ function SessionBlock({
         </button>
         <button
           type="button"
-          onClick={() => onChange((b) => ({ ...b, setCount: Math.min(30, b.setCount + 1) }))}
+          onClick={() => {
+            hapticTap();
+            onChange((b) => ({ ...b, setCount: Math.min(30, b.setCount + 1) }));
+          }}
           aria-label="Add a set"
           className="tap inline-flex h-9 items-center gap-1 px-1.5 text-sm text-fg-2 hover:text-fg"
         >

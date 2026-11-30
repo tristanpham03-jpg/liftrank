@@ -49,6 +49,20 @@ export async function proxy(request: NextRequest) {
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
     return redirectWithCookies(url, response);
   }
+  // The iPhone app (ios-app/, user agent "SBLiftApp/…") has no use for the marketing page: signed out, it
+  // goes to sign-in (e.g. after Sign out). The account-deleted confirmation (/?deleted=1) still shows.
+  // Browsers are unaffected.
+  if (
+    !signedIn &&
+    pathname === "/" &&
+    !request.nextUrl.searchParams.has("deleted") &&
+    request.headers.get("user-agent")?.includes("SBLiftApp/")
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return redirectWithCookies(url, response);
+  }
   // Signed in: the marketing landing page and the auth pages go straight to Training.
   if (signedIn && (pathname === "/" || matches(pathname, AUTH_PAGES))) {
     const url = request.nextUrl.clone();
