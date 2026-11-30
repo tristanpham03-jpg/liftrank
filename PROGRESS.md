@@ -1,6 +1,21 @@
 # SBLift (formerly LiftRank): Progress
 
-_Last updated: 2026-11-24 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
+_Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
+
+## 2026-11-29 Workout Live Activity (iPhone app), branch `ios-app` (NOT merged, pushed or deployed)
+
+- **What:** an ActivityKit Live Activity for the active workout on the Lock Screen and in the Dynamic Island.
+  - Native: widget extension `SBLiftWidgets` (`app.sblift.ios.widgets`, iOS 16.2+) plus the `SBLiftLiveActivity` Capacitor plugin.
+  - Shows the workout name, a system-drawn elapsed timer (from the real start), the current exercise, sets done/total and a progress bar.
+  - Tapping it opens the active workout. No push, no notifications, no new permission.
+- **Website (additive):**
+  - `src/lib/live-activity.ts`: `workoutProgress` plus bridge calls (nothing happens in browsers).
+  - `active-session.tsx`: syncs on start, on a completed set and on an exercise change; ends on save or discard.
+  - `LiveActivityKeeper` in the app shell: on open or foreground, ends activities whose session ended elsewhere.
+  - `activeSessionId` server action.
+- **Simulator results:** start, Dynamic Island (compact and expanded), Lock Screen, set updates, tap to open, force-quit then relaunch (same activity, no duplicate), save, discard, ended elsewhere then reconciled, and turned off in Settings all worked.
+- **Tests:** 8 new unit tests (101 total).
+- **Limits and device-only checks:** in `docs/ios-app.md` → Live Activity.
 
 ## 2026-11-24 iPhone app (Capacitor), branch `ios-app` (NOT merged, pushed or deployed)
 

@@ -20,6 +20,12 @@ export function isNativeApp(): boolean {
   return bridge() !== null;
 }
 
+/** Calls a plugin of the app; null in a browser. Callers handle a rejected promise themselves. */
+export function nativeCall(plugin: string, method: string, options?: Record<string, unknown>): Promise<unknown> | null {
+  const cap = bridge();
+  return cap ? cap.nativePromise!(plugin, method, options) : null;
+}
+
 function call(plugin: string, method: string, options?: Record<string, unknown>) {
   const cap = bridge();
   if (!cap) return;

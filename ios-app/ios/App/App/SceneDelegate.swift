@@ -10,6 +10,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(SBLiftNativePlugin())
+        bridge?.registerPluginInstance(SBLiftLiveActivityPlugin())
         guard let webView = webView else { return }
         // Edge-swipe back/forward through the site's own history, like Safari.
         webView.allowsBackForwardNavigationGestures = true

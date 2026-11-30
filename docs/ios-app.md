@@ -104,6 +104,41 @@ Supabase sign-in links use PKCE: the link only finishes in the browser that star
      `/auth/confirm` already supports both. This changes production auth settings, so it needs your approval and a check that the website still works.
 - **Workaround for testing:** after confirming in Safari, sign in inside the app with email and password.
 
+## Live Activity (workout on the Lock Screen and in the Dynamic Island)
+
+**How it works:**
+- **Starting:** when a workout starts (or the workout page opens with one in progress), the page calls `SBLiftLiveActivity.sync`. This is in `src/lib/live-activity.ts`, called from `active-session.tsx`.
+- **Updating:** it calls again only when a set is completed (reps entered on every side) or the current exercise changes, not on every keystroke.
+- **Ending:** saving or discarding the workout calls `end`.
+
+**What it shows:**
+- **Lock Screen:** the SBLift mark, the workout name, elapsed time, the current exercise, "done/total sets", and a blue progress bar.
+- **Dynamic Island, compact:** the mark and elapsed time. **Expanded** (long-press): name, time, exercise, sets and the bar. **Minimal:** the mark.
+
+Tapping any of these opens `sblift://training`, the active workout.
+
+**The timer** is drawn by iOS from the session's real start time (`Text(timerInterval:)`). It keeps counting while SBLift is suspended or closed, and the app never sends timer updates.
+
+**Native side:**
+- `ios/App/App/SBLiftLiveActivityPlugin.swift`: `sync`, `end`, `reconcile` and `status`. Calls run one at a time.
+- `ios/App/Shared/SBLiftWorkoutAttributes.swift`: the data shared by the app and the widget.
+- `ios/App/SBLiftWidgets/`: the widget extension (`app.sblift.ios.widgets`, iOS 16.2+) that draws it.
+- `Info.plist`: `NSSupportsLiveActivities`.
+
+There is no push and no new permission. iOS asks once, on the Lock Screen, "Allow Live Activities from SBLift?".
+
+**One activity per workout:**
+- `sync` ends activities from any other session and any duplicate for the same session, then updates the existing one or requests a new one.
+- When the app opens or comes to the foreground, `LiveActivityKeeper` (app shell) checks the server for the active session and ends activities for any other session, for example a workout saved on the website.
+
+**Limitations (what iOS allows):**
+- **Updates only while SBLift is open.** Without push updates (deliberately not added), the sets and exercise shown are as of the last time the app was in front. Only the timer keeps moving.
+- **Ended elsewhere:** a workout saved or discarded on the website or another phone stays on the Lock Screen until SBLift is next opened.
+- **Time limits:** iOS ends a Live Activity after about 8 hours, and removes it from the Lock Screen within 4 hours after that. A workout longer than that keeps working in the app; the activity comes back the next time the workout page opens.
+- **Turned off** (Settings → SBLift → Live Activities, or globally): nothing is shown and workouts work as normal.
+- **iPhones without a Dynamic Island** show the Lock Screen and the banner only. iOS older than 16.2 shows nothing.
+- **Stale cached page:** if the app shows a cached workout page for a session that already ended, it can briefly re-show the activity until the next foreground check or refresh clears it.
+
 ## Checking native features
 
 `/dev/native` (dev builds, or `LR_DEV_ROUTES=1`; a 404 in production) has buttons for each haptic, link share and
@@ -130,6 +165,25 @@ Throwaway accounts only (`iosa_*`, removed afterwards); real Cloudflare R2 for t
 Not testable in the Simulator: the camera (no camera), felt haptics, Universal Links (need a paid team), Mail
 links, upload cancel on a slow connection (the test clip uploads in under a second; the web suite covers cancel).
 Seen once in the Simulator: the first tap after a cold launch sometimes doesn't focus a field. Recheck on a device.
+
+### Live Activity, tested 2026-11-29 (iPhone 18 Pro Simulator, iOS 27.2, local build of this branch, throwaway account, since removed)
+
+| Scenario | Result |
+|---|---|
+| Start a workout | One activity is created; iOS asks "Allow Live Activities from SBLift?" once |
+| Dynamic Island | Compact (mark and timer), expanded (Upper · 0:26 · Incline Smith Press · 0/24 sets), minimal |
+| Lock Screen | Name, timer, exercise, sets, progress bar; navy, white and blue |
+| Timer | Keeps counting in the background and with the app force-quit |
+| Complete sets | 2 sets done → "Lat Pulldown · 2/24 sets", bar advances; one update per completed set |
+| Tap the activity | Opens SBLift on the active workout |
+| Force-quit, then relaunch | The same activity (same id) is updated; no duplicate |
+| Save (End) | Activity removed |
+| Discard | Activity removed |
+| Discarded elsewhere (deleted on the server while the activity showed) | Still shown until SBLift opened, then removed by the foreground check |
+| Live Activities off in Settings | No activity, no error, workout normal |
+
+Needs a physical iPhone: how the activity looks on a real Lock Screen and in Always-On, behaviour after hours in
+the background and at the 8-hour limit, low-power mode, and iPhones without a Dynamic Island.
 
 ## Limitations
 
@@ -169,6 +223,10 @@ Effort: about 2–3 days plus device testing. The website keeps its current uplo
 | `ios/App/App/SceneDelegate.swift` | Web view setup (swipe navigation, dark background, launch cover) and link routing |
 | `ios/App/App/AppDelegate.swift` | Background grace period; link forwarding |
 | `ios/App/App/SBLiftNativePlugin.swift` | `shareFile`: share an image the page made |
+| `ios/App/App/SBLiftLiveActivityPlugin.swift` | Live Activity: `sync`, `end`, `reconcile`, `status` |
+| `ios/App/Shared/SBLiftWorkoutAttributes.swift` | Live Activity data, shared by the app and the widget |
+| `ios/App/SBLiftWidgets/` | Widget extension: Lock Screen and Dynamic Island views |
+| `src/lib/live-activity.ts` (website) | Progress calculation and Live Activity bridge (does nothing in browsers) |
 | `ios/App/App/Info.plist` | Permission text, portrait, dark, `sblift` URL scheme, encryption flag |
 | `ios/App/App/App.entitlements` | Associated Domains (Release only) |
 | `ios/App/App/PrivacyInfo.xcprivacy` | Privacy manifest |

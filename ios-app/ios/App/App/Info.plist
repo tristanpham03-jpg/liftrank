@@ -43,6 +43,8 @@
 	<string>SBLift records audio with your set videos. Recordings are private to you.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SBLift lets you choose a set video from your library to upload privately to your account.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

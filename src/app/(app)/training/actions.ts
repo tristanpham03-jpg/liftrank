@@ -312,3 +312,12 @@ export async function setTrainingTips(on: boolean): Promise<ActionResult> {
   revalidatePath("/settings");
   return { ok: true, data: undefined };
 }
+
+/** The signed-in user's active training session id, or null. Used by the iPhone app to clear stale Live Activities. */
+export async function activeSessionId(): Promise<string | null> {
+  const userId = await getUserId();
+  if (!userId) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("training_sessions").select("id").eq("user_id", userId).eq("status", "active").maybeSingle();
+  return (data?.id as string | undefined) ?? null;
+}
