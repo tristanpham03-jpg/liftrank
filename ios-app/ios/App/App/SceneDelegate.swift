@@ -18,11 +18,22 @@ class MainViewController: CAPBridgeViewController {
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 15 / 255, green: 19 / 255, blue: 29 / 255, alpha: 1)
         webView.scrollView.backgroundColor = webView.backgroundColor
+        showLaunchCover(over: webView)
+    }
+
+    /// True once Capacitor has started loading its start page (super.viewDidLoad).
+    private var started = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad() // Capacitor loads the start page (server.url) here.
+        started = true
+        // Cold start from a link: load it instead, unless it is the start page (e.g. the workout Live Activity opens
+        // /training, which is already loading). Loading it again would throw away the first load and start over.
         if let url = pendingURL {
             pendingURL = nil
-            open(url)
+            if let start = bridge?.config.appStartServerURL, Self.samePage(url, start) { return }
+            webView?.load(URLRequest(url: url))
         }
-        showLaunchCover(over: webView)
     }
 
     // MARK: Launch cover
@@ -56,12 +67,32 @@ class MainViewController: CAPBridgeViewController {
     }
 
     /// Show a page of the site in the app (only ever the site's own origin; see SceneDelegate.siteURL).
+    /// While the app is running (e.g. a tap on the workout Live Activity): already on that page, nothing happens;
+    /// otherwise the site switches pages in place (its `sblift:open` listener, like tapping a link), and only a
+    /// site without that listener (or one that is still loading) gets a full page load.
     func open(_ url: URL) {
-        guard let webView = webView else {
+        guard started, let webView = webView else {
             pendingURL = url
             return
         }
-        webView.load(URLRequest(url: url))
+        if let current = webView.url, Self.samePage(current, url) { return }
+        var target = url.path.isEmpty ? "/" : url.path
+        if let query = url.query, !query.isEmpty { target += "?" + query }
+        guard let data = try? JSONSerialization.data(withJSONObject: target, options: .fragmentsAllowed),
+              let literal = String(data: data, encoding: .utf8) else {
+            webView.load(URLRequest(url: url))
+            return
+        }
+        let js = "(function(){var e=new CustomEvent('sblift:open',{detail:\(literal),cancelable:true});return !window.dispatchEvent(e);})()"
+        webView.evaluateJavaScript(js) { [weak webView] result, _ in
+            if (result as? Bool) != true { webView?.load(URLRequest(url: url)) }
+        }
+    }
+
+    /// Same path and query (scheme and host are always the site's own here).
+    static func samePage(_ a: URL, _ b: URL) -> Bool {
+        let pa = a.path.isEmpty ? "/" : a.path, pb = b.path.isEmpty ? "/" : b.path
+        return pa == pb && (a.query ?? "") == (b.query ?? "")
     }
 }
 
