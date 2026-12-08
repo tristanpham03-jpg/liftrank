@@ -249,7 +249,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
             <Bone className="h-[34px] w-[34px] rounded-full" />
           </span>
         </header>
-        <main className="mx-auto w-full max-w-[600px] px-4 pb-nav md:pb-16 md:pt-10">{skeletonFor(pathname)}</main>
+        <div className="mx-auto w-full max-w-[600px] px-4 pb-nav md:pb-16 md:pt-10">{skeletonFor(pathname)}</div>
       </div>
       {/* Phone tab bar */}
       <div aria-hidden className="md:hidden fixed inset-x-3 z-40" style={{ bottom: "calc(10px + var(--safe-bottom))" }}>
