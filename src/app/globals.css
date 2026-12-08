@@ -270,121 +270,46 @@ select:focus-visible {
 }
 
 /*
- * Alternative looks (lib/looks.ts). <html data-look="…"> is set before first paint; "glass" (the
- * default) uses everything above unchanged. Each look only swaps tokens and flattens the glass, so
- * every page follows without per-component changes.
+ * Light look (lib/looks.ts). <html data-look="light"> is set before first paint, and the colour tokens
+ * (tinted from the person's accent) are set inline on <html> by applyAppearance. Here: the glass is
+ * flattened into solid tinted cards and the ambient light is turned off. The dark look uses
+ * everything above unchanged.
  */
-html:not([data-look="glass"])[data-look] .ambient {
+html[data-look="light"] {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+html[data-look="light"],
+html[data-look="light"] body {
+  background: var(--color-bg) !important;
+  color: var(--color-fg) !important;
+}
+html[data-look="light"] .ambient {
   display: none;
 }
-html:not([data-look="glass"])[data-look] .glass {
+html[data-look="light"] .glass {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: none;
+  box-shadow: 0 1px 2px rgba(20, 24, 20, 0.04);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html:not([data-look="glass"])[data-look] .glass-flat {
+html[data-look="light"] .glass-flat {
   background: var(--color-surface);
   border-color: var(--color-line);
 }
-html:not([data-look="glass"])[data-look] .pearl {
+html[data-look="light"] .pearl {
   color: var(--color-accent-ink);
   background: var(--color-accent);
   box-shadow: none;
 }
-html:not([data-look="glass"])[data-look] .pearl-text {
+html[data-look="light"] .pearl-text {
   background: none;
   -webkit-text-fill-color: currentColor;
   color: var(--color-fg);
 }
-html:not([data-look="glass"])[data-look],
-html:not([data-look="glass"])[data-look] body {
-  background: var(--color-bg) !important;
-  color: var(--color-fg) !important;
+html[data-look="light"] .skeleton {
+  background: color-mix(in srgb, var(--color-fg) 7%, transparent);
 }
-
-/* A · Flat ink: dark, flat, hairlines, IBM Plex, one periwinkle accent. */
-html[data-look="ink"] {
-  --color-bg: #0c0e12;
-  --color-surface: #13161c;
-  --color-elevated: #1c2028;
-  --color-line: #1f232b;
-  --color-fg: #eceef2;
-  --color-fg-2: #a3a9b5;
-  --color-fg-3: #8b92a0;
-  --color-accent: #eceef2;
-  --color-accent-ink: #0c0e12;
-  --color-pearl: #9db4ff;
-  --color-ice: #9db4ff;
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --glass-fill: #13161c;
-}
-html[data-look="ink"] .num {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-/* B · Logbook: light paper, ink text, cobalt accent, Archivo. White overlays become ink overlays. */
-html[data-look="logbook"] {
-  color-scheme: light;
-  --color-white: #17181c;
-  --color-bg: #f3f1ec;
-  --color-surface: #fbfaf7;
-  --color-elevated: #ffffff;
-  --color-line: #dcd8cf;
-  --color-fg: #17181c;
-  --color-fg-2: #4a4b52;
-  --color-fg-3: #66676e;
-  --color-accent: #1f49d8;
-  --color-accent-ink: #ffffff;
-  --color-pearl: #17181c;
-  --color-silver: #4a4b52;
-  --color-ice: #1f49d8;
-  --color-lavender: #5b3fd1;
-  --color-peach: #b4532a;
-  --color-success: #1d7a4b;
-  --color-warning: #94570a;
-  --color-danger: #c0303d;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --glass-fill: #fbfaf7;
-}
-html[data-look="logbook"] .skeleton {
-  background: rgba(23, 24, 28, 0.07);
-}
-html[data-look="logbook"] .skeleton::after {
+html[data-look="light"] .skeleton::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
-}
-html[data-look="logbook"] .num {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-/* C · Athletic: graphite, one orange accent, condensed uppercase headings. */
-html[data-look="athletic"] {
-  --color-bg: #141517;
-  --color-surface: #1c1d20;
-  --color-elevated: #25272b;
-  --color-line: #2a2c31;
-  --color-fg: #f2f2f0;
-  --color-fg-2: #b8b9bc;
-  --color-fg-3: #8f9196;
-  --color-accent: #ff5a1f;
-  --color-accent-ink: #141517;
-  --color-pearl: #ff5a1f;
-  --color-ice: #ff7a47;
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --glass-fill: #1c1d20;
-}
-html[data-look="athletic"] :is(h1, h2),
-html[data-look="athletic"] .num {
-  font-family: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
-  letter-spacing: 0.01em;
-}
-html[data-look="athletic"] h1 {
-  text-transform: uppercase;
-  font-size: 2.4rem;
-  line-height: 1;
 }

@@ -48,8 +48,8 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   await expect(chest).toHaveAttribute("aria-expanded", "true");
   await vol.getByRole("button", { name: /^Arms/ }).click();
   const arms = vol.getByRole("list", { name: "Arms muscles" });
-  await expect(arms.getByRole("listitem").filter({ hasText: "Biceps" })).toContainText("3"); // 2 curls + ½ × 2 pulldowns
-  await expect(arms.getByRole("listitem").filter({ hasText: "Triceps" })).toContainText("1.5"); // ½ × 3 bench
+  await expect(arms.getByRole("listitem").filter({ hasText: "Biceps" })).toContainText("2"); // the 2 curls only (pulldowns train lats)
+  await expect(arms.getByRole("listitem").filter({ hasText: "Triceps" })).toContainText("0"); // bench doesn't count for triceps
   await expect(vol.getByRole("list", { name: "Chest muscles" })).toBeHidden(); // one group open at a time
   if (shot) await vol.screenshot({ path: `${shot}/volume-training.png` });
 
@@ -64,23 +64,36 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   await expect(page.getByRole("region", { name: "Weekly volume" })).toContainText("7 sets");
   if (shot) await page.screenshot({ path: `${shot}/progress-full.png`, fullPage: true });
 
-  // Looks (lib/looks.ts): ?look= switches this device and is remembered; Settings shows the choice.
-  await page.goto("/progress?look=ink");
-  await expect(page.locator("html")).toHaveAttribute("data-look", "ink");
-  await page.goto("/settings");
-  await expect(page.locator("html")).toHaveAttribute("data-look", "ink");
-  await expect(page.getByRole("radio", { name: /^Flat ink/ })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("radio", { name: /^Glass/ }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-look", "glass");
+  // Appearance (lib/looks.ts): ?look= / ?accent= switch this device and are remembered; Settings shows and changes them.
+  const html = page.locator("html");
+  await page.goto("/progress?look=dark");
+  await expect(html).toHaveAttribute("data-look", "dark");
+  await page.goto("/settings?look=light&accent=terracotta");
+  await expect(html).toHaveAttribute("data-look", "light");
+  await expect(html).toHaveAttribute("data-accent", "terracotta");
+  await expect(page.getByRole("radio", { name: "Terracotta" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Sage" }).click();
+  await expect(html).toHaveAttribute("data-accent", "sage");
+  await page.goto("/settings"); // no ?accent= this time: the saved choice
+  await expect(html).toHaveAttribute("data-accent", "sage");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim().toLowerCase())).toBe("#2f5d50");
+  await page.getByRole("radio", { name: /^Dark/ }).click();
+  await expect(html).toHaveAttribute("data-look", "dark");
   if (shot) {
-    for (const look of ["glass", "ink", "logbook", "athletic"]) {
-      for (const path of ["/training", "/progress", "/leaderboards", "/settings"]) {
-        await page.goto(`${path}?look=${look}`);
+    for (const [look, accent] of [["light", "sage"], ["light", "terracotta"], ["light", "cobalt"], ["dark", "sage"]]) {
+      for (const path of ["/training", "/progress", "/leaderboards", "/settings", "/friends", "/profile"]) {
+        await page.goto(`${path}?look=${look}&accent=${accent}`);
         await page.waitForLoadState("networkidle");
-        await page.screenshot({ path: `${shot}/look-${look}${path.replace("/", "-")}.png` });
+        await page.screenshot({ path: `${shot}/ap-${look}-${accent}${path.replace("/", "-")}.png` });
       }
     }
-    await page.goto("/training?look=glass");
+  }
+  await page.goto("/training?look=light&accent=sage");
+  if (shot) {
+    await page.getByRole("button", { name: "Start Upper" }).click();
+    await expect(page.getByTestId("active-session")).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shot}/ap-light-sage-session.png`, fullPage: true });
   }
   await ctx.close();
 });

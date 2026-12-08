@@ -911,7 +911,7 @@ describe("weekly muscle volume", () => {
     expect(weekStart("2026-12-13")).toBe("2026-12-07"); // Sunday
   });
 
-  it("counts main muscles 1, helpers ½, a region once per set, and left/right as half each", () => {
+  it("counts only directly trained muscles, one set each; a region once per set; left/right as half each", () => {
     const sets = [
       { exercise_id: "bench", local_date: "2026-12-07" },
       { exercise_id: "incline", local_date: "2026-12-08" },
@@ -919,17 +919,20 @@ describe("weekly muscle volume", () => {
       { exercise_id: "curl", local_date: "2026-12-09", side: "left" },
       { exercise_id: "curl", local_date: "2026-12-09", side: "right" },
       { exercise_id: "custom", local_date: "2026-12-10" },
+      { exercise_id: "custom", local_date: "2026-12-10" },
       { exercise_id: "bench", local_date: "2026-12-14" }, // next week
       { exercise_id: "unknown", local_date: "2026-12-08" },
     ];
     const v = weekVolume(sets, catalog, "2026-12-07");
-    expect(v.total).toBe(5);
+    expect(v.total).toBe(6);
     expect(region(v, "chest").sets).toBe(2); // incline press is one chest set, not two
+    expect(muscle(v, "chest", "chest")).toBe(2);
     expect(muscle(v, "chest", "upper_chest")).toBe(1);
-    expect(muscle(v, "arms", "triceps")).toBe(1); // ½ + ½ from the presses
-    expect(muscle(v, "arms", "biceps")).toBe(1.5); // curl pair 1 + pulldown ½
+    expect(muscle(v, "arms", "triceps")).toBe(0); // presses don't count for triceps
+    expect(muscle(v, "arms", "biceps")).toBe(1); // the curl pair only, not the pulldown
     expect(region(v, "back").sets).toBe(1);
-    expect(muscle(v, "legs", "hamstrings")).toBe(1); // custom exercise via its muscle group
+    expect(region(v, "shoulders").sets).toBe(0);
+    expect(muscle(v, "legs", "hamstrings")).toBe(2); // custom exercise via its muscle group
   });
 
   it("returns recent weeks oldest first, and formats half sets", () => {
