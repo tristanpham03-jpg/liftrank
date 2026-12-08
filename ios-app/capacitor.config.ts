@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#0F131D",
   zoomEnabled: false,
   server: {
-    url: `${SITE}/training`,
+    url: `${SITE}/progress`, // Home
     // Only SBLift opens inside the app; every other site (technique videos, maps) opens in Safari.
     allowNavigation: [host],
     // Shown when the site can't load (offline, DNS, server down); it retries by itself.

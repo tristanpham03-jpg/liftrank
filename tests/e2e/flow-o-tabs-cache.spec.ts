@@ -30,7 +30,7 @@ test("Flow O: five main tabs, instant revisits, fresh data, no cross-account lea
   // 1. Every main tab renders (Profile goes straight to /u/<username>).
   const profile = `/u/${a}`;
   const visits: [string, RegExp][] = [
-    ["/progress", /Progress/],
+    ["/progress", /^Welcome, /],
     ["/leaderboards", /Leaderboards/],
     ["/training", /My Training/],
     ["/friends", /^Friends$/],

@@ -40,7 +40,7 @@ test("Flow U1: switching splits never duplicates; dismissed tips stay dismissed"
   await expect(tip).toContainText("incline");
   await tip.getByRole("button", { name: "Dismiss tip" }).click();
   await expect(tip).toHaveCount(0);
-  for (const tab of ["Progress", "Training", "Leaderboards", "Training"]) {
+  for (const tab of ["Home", "Training", "Leaderboards", "Training"]) {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: tab }).first().click();
     await page.waitForTimeout(400);
   }

@@ -137,7 +137,7 @@ for (const mode of ["desktop", "mobile"] as const) {
     const at = (p: string) => (p === "/profile" ? `location.pathname.startsWith("/u/")` : `location.pathname === "${p}"`);
     const ready = (p: string) => `${at(p)} && !${busy} && !!document.querySelector("main h1, main h2")`;
     const tabs = ["/leaderboards", "/training", "/friends", "/profile", "/progress"];
-    const label = (p: string) => ({ "/progress": "Progress", "/leaderboards": "Boards", "/training": "Training", "/friends": "Friends", "/profile": "Profile" })[p];
+    const label = (p: string) => ({ "/progress": "Home", "/leaderboards": "Boards", "/training": "Training", "/friends": "Friends", "/profile": "Profile" })[p];
     for (const pass of ["cold", "warm 1", "warm 2"]) {
       let from = "/progress";
       for (const to of tabs) {

@@ -134,7 +134,7 @@ test("Flow S: record during a workout and after it → private, quota-accounted,
   await page.unroute(`${STANDIN}/**`);
 
   // 6. Tabs and back: the session and its marks are intact.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Progress/ }).first().click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Home/ }).first().click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Training/ }).first().click();
   await expect(bench.getByLabel("Set 2 weight (lb)")).toHaveValue("205");
   await expect(bench.getByTestId("row-recorded")).toHaveCount(2);

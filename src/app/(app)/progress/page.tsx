@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Dumbbell } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getCatalog, requireProfile } from "@/lib/data";
+import { getCatalog, requireProfile, rpc } from "@/lib/data";
 import { dayKey, shortDay } from "@/lib/dates";
 import { METRIC_LABEL, PSET_COLUMNS, improvements, overview, shiftDate, type Improvement, type PSet } from "@/lib/progress";
 import { formatNumber } from "@/lib/scoring";
@@ -13,12 +13,15 @@ import type { Exercise, WeightUnit } from "@/lib/types";
 import { MuscleVolume } from "@/components/training/muscle-volume";
 import { ActivityGrid, WeeklyTrend } from "@/components/training/progress-panels";
 import { recentWeeks } from "@/lib/muscle-volume";
+import { ActivityBox } from "./activity-box";
+import type { FeedItem } from "@/lib/types";
 import { ProgressChart } from "./progress-chart";
 
-export const metadata: Metadata = { title: "Progress" };
+export const metadata: Metadata = { title: "Home" };
 
 /**
- * Progress: am I progressing? Built only from your saved training sets and
+ * Home (the Progress page; the tab says Home): a short welcome, the last day's activity from you,
+ * your friends and groups, then am I progressing? Built only from your saved training sets and
  * completed sessions (drafts never count). One round trip; the chart loads
  * other exercises on its own.
  */
@@ -28,7 +31,7 @@ export default async function ProgressPage() {
   const today = dayKey(new Date().toISOString(), tz);
   const since = shiftDate(today, -29); // last 30 days, today included
 
-  const [{ data: setRows }, { data: sessionRows }] = await Promise.all([
+  const [{ data: setRows }, { data: sessionRows }, feed] = await Promise.all([
     supabase.from("training_sets").select(PSET_COLUMNS).eq("user_id", profile.id).order("local_date", { ascending: false }).limit(5000),
     supabase
       .from("training_sessions")
@@ -37,7 +40,15 @@ export default async function ProgressPage() {
       .eq("status", "completed")
       .order("ended_at", { ascending: false })
       .limit(60),
+    rpc<FeedItem[]>(supabase, "get_feed", { p_limit: 20 }).catch(() => [] as FeedItem[]),
   ]);
+  const name = (profile.display_name || profile.username).split(" ")[0];
+  const welcome = (
+    <>
+      <h1 className="pt-2 text-[30px] font-bold leading-tight tracking-[-0.03em]">Welcome, {name}</h1>
+      <ActivityBox items={feed} unit={unit} meId={profile.id} since={new Date().getTime() - 864e5} />
+    </>
+  );
   const sets = (setRows ?? []) as PSet[];
   const sessions = (sessionRows ?? []).map((s) => {
     const r = (s.result ?? {}) as { sets?: number; prs?: unknown[] };
@@ -48,8 +59,8 @@ export default async function ProgressPage() {
   if (!sets.length && !sessions.length) {
     return (
       <>
-        <h1 className="pt-2 text-[30px] font-bold leading-tight tracking-[-0.03em]">Progress</h1>
-        <section className="glass-flat mt-5 rounded-[20px] p-5">
+        {welcome}
+        <section className="glass-flat mt-4 rounded-[20px] p-5">
           <h2 className="text-lg font-semibold">Your progress starts with your first workout.</h2>
           <p className="mt-1.5 text-[15px] text-fg-2">
             Log your sets in Training. Your workouts, training days, personal records and a chart for every exercise will show up here.
@@ -79,13 +90,13 @@ export default async function ProgressPage() {
 
   return (
     <>
-      <header className="flex items-end justify-between gap-3 pt-2">
-        <h1 className="text-[30px] font-bold leading-tight tracking-[-0.03em]">Progress</h1>
-        <span className="pb-1.5 text-[13px] text-fg-3">Last 30 days</span>
-      </header>
+      {welcome}
 
       {/* A. Overview */}
-      <dl className="glass-flat mt-3 grid grid-cols-4 divide-x divide-white/[0.06] rounded-[18px] py-3" aria-label="Last 30 days">
+      <h2 className="mt-6 flex items-baseline justify-between px-1 text-[17px] font-semibold">
+        Your progress <span className="text-[13px] font-normal text-fg-3">Last 30 days</span>
+      </h2>
+      <dl className="glass-flat mt-2 grid grid-cols-4 divide-x divide-white/[0.06] rounded-[18px] py-3" aria-label="Last 30 days">
         {(
           [
             ["Workouts", o.workouts],

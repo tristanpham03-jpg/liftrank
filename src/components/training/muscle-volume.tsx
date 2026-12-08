@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { shortDay } from "@/lib/dates";
-import { MUSCLE_LABEL, REGION_LABEL, formatSets, type Region, type WeekVolume } from "@/lib/muscle-volume";
+import { MUSCLE_LABEL, REGION_LABEL, formatSets, type MuscleVolume as MuscleRow, type Region, type WeekVolume } from "@/lib/muscle-volume";
 
 /**
  * Weekly volume per muscle group: hard sets this week (or last), each region's
@@ -14,6 +14,7 @@ import { MUSCLE_LABEL, REGION_LABEL, formatSets, type Region, type WeekVolume } 
 export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; className?: string }) {
   const [back, setBack] = useState(0); // 0 = this week, 1 = last week
   const [open, setOpen] = useState<Region | null>(null);
+  const [openMuscle, setOpenMuscle] = useState<string | null>(null);
   const i = weeks.length - 1 - back;
   const week = weeks[i];
   const prev = weeks[i - 1];
@@ -76,12 +77,7 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
                 {expanded ? (
                   <ul id={`muscles-${r.region}`} aria-label={`${REGION_LABEL[r.region]} muscles`} className="mb-2 ml-3 border-l border-white/10 pl-3">
                     {r.muscles.map((m) => (
-                      <li key={m.muscle} className="flex items-center gap-3 py-1.5">
-                        <span className="w-[86px] shrink-0 text-[13px] text-fg-2">{MUSCLE_LABEL[m.muscle]}</span>
-                        <Bar value={m.sets} pct={pct} />
-                        <span className="num w-9 shrink-0 text-right text-[13px]">{formatSets(m.sets)}</span>
-                        <span className="w-[51px] shrink-0" />
-                      </li>
+                      <MuscleItem key={m.muscle} m={m} pct={pct} open={openMuscle === m.muscle} onToggle={() => setOpenMuscle(openMuscle === m.muscle ? null : m.muscle)} />
                     ))}
                   </ul>
                 ) : null}
@@ -90,8 +86,49 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
           })}
         </ul>
       )}
-      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">Each set counts for the muscles the exercise trains directly. Tap a group for its muscles.</p>
+      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">A set counts 1 for the muscles an exercise mainly trains and ½ for ones it also works. Tap a group, then a muscle, to see which sets count.</p>
     </section>
+  );
+}
+
+const HALF = (w: number) => (w === 0.5 ? "½" : formatSets(w));
+
+/** One muscle: its sets, and on tap the exercises behind the number. */
+function MuscleItem({ m, pct, open, onToggle }: { m: MuscleRow; pct: (n: number) => string; open: boolean; onToggle: () => void }) {
+  const has = m.from.length > 0;
+  const row = (
+    <>
+      <span className="w-[86px] shrink-0 text-[13px] text-fg-2">{MUSCLE_LABEL[m.muscle]}</span>
+      <Bar value={m.sets} pct={pct} />
+      <span className="num w-9 shrink-0 text-right text-[13px]">{formatSets(m.sets)}</span>
+      <span className="flex w-[51px] shrink-0 justify-end pr-[3px]">
+        {has ? <ChevronDown size={13} aria-hidden className={cn("text-fg-3 transition-transform duration-200", open && "rotate-180")} /> : null}
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {has ? (
+        <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-9 w-full items-center gap-3 py-1 text-left">
+          {row}
+        </button>
+      ) : (
+        <div className="flex min-h-9 items-center gap-3 py-1">{row}</div>
+      )}
+      {open && has ? (
+        <ul aria-label={`Sets counted for ${MUSCLE_LABEL[m.muscle]}`} className="mb-1.5 space-y-1 rounded-[10px] bg-white/[0.04] px-3 py-2 text-[12px]">
+          {m.from.map((c) => (
+            <li key={c.exerciseId} className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              <span className="shrink-0 text-fg-3">
+                {formatSets(c.sets)} {c.sets === 1 ? "set" : "sets"} × {HALF(c.weight)}
+              </span>
+              <span className="num w-8 shrink-0 text-right">{formatSets(c.total)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </li>
   );
 }
 
