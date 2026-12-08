@@ -242,6 +242,22 @@ export function routineToDraft(
 }
 
 /** Switches a slot block to another option: its set count comes along, entries are cleared. */
+/**
+ * An alternative was just saved to the routine for block `key`: that block's slot gets `alts` as its options, on
+ * every block of the slot (the options show on its first block). A block not yet in a slot gets a new slot number
+ * unique in this draft. Draft slot numbers are the session's own: the routine's group numbers are renumbered when
+ * it's read back, so they must never be used here (a clash hid another slot's options).
+ */
+export function withSlotOptions(draft: Draft, key: string, alts: AltOption[]): Draft {
+  const block = draft.blocks.find((b) => b.key === key);
+  if (!block) return draft;
+  const slot = block.slot ?? Math.max(0, ...draft.blocks.map((b) => b.slot ?? 0)) + 1;
+  return {
+    ...draft,
+    blocks: draft.blocks.map((b) => (b.key === key || (block.slot != null && b.slot === block.slot) ? { ...b, slot, alts } : b)),
+  };
+}
+
 export function switchOption(block: DraftBlock, exerciseId: string): DraftBlock {
   const alts = (block.alts ?? []).map((a) => (a.exerciseId === block.exerciseId ? { ...a, setCount: block.setCount, unilateral: block.unilateral } : a));
   const target = alts.find((a) => a.exerciseId === exerciseId);

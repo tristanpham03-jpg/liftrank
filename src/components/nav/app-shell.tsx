@@ -11,6 +11,7 @@ import { KeyboardFix } from "./keyboard-fix";
 import { LiveActivityKeeper } from "./live-activity-keeper";
 import { NavSpeed } from "./nav-speed";
 import { NavHistory } from "./nav-history";
+import { NativeOpenHandler } from "./native-open-handler";
 import { OfflineBanner } from "./offline-banner";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
@@ -45,6 +46,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       <KeyboardFix />
       <NavHistory />
       <LiveActivityKeeper />
+      <NativeOpenHandler />
       <NavSpeed userId={userId} stamp={stamp} tabs={["/training", "/progress", "/leaderboards", "/friends", profileHref]} />
 
       {/* Desktop: compact frosted sidebar */}

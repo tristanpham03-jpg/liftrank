@@ -239,6 +239,27 @@ select:focus-visible {
   }
 }
 
+/* Skeletons (components/ui/skeleton.tsx): a faint block with one soft sweep. Still for reduced motion. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.055);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; opacity: 0; }
+}
+
 /* Startup loading bar (app/loading.tsx): a small sweep, nothing more. Still for reduced motion. */
 @keyframes sblift-load {
   0% { transform: translateX(-100%); }

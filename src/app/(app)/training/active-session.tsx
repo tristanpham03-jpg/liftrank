@@ -31,6 +31,7 @@ import {
   parseDraft,
   rowHasInput,
   switchOption,
+  withSlotOptions,
   type Draft,
   type DraftBlock,
   type RowError,
@@ -74,8 +75,17 @@ export function ActiveSession(props: Props) {
 type Sync = "saved" | "saving" | "device" | "conflict";
 type Stored = { draft: Draft; base: number; dirty: boolean };
 
-function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId }: Props) {
+function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId }: Props) {
   const router = useRouter();
+  // The saved routine as this session knows it: what the page came with, then what this session saved to it
+  // (or a newer copy when the page re-renders). Building on the page's copy alone could save over an alternative
+  // added a moment earlier, because the page doesn't always re-render with the new routine in between.
+  const [routine, setRoutine] = useState(routineProp);
+  const [routineSeen, setRoutineSeen] = useState(routineProp);
+  if (routineProp !== routineSeen) {
+    setRoutineSeen(routineProp);
+    setRoutine(routineProp);
+  }
   const storageKey = `lr.session.${session.id}`;
   const byId = useMemo(() => new Map(catalog.map((e) => [e.id, e])), [catalog]);
   const [dialog, ask] = useConfirm();
@@ -303,8 +313,13 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
     next.splice(at + 1, 0, { exerciseId: e.id, setCount: block.setCount, altGroup: group });
     const res = await saveDay(routine.dayId, routine.name, next.map((r) => ({ exerciseId: r.exerciseId, sets: r.setCount, altGroup: r.altGroup })));
     if (!res.ok) return setNotice(res.error);
-    const alts = next.filter((x) => x.altGroup === group).map((x) => ({ exerciseId: x.exerciseId, setCount: x.exerciseId === block.exerciseId ? block.setCount : x.setCount }));
-    update((d) => ({ ...d, blocks: d.blocks.map((b) => (b.key === block.key ? { ...b, slot: group, alts } : b)) }));
+    setRoutine({ ...routine, exercises: next });
+    // Keep what each option already knew in this session (its set count, left/right), then the new one.
+    const known = new Map((block.alts ?? []).map((a) => [a.exerciseId, a]));
+    const alts = next
+      .filter((x) => x.altGroup === group)
+      .map((x) => (x.exerciseId === block.exerciseId ? { exerciseId: x.exerciseId, setCount: block.setCount, unilateral: block.unilateral } : (known.get(x.exerciseId) ?? { exerciseId: x.exerciseId, setCount: x.setCount })));
+    update((d) => withSlotOptions(d, block.key, alts));
     setNotice(`${e.name} added as an alternative in your ${routine.name} routine.`);
     router.refresh();
   };
@@ -366,13 +381,12 @@ function SessionEditor({ session, routine, catalog, unit, recentIds, favoriteIds
     if (!routine) return;
     if (!(await ask({ title: `Update your ${routine.name} routine?`, body: "Future sessions of this day will start with this session's exercises and set counts. Past sessions don't change.", confirm: "Save to routine" })))
       return;
-    const res = await saveDay(
-      routine.dayId,
-      routine.name,
-      draftToRoutine(draftRef.current).map((r) => ({ exerciseId: r.exerciseId, sets: r.setCount, altGroup: r.altGroup })),
-    );
+    const items = draftToRoutine(draftRef.current);
+    const res = await saveDay(routine.dayId, routine.name, items.map((r) => ({ exerciseId: r.exerciseId, sets: r.setCount, altGroup: r.altGroup })));
     setNotice(res.ok ? "Routine updated." : res.error);
-    if (res.ok) router.refresh();
+    if (!res.ok) return;
+    setRoutine({ ...routine, exercises: items });
+    router.refresh();
   };
 
   // ───── End / Discard ─────
