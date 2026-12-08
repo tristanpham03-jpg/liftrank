@@ -2,7 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-08 Volume by real muscle groups, sets drill-down, Progress becomes Home: branch `ui-refresh` (NOT deployed; migration `…20261208000100` APPLIED by the owner)
+## 2026-12-08 Light-look fixes: menus, exercise page, progression chart (deployed)
+
+- Sheets, menus, pickers and confirm dialogs use `--color-sheet` / `--color-menu` (set per look in `lib/looks.ts`) instead of hard-coded dark navy, so they're legible in the light look.
+- Exercise page: subtitle removed; best card, trend line, history dates and the Best badge use the accent.
+- Progress chart: accent line and fill, value gutter, Best marker, change with %, tap/drag to read a day, summary row (Best, Days logged, Best on).
+- The iPhone build (light launch screen, opens on Home) is installed on the owner's phone; native changes stay on the branch.
+
+## 2026-12-08 Volume by real muscle groups, sets drill-down, Progress becomes Home: branch `ui-refresh` (deployed `a8ed4f2`; migration `…20261208000100` APPLIED by the owner)
 
 - Volume counts every exercise, not just isolations. Each exercise has weights in `src/lib/exercise-volume.ts`: 1 for a main mover, ½ for a helper. A set counts once per group, at its highest weight, and a left/right set counts ½.
 - The back groups are Upper lats, Lower lats, Traps, Rear delts and Erectors. Close-grip lat work biases the upper lats; wide or regular grip biases the lower lats. SLDL counts 1 for erectors; sagittal rows count ½ for rear delts; wide-grip rows count rear delts and traps; Kelso counts traps; shoulder press is 1 front delt + ½ side delt.
