@@ -6,6 +6,7 @@ import type { PersonalRecord } from "@/lib/types";
 import { AvatarField } from "./avatar-field";
 import { SettingsForm } from "./settings-form";
 import { TrainingTipsToggle } from "./training-tips-toggle";
+import { LookPicker } from "./look-picker";
 import { VideoStorage } from "@/components/recordings/video-storage";
 import { recordingsEnabled } from "@/lib/recordings/r2";
 import { RECORDING_COLUMNS, type Recording, type RecordingUsage } from "@/lib/recordings/types";
@@ -38,6 +39,7 @@ export default async function SettingsPage() {
       <div className="mt-6">
         <TrainingTipsToggle initial={(settings as { training_tips?: boolean } | null)?.training_tips !== false} />
       </div>
+      <LookPicker />
       {usage ? <VideoStorage initialUsage={usage} initial={{ items: recItems.slice(0, 12), more: recItems.length > 12 }} /> : null}
     </>
   );

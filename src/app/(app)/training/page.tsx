@@ -8,6 +8,7 @@ import { getTimeZone } from "@/lib/timezone";
 import { FEATURED_SLUGS, nextDayIndex, type Rotation, type TemplateId } from "@/lib/training";
 import { previousFor, type Previous } from "@/lib/training-previous";
 import { trainingTips } from "@/lib/training-tips";
+import { recentWeeks } from "@/lib/muscle-volume";
 import type { LiftDefaults } from "@/lib/types";
 import { ActiveSession } from "./active-session";
 import type { SavedSummary } from "./session-saved";
@@ -199,6 +200,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       favoriteIds={defaults.favorite_exercise_ids}
       tip={tip}
       saved={savedSummary}
+      volume={recentWeeks(tipSets ?? [], byId, today, 3)}
     />
   );
 }

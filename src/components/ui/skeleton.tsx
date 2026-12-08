@@ -86,14 +86,21 @@ export function ProgressSkeleton() {
   return (
     <>
       <Title sub={false} w="w-36" />
-      <div className="grid grid-cols-2 gap-3">
+      <Card className="grid grid-cols-4 py-3">
         {Array.from({ length: 4 }, (_, i) => (
-          <Card key={i} className="px-4 py-3.5">
-            <Bone className="h-3 w-16" />
-            <Bone className="mt-2.5 h-7 w-12" />
-          </Card>
+          <div key={i} className="flex flex-col items-center">
+            <Bone className="h-3 w-12" />
+            <Bone className="mt-2 h-6 w-8" />
+          </div>
         ))}
-      </div>
+      </Card>
+      {/* Consistency, sets per week, weekly volume */}
+      {["h-[104px]", "h-[120px]", "h-[200px]"].map((h) => (
+        <Card key={h} className="mt-4 p-4">
+          <Bone className="h-5 w-32" />
+          <Bone className={cn("mt-3 w-full rounded-[10px]", h)} />
+        </Card>
+      ))}
       <Section>
         <Card className="p-4">
           <Bone className="h-4 w-40" />

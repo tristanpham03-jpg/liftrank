@@ -3,6 +3,8 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 import { TimezoneCookie } from "@/components/timezone-cookie";
 import { STARTUP_SIZES } from "@/lib/startup";
+import { LOOK_SCRIPT } from "@/lib/looks";
+import { lookFontVariables } from "./look-fonts";
 
 const BG = "#0F131D";
 
@@ -39,7 +41,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // The dark background is inline (not only in globals.css) so the very first paint, before any
     // stylesheet arrives, is navy instead of white.
-    <html lang="en" className={`${GeistSans.variable} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }}>
+    <html lang="en" className={`${GeistSans.variable} ${lookFontVariables} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }} suppressHydrationWarning>
+      <head>
+        {/* The look (lib/looks.ts) is set before first paint; data-look is why hydration warnings are suppressed on <html>. */}
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
+      </head>
       <body className="min-h-dvh" style={{ backgroundColor: BG, color: "#f5f5f7" }}>
         <TimezoneCookie />
         {children}

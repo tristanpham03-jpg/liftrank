@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
  */
 export function AmbientBackground({ className }: { className?: string }) {
   return (
-    <div aria-hidden className={cn("pointer-events-none fixed inset-0 -z-10 overflow-hidden", className)}>
+    <div aria-hidden className={cn("ambient pointer-events-none fixed inset-0 -z-10 overflow-hidden", className)}>
       <div
         className="absolute inset-0"
         style={{
@@ -41,7 +41,7 @@ export function GlassCard({
   return (
     <Tag className={cn("glass relative overflow-hidden rounded-[var(--radius-panel)]", className)} {...props}>
       {glow !== "none" ? (
-        <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: GLOWS[glow] }} />
+        <span aria-hidden className="ambient pointer-events-none absolute inset-0" style={{ background: GLOWS[glow] }} />
       ) : null}
       <div className="relative">{children}</div>
     </Tag>
