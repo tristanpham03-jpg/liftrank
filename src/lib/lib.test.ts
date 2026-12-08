@@ -683,6 +683,28 @@ describe("routine persistence and alternative slots", () => {
     ]);
   });
 
+  it("adds routine alternatives to the right slot of a running session", async () => {
+    const { withSlotOptions, newBlock, newDraft } = await import("./session");
+    const opts = (...ids: string[]) => ids.map((exerciseId) => ({ exerciseId, setCount: 3 }));
+    // Slots 1 and 3 in this session (numbers the routine no longer uses after renumbering).
+    const d = newDraft([
+      { ...newBlock("a", "a", 3, false), slot: 1, alts: opts("a", "a2") },
+      newBlock("b", "b", 3, false),
+      { ...newBlock("c", "c", 3, false), slot: 3, alts: opts("c", "c2") },
+      { ...newBlock("c2", "c2", 3, false), slot: 3, alts: opts("c", "c2") }, // also done
+    ]);
+    // A plain exercise gets a new slot number no other block uses.
+    const b = withSlotOptions(d, "b", opts("b", "b2")).blocks;
+    expect(b[1]).toMatchObject({ slot: 4, alts: opts("b", "b2") });
+    expect(b.filter((x) => x.slot === 4)).toHaveLength(1);
+    // Adding from the second block of a slot updates the whole slot (the first block shows the options).
+    const c = withSlotOptions(d, "c2", opts("c", "c2", "c3")).blocks;
+    expect(c[2].alts).toEqual(opts("c", "c2", "c3"));
+    expect(c[3].alts).toEqual(opts("c", "c2", "c3"));
+    expect(c[0].alts).toEqual(opts("a", "a2"));
+    expect(withSlotOptions(d, "missing", [])).toBe(d);
+  });
+
   it("keeps slot data through a stored draft", async () => {
     const { routineToDraft, parseDraft } = await import("./session");
     const d = routineToDraft(routine, none);
