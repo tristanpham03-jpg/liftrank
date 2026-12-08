@@ -32,7 +32,7 @@ export const ACCENTS = {
 export type Accent = keyof typeof ACCENTS;
 
 export const DEFAULT_LOOK: Look = "light";
-export const DEFAULT_ACCENT: Accent = "sage";
+export const DEFAULT_ACCENT: Accent = "navy";
 
 export const LOOK_KEY = "sblift-look";
 export const ACCENT_KEY = "sblift-accent";
