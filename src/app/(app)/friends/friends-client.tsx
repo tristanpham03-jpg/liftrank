@@ -163,7 +163,7 @@ export function FriendMenu({ userId, username, isFriend }: { userId: string; use
           <MoreHorizontal size={19} />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-[#1a2030]/95 backdrop-blur-xl p-1 shadow-xl">
+          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-menu/95 backdrop-blur-xl p-1 shadow-xl">
             {isFriend ? (
               <DropdownMenu.Item className={item} onSelect={() => go(() => removeFriend(userId), `Remove @${username} as a friend?`)}>
                 Remove friend

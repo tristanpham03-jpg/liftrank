@@ -68,7 +68,7 @@ test("Flow P: Training is home, Progress shows real progression, Boards are rank
     .insert({ user_id: uid, day_name: "Push", status: "completed", local_date: ymd(3), ended_at: new Date().toISOString(), result: { sets: 1, prs: [{ set_id: pr.id, exercise_id: bench }] } });
 
   await page.goto("/progress");
-  const overview = page.getByRole("definition");
+  const overview = page.getByLabel("Last 30 days").getByRole("definition");
   await expect(overview).toHaveText(["1", "4", "4", "1"]); // workouts, sets, days, PRs (last 30 days)
   const wins = page.getByRole("region", { name: "Recent improvements" });
   await expect(wins.getByRole("listitem").filter({ hasText: "Barbell Bench Press" })).toContainText("More weight, same reps: 195 lb × 5 @ RIR 2");

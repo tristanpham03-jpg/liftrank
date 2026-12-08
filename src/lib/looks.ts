@@ -49,7 +49,7 @@ export const DARK_BG = "#0F131D";
  */
 export function applyAppearance(look: string, accentHex: string): string {
   const root = document.documentElement;
-  const names = ["bg", "surface", "elevated", "line", "fg", "fg-2", "fg-3", "accent", "accent-ink", "pearl", "silver", "ice", "lavender", "peach", "pink", "white", "success", "warning", "danger"];
+  const names = ["bg", "surface", "elevated", "line", "fg", "fg-2", "fg-3", "sheet", "menu", "accent", "accent-ink", "pearl", "silver", "ice", "lavender", "peach", "pink", "white", "success", "warning", "danger"];
   let bg = "#0F131D";
   if (look === "light") {
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -62,6 +62,8 @@ export function applyAppearance(look: string, accentHex: string): string {
       bg,
       surface: mix(A, "#FFFFFF", 0.035),
       elevated: "#FFFFFF",
+      sheet: mix(A, "#FFFFFF", 0.03),
+      menu: "#FFFFFF",
       line: mix(A, "#E2E2DC", 0.18),
       fg,
       "fg-2": mix(A, "#4D504C", 0.16),

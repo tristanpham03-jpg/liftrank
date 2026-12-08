@@ -93,7 +93,7 @@ export function HistoryRow({
             {[e1rm && set.is_ranked ? `est. 1RM ${e1rm}` : null, set.rir != null ? `${set.rir} RIR` : null].filter(Boolean).join(" · ")}
           </span>
         </span>
-        {isBest ? <Badge>Best</Badge> : null}
+        {isBest ? <Badge tone="accent">Best</Badge> : null}
         {set.side ? null : boardLiftId ? (
           <Link href={`/lifts/${boardLiftId}`} className="tap text-[13px] font-medium text-fg-2 underline underline-offset-4">
             On board

@@ -493,7 +493,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
               <MoreHorizontal size={19} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-[12px] border border-white/10 bg-[#1a2030]/95 p-1 shadow-xl backdrop-blur-xl">
+              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
                 {routine ? (
                   <DropdownMenu.Item className={item} disabled={!changed} onSelect={() => void saveToRoutine()}>
                     Save exercise changes to routine
@@ -770,7 +770,7 @@ function SessionBlock({
               <MoreHorizontal size={18} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-[#1a2030]/95 p-1 shadow-xl backdrop-blur-xl">
+              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
                 <DropdownMenu.Item className={item} onSelect={() => setSwapOpen(true)}>
                   Swap exercise
                 </DropdownMenu.Item>

@@ -359,7 +359,7 @@ function DayEditor({
                   <MoreHorizontal size={19} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
-                  <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-48 rounded-[12px] border border-white/10 bg-[#1a2030]/95 p-1 shadow-xl backdrop-blur-xl">
+                  <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-48 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
                     <DropdownMenu.Item className={item} disabled={i === 0} onSelect={() => move(i, -1)}>
                       <ArrowUp size={14} className="mr-2 inline" aria-hidden /> Move up
                     </DropdownMenu.Item>

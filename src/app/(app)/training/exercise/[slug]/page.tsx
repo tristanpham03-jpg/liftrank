@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GlassCard } from "@/components/ui/glass";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { Trend } from "@/components/lifts/trend";
 import { getCatalog, requireProfile } from "@/lib/data";
@@ -10,7 +9,6 @@ import { estimatedMax, formatEstimatedMax } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { formatSet, type TrainingSet } from "@/lib/training";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { exerciseMeta } from "@/lib/exercise-labels";
 import { similarTo } from "@/lib/exercise-relations";
 import { techniqueVideoFor } from "@/lib/technique-videos";
 import type { Exercise } from "@/lib/types";
@@ -80,7 +78,7 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
 
   return (
     <>
-      <PageHeader back="/training" title={exercise.name} subtitle={`${exerciseMeta(exercise)} · only you can see your history`} />
+      <PageHeader back="/training" title={exercise.name} />
       {/* Order: performance → Similar Exercises → Technique Reference → My Recordings → set history. */}
       {!sets.length ? (
         <>
@@ -95,22 +93,22 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
         <div className="space-y-6">
           {groups.map((g) =>
             g.best ? (
-              <GlassCard key={g.key} glow="ice" as="section" aria-label={sided ? `${GROUP_LABEL[g.key]} best` : "Personal best"}>
+              <section key={g.key} aria-label={sided ? `${GROUP_LABEL[g.key]} best` : "Personal best"} className="overflow-hidden rounded-[var(--radius-panel)] border border-accent/25 bg-accent/[0.08]">
                 <div className="p-5">
-                  <p className="text-sm text-fg-2">{sided ? `${GROUP_LABEL[g.key]}: best working set` : "Best working set"}</p>
-                  <p className="num mt-1 text-[40px] leading-none">{formatSet(g.best, method, unit, { withUnit: true, convention: exercise.weight_convention })}</p>
+                  <p className="text-sm font-medium text-accent">{sided ? `${GROUP_LABEL[g.key]}: best working set` : "Best working set"}</p>
+                  <p className="num mt-1 text-[40px] leading-none text-accent">{formatSet(g.best, method, unit, { withUnit: true, convention: exercise.weight_convention })}</p>
                   <p className="mt-2 text-sm text-fg-2">
                     {method === "max_reps" ? null : <>Est. 1RM {formatEstimatedMax(g.best.score, method, unit)} · </>}
                     {dayLabel(g.best.local_date)}
                   </p>
                 </div>
                 {g.points.length >= 3 ? (
-                  <div className="border-t border-white/[0.07] px-5 pt-3 pb-4">
+                  <div className="border-t border-accent/15 px-5 pt-3 pb-4">
                     <p className="mb-2 text-xs text-fg-3">{method === "max_reps" ? "Best reps" : `Best est. 1RM (${unit})`} per day</p>
                     <Trend points={g.points} />
                   </div>
                 ) : null}
-              </GlassCard>
+              </section>
             ) : null,
           )}
           <SimilarExercises exercise={exercise} catalog={catalog} />
@@ -119,7 +117,7 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
           <h2 className="px-1 text-[17px] font-semibold">History</h2>
           {[...byDate.entries()].map(([date, list]) => (
             <section key={date} aria-label={dayLabel(date)}>
-              <h2 className="mb-2 px-1 text-sm font-medium text-fg-2">{dayLabel(date)}</h2>
+              <h2 className="mb-2 px-1 text-sm font-semibold text-accent">{dayLabel(date)}</h2>
               <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
                 {list.map((s) => (
                   <HistoryRow key={s.id} set={s} exercise={exercise} unit={unit} isBest={bestIds.has(s.id)} boardLiftId={boardLift.get(s.id) ?? null} recordingIds={recordingsBySet.get(s.id)} />

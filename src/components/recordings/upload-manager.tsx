@@ -284,7 +284,7 @@ function UploadTray() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-            className="mb-2 space-y-1.5 rounded-[18px] border border-white/10 bg-[#161b28]/95 p-2 shadow-xl backdrop-blur-xl"
+            className="mb-2 space-y-1.5 rounded-[18px] border border-white/10 bg-sheet/95 p-2 shadow-xl backdrop-blur-xl"
           >
             {visible.map((u) => (
               <li key={u.localId} className="rounded-[12px] px-2.5 py-2" aria-label={`Upload ${u.fileName}`}>
@@ -329,7 +329,7 @@ function UploadTray() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         className={cn(
-          "tap ml-auto flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-[#161b28]/90 px-3.5 py-2 text-sm shadow-lg backdrop-blur-xl",
+          "tap ml-auto flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-sheet/90 px-3.5 py-2 text-sm shadow-lg backdrop-blur-xl",
           failed.length && !running.length && "text-danger",
         )}
       >

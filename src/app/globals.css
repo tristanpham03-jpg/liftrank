@@ -14,6 +14,9 @@
   --color-fg: #f5f5f7;
   --color-fg-2: #b4bac6;
   --color-fg-3: #9ca3b3;
+  /* Sheets, menus and pickers that float over the page. */
+  --color-sheet: #161b28;
+  --color-menu: #1a2030;
 
   /* Pearl is the accent: primary buttons, the current user, focus. */
   --color-accent: #f3f4f8;
