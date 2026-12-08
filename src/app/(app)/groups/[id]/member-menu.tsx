@@ -48,7 +48,7 @@ export function MemberMenu({
           <MoreHorizontal size={18} />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-[12px] border border-white/10 bg-[#1a2030]/95 backdrop-blur-xl p-1 shadow-xl">
+          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-[12px] border border-white/10 bg-menu/95 backdrop-blur-xl p-1 shadow-xl">
             {isOwner && theirRole === "member" ? (
               <DropdownMenu.Item className={item} onSelect={() => act(() => setMemberRole(groupId, userId, "admin"))}>
                 Make admin

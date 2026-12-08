@@ -151,7 +151,7 @@ export function ExercisePicker({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#05070c]/60 backdrop-blur-[2px] data-[state=open]:animate-in" />
         <Dialog.Content
-          className="fixed z-50 inset-x-0 bottom-0 top-[6dvh] md:top-[10vh] md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:w-[520px] md:max-h-[75vh] flex flex-col rounded-t-[26px] md:rounded-[26px] bg-[#161b28]/90 backdrop-blur-2xl border border-white/10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] outline-none"
+          className="fixed z-50 inset-x-0 bottom-0 top-[6dvh] md:top-[10vh] md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:w-[520px] md:max-h-[75vh] flex flex-col rounded-t-[26px] md:rounded-[26px] bg-sheet/90 backdrop-blur-2xl border border-white/10 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] outline-none"
           aria-describedby={undefined}
         >
           {title ? <p className="px-4 pt-3 text-[15px] font-semibold">{title}</p> : null}

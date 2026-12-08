@@ -60,7 +60,7 @@ export function ProgressChart({
   const prefix = (m === "weight" || m === "e1rm") && exercise.ranking_method === "added_load_e1rm" ? "+" : "";
   const fmt = (v: number) => `${prefix}${formatNumber(v)}${suffix}`;
   const pill = (on: boolean) =>
-    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "bg-white/[0.1] text-fg" : "text-fg-3 hover:text-fg-2");
+    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "bg-accent text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
 
   return (
     <div className="glass-flat rounded-[18px] p-3.5" data-testid="progress-chart">
@@ -130,50 +130,126 @@ export function ProgressChart({
   );
 }
 
-/** A small line chart with its range on the axis: first and last date, low and high value, and the latest value with its change. */
+/**
+ * The line for one exercise and metric: accent line over a soft fill, the values on the gridlines,
+ * the best day marked, and a summary underneath. Touch or hover the chart to read any day.
+ */
 function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string }) {
-  const w = 320;
-  const h = 132;
+  const [active, setActive] = useState<number | null>(null);
   const values = points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  // A little headroom so the line never sits on the frame.
+  const pad = (hi - lo || Math.max(hi, 1)) * 0.12;
+  const min = lo - pad;
+  const max = hi + pad;
   const t0 = Date.parse(points[0].date);
   const t1 = Date.parse(points[points.length - 1].date);
-  const x = (d: string) => (t1 === t0 ? w / 2 : ((Date.parse(d) - t0) / (t1 - t0)) * (w - 12) + 6);
-  const y = (v: number) => h - 10 - ((v - min) / span) * (h - 20);
-  const last = points[points.length - 1];
-  const change = last.value - points[0].value;
+  const fx = (d: string) => (t1 === t0 ? 0.5 : (Date.parse(d) - t0) / (t1 - t0));
+  const fy = (v: number) => 1 - (v - min) / (max - min);
+  const W = 1000;
+  const H = 400;
+  const line = points.map((p) => `${fx(p.date) * W},${fy(p.value) * H}`).join(" ");
+  const bestI = values.lastIndexOf(hi);
+  const lastI = points.length - 1;
+  const shown = points[active ?? lastI];
+  const first = points[0];
+  const change = shown.value - first.value;
+  const pct = first.value ? Math.round((change / first.value) * 100) : null;
+  const ticks = [hi, (hi + lo) / 2, lo].filter((v, i, a) => a.indexOf(v) === i);
+
+  const pick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const f = (e.clientX - r.left) / r.width;
+    let best = 0;
+    for (let i = 1; i < points.length; i++) if (Math.abs(fx(points[i].date) - f) < Math.abs(fx(points[best].date) - f)) best = i;
+    setActive(best);
+  };
+
+  const dot = (i: number, cls: string) => (
+    <span
+      aria-hidden
+      className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full", cls)}
+      style={{ left: `${fx(points[i].date) * 100}%`, top: `${fy(points[i].value) * 100}%` }}
+    />
+  );
+
   return (
     <figure>
-      <div className="flex items-baseline justify-between gap-2 px-0.5">
-        <span className="num text-[24px] leading-none">{fmt(last.value)}</span>
-        <span className={cn("text-[13px] tabular", change > 0 ? "text-success" : "text-fg-3")}>
-          {change === 0 ? "No change" : `${change > 0 ? "+" : "−"}${formatNumber(Math.abs(Math.round(change * 10) / 10))}`} since {shortDay(points[0].date)}
-        </span>
+      <div className="flex items-end justify-between gap-2 px-0.5">
+        <div className="min-w-0">
+          <p className="num text-[28px] leading-none text-accent">{fmt(shown.value)}</p>
+          <p className="mt-1 text-[12px] text-fg-3">{active === null ? `Latest · ${shortDay(shown.date)}` : shortDay(shown.date)}</p>
+        </div>
+        {active === 0 ? null : (
+          <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold tabular", change > 0 ? "bg-success/10 text-success" : change < 0 ? "bg-danger/10 text-danger" : "bg-white/[0.06] text-fg-3")}>
+            {change === 0 ? "No change" : `${change > 0 ? "+" : "−"}${formatNumber(Math.abs(Math.round(change * 10) / 10))}${pct ? ` (${change > 0 ? "+" : "−"}${Math.abs(pct)}%)` : ""}`} since {shortDay(first.date)}
+          </span>
+        )}
       </div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="mt-2 h-[132px] w-full overflow-visible" role="img" aria-label={`From ${fmt(points[0].value)} to ${fmt(last.value)}; low ${fmt(min)}, high ${fmt(max)}`}>
-        {[min, (min + max) / 2, max].map((v, i) => (
-          <line key={i} x1={0} x2={w} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,0.06)" strokeDasharray={i === 1 ? "3 4" : undefined} vectorEffect="non-scaling-stroke" />
+
+      <div
+        className="relative mt-3 ml-10 mr-1.5 h-[168px] touch-pan-y select-none"
+        onPointerDown={pick}
+        onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons ? pick(e) : undefined)}
+        onPointerLeave={() => setActive(null)}
+        onPointerUp={(e) => (e.pointerType === "mouse" ? undefined : setActive(null))}
+        role="img"
+        aria-label={`From ${fmt(first.value)} on ${shortDay(first.date)} to ${fmt(points[lastI].value)} on ${shortDay(points[lastI].date)}; best ${fmt(hi)} on ${shortDay(points[bestI].date)}`}
+      >
+        {ticks.map((v) => (
+          <div key={v} aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/[0.08]" style={{ top: `${fy(v) * 100}%` }}>
+            <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap text-[11px] text-fg-3 tabular">{fmt(v).split(" ")[0]}</span>
+          </div>
         ))}
-        <polyline
-          points={points.map((p) => `${x(p.date)},${y(p.value)}`).join(" ")}
-          fill="none"
-          stroke="var(--color-ice, #bfe3ff)"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        {points.length <= 40 ? points.map((p) => <circle key={p.date} cx={x(p.date)} cy={y(p.value)} r={2.5} fill="var(--color-ice, #bfe3ff)" />) : null}
-      </svg>
-      <figcaption className="mt-1 flex justify-between text-[12px] text-fg-3 tabular">
-        <span>{shortDay(points[0].date)}</span>
-        <span>
-          Low {fmt(min)} · High {fmt(max)}
-        </span>
-        <span>{shortDay(last.date)}</span>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          <defs>
+            <linearGradient id="progress-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--color-accent)" stopOpacity={0.22} />
+              <stop offset="1" stopColor="var(--color-accent)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <polygon points={`${fx(first.date) * W},${H} ${line} ${fx(points[lastI].date) * W},${H}`} fill="url(#progress-fill)" />
+          <polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {points.length <= 40 ? points.map((p, i) => (i === bestI || i === lastI ? null : <span key={p.date}>{dot(i, "size-[5px] bg-accent/60")}</span>)) : null}
+        {bestI !== lastI ? dot(bestI, "size-[11px] border-2 border-accent bg-[var(--color-bg)]") : null}
+        {dot(lastI, "size-[11px] bg-accent ring-4 ring-accent/20")}
+        {bestI !== lastI ? (
+        <span
+            aria-hidden
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-full bg-accent px-1.5 text-[10px] font-semibold text-[var(--color-accent-ink)]"
+            style={{ left: `${Math.min(Math.max(fx(points[bestI].date), 0.06), 0.94) * 100}%`, top: `${fy(hi) * 100}%` }}
+          >
+            Best
+          </span>
+        ) : null}
+        {active !== null ? (
+          <>
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-accent/40" style={{ left: `${fx(shown.date) * 100}%` }} />
+            {dot(active, "size-[13px] border-2 border-[var(--color-bg)] bg-accent")}
+          </>
+        ) : null}
+      </div>
+      <figcaption className="mt-1.5 ml-10 mr-1.5 flex justify-between text-[12px] text-fg-3 tabular">
+        <span>{shortDay(first.date)}</span>
+        <span>{shortDay(points[lastI].date)}</span>
       </figcaption>
+
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-white/[0.08] rounded-[14px] bg-accent/[0.07] py-2.5 text-center">
+        <div>
+          <dt className="text-[11px] text-fg-3">Best</dt>
+          <dd className="num text-[15px] text-fg">{fmt(hi)}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-fg-3">Days logged</dt>
+          <dd className="num text-[15px] text-fg">{points.length}</dd>
+        </div>
+        <div>
+          <dt className="text-[11px] text-fg-3">Best on</dt>
+          <dd className="num text-[15px] text-fg">{shortDay(points[bestI].date)}</dd>
+        </div>
+      </dl>
     </figure>
   );
 }
