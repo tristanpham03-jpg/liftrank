@@ -63,10 +63,10 @@ export async function proxy(request: NextRequest) {
     url.search = "";
     return redirectWithCookies(url, response);
   }
-  // Signed in: the marketing landing page and the auth pages go straight to Training.
+  // Signed in: the marketing landing page and the auth pages go straight to Home.
   if (signedIn && (pathname === "/" || matches(pathname, AUTH_PAGES))) {
     const url = request.nextUrl.clone();
-    url.pathname = "/training";
+    url.pathname = "/progress"; // Home (lib/safe-next HOME_PATH)
     url.search = "";
     return redirectWithCookies(url, response);
   }

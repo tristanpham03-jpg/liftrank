@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Bell, ChartLine, ChevronRight, Dumbbell, Trophy, Users } from "lucide-react";
+import { Bell, ChevronRight, Dumbbell, House, Trophy, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/nav/logo";
 import { AmbientBackground } from "./glass";
@@ -85,7 +85,12 @@ export function TrainingSkeleton() {
 export function ProgressSkeleton() {
   return (
     <>
-      <Title sub={false} w="w-36" />
+      <Title sub={false} w="w-56" />
+      <Card className="-mt-4 px-4 py-3">
+        <Bone className="h-3 w-16" />
+        <Bone className="mt-2.5 h-4 w-52" />
+      </Card>
+      <Bone className="mb-2 ml-1 mt-6 h-[18px] w-32" />
       <Card className="grid grid-cols-4 py-3">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex flex-col items-center">
@@ -202,7 +207,8 @@ export function ListPageSkeleton() {
 /** The skeleton for a path: the tab pages have their own shapes; deeper pages share one. */
 export function skeletonFor(pathname: string) {
   const at = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
-  if (pathname === "/training" || pathname === "/home") return <TrainingSkeleton />;
+  if (pathname === "/training") return <TrainingSkeleton />;
+  if (pathname === "/home") return <ProgressSkeleton />;
   if (at("/progress")) return <ProgressSkeleton />;
   if (pathname === "/leaderboards") return <BoardsSkeleton />;
   if (pathname === "/friends") return <FriendsSkeleton />;
@@ -224,8 +230,8 @@ export function PageSkeleton() {
 
 // The tab bar as it looks with nothing selected yet (same icons and labels as nav/app-shell.tsx).
 const TAB_ICONS = [
+  [House, "Home"],
   [Dumbbell, "Training"],
-  [ChartLine, "Progress"],
   [Trophy, "Boards"],
   [Users, "Friends"],
 ] as const;

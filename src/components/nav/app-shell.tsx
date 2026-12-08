@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChartLine, Dumbbell, Trophy, User, Users } from "lucide-react";
+import { Bell, Dumbbell, House, Trophy, User, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
@@ -17,14 +17,14 @@ import { UploadProvider } from "@/components/recordings/upload-manager";
 
 type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; children: React.ReactNode };
 
-// Training-first: Training | Progress | Boards | Friends. Training (the default
-// landing page) is the emphasized tab. Competition is one tab, Boards, which
+// Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
+// page) is the emphasized tab. Competition is one tab, Boards, which
 // also holds Groups and the competitive Submit Lift flow (/lift). Profile is the
 // header avatar on phones (sidebar on desktop); notifications and friends'
 // activity sit behind the bell.
 const TABS = [
-  { href: "/training", label: "Training", icon: Dumbbell, match: ["/training"], primary: true },
-  { href: "/progress", label: "Progress", icon: ChartLine, match: ["/progress"] },
+  { href: "/progress", label: "Home", icon: House, match: ["/progress", "/home"], primary: true },
+  { href: "/training", label: "Training", icon: Dumbbell, match: ["/training"] },
   { href: "/leaderboards", label: "Leaderboards", short: "Boards", icon: Trophy, match: ["/leaderboards", "/groups", "/lift"] },
   { href: "/friends", label: "Friends", icon: Users, match: ["/friends"] },
 ];
@@ -47,7 +47,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       <NavHistory />
       <LiveActivityKeeper />
       <NativeOpenHandler />
-      <NavSpeed userId={userId} stamp={stamp} tabs={["/training", "/progress", "/leaderboards", "/friends", profileHref]} />
+      <NavSpeed userId={userId} stamp={stamp} tabs={["/progress", "/training", "/leaderboards", "/friends", profileHref]} />
 
       {/* Desktop: compact frosted sidebar */}
       <aside className="hidden md:flex sticky top-0 h-dvh flex-col border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
@@ -125,7 +125,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
                   )}
                 >
                   {t.primary ? (
-                    // Training stands out with a soft pill behind its icon: bright only when it's the active tab,
+                    // Home stands out with a soft pill behind its icon: bright only when it's the active tab,
                     // faint otherwise, so it never looks selected while you're on another tab.
                     <span
                       className={cn(

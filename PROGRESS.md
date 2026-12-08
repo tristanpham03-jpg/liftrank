@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-08 Volume by real muscle groups, sets drill-down, Progress becomes Home: branch `ui-refresh` (NOT deployed; migration `…20261208000100` APPLIED by the owner)
+
+- Volume counts every exercise, not just isolations. Each exercise has weights in `src/lib/exercise-volume.ts`: 1 for a main mover, ½ for a helper. A set counts once per group, at its highest weight, and a left/right set counts ½.
+- The back groups are Upper lats, Lower lats, Traps, Rear delts and Erectors. Close-grip lat work biases the upper lats; wide or regular grip biases the lower lats. SLDL counts 1 for erectors; sagittal rows count ½ for rear delts; wide-grip rows count rear delts and traps; Kelso counts traps; shoulder press is 1 front delt + ½ side delt.
+- New exercise: Top-Half Shoulder Press (front delts only). Migration `20261208000100_top_half_shoulder_press.sql` applied by the owner on 2026-12-08.
+- Tapping a muscle lists the exercises behind its number ("Name · N sets × ½ · total").
+- Volume is removed from Training and kept on Progress.
+- Progress is now the Home tab (route stays `/progress`; `/home` redirects there). It has a "Welcome, name" heading and an Activity box showing PRs from the last day, or "No new activity". Sign-in, `/`, the manifest and the iPhone start URL now go to `/progress`.
+
 ## 2026-12-08 Live Activity sets update immediately (deployed)
 
 - The Lock Screen / Dynamic Island update was sent 400 ms after a set was logged; locking the phone straight away suspended the page first, so the count lagged until the app was reopened. Now sent immediately, and again when the app goes to the background (`active-session.tsx`).

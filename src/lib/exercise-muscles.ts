@@ -99,6 +99,7 @@ export const EXERCISE_MUSCLES: Record<string, Tags> = {
   "back-extension": t(["lower_back", "glutes"], ["hamstrings"]),
   "smith-romanian-deadlift": t(["hamstrings", "glutes"], ["lower_back", "forearms"]),
   "smith-shoulder-press": t(["front_delts", "side_delts"], ["triceps"]),
+  "top-half-shoulder-press": t(["front_delts", "shoulders"], ["triceps"]),
   "smith-hip-thrust": t(["glutes"], ["hamstrings", "quads"]),
   "smith-split-squat": t(["quads", "glutes"], ["hamstrings", "adductors"]),
   "cable-triceps-extension": t(["triceps"]),

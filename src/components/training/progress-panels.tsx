@@ -46,9 +46,9 @@ export function ActivityGrid({ days, today, weeks = 12 }: { days: Set<string>; t
   const trained = [...days].filter((d) => d >= first && d <= today).length;
   const streak = weekStreak(days, today);
   return (
-    <section className="glass-flat rounded-[18px] px-4 pt-3.5 pb-3.5" aria-labelledby="activity-heading">
+    <section className="glass-flat rounded-[18px] px-4 pt-3.5 pb-3.5" aria-labelledby="consistency-heading">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="activity-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
+        <h2 id="consistency-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
           Consistency
         </h2>
         <span className="text-[13px] text-fg-2">

@@ -896,14 +896,23 @@ import { weekStreak } from "@/components/training/progress-panels";
 describe("weekly muscle volume", () => {
   const ex = (slug: string, name = slug) => ({ name, aliases: [], slug }) as unknown as Exercise;
   const catalog = new Map([
-    ["bench", ex("barbell-bench-press")],
-    ["incline", ex("incline-dumbbell-bench-press")],
-    ["pulldown", ex("lat-pulldown")],
-    ["curl", ex("ez-bar-curl")],
+    ["bench", ex("barbell-bench-press", "Bench")],
+    ["incline", ex("incline-dumbbell-bench-press", "Incline")],
+    ["pulldown", ex("lat-pulldown", "Pulldown")],
+    ["closepd", ex("close-grip-lat-pulldown", "Close Pulldown")],
+    ["curl", ex("ez-bar-curl", "Curl")],
+    ["wide", ex("chest-supported-wide-grip-row", "Wide Row")],
+    ["cable", ex("seated-cable-row", "Cable Row")],
+    ["kelso", ex("kelso-shrug", "Kelso")],
+    ["ohp", ex("machine-shoulder-press", "Shoulder Press")],
+    ["tophalf", ex("top-half-shoulder-press", "Top-Half")],
+    ["sldl", ex("stiff-leg-deadlift", "SLDL")],
+    ["legext", ex("leg-extension", "Leg Ext")],
     ["custom", { name: "My Thing", aliases: [], slug: "my-thing", muscle_group: "Hamstrings" } as unknown as Exercise],
   ]);
   const region = (v: ReturnType<typeof weekVolume>, r: string) => v.regions.find((x) => x.region === r)!;
-  const muscle = (v: ReturnType<typeof weekVolume>, r: string, m: string) => region(v, r).muscles.find((x) => x.muscle === m)!.sets;
+  const m = (v: ReturnType<typeof weekVolume>, name: string) => v.regions.flatMap((r) => r.muscles).find((x) => x.muscle === name)!;
+  const sets = (id: string, n: number, side?: string) => Array.from({ length: n }, () => ({ exercise_id: id, local_date: "2026-12-08", side }));
 
   it("starts weeks on Monday", () => {
     expect(weekStart("2026-12-08")).toBe("2026-12-07"); // Tuesday
@@ -911,28 +920,36 @@ describe("weekly muscle volume", () => {
     expect(weekStart("2026-12-13")).toBe("2026-12-07"); // Sunday
   });
 
-  it("counts only directly trained muscles, one set each; a region once per set; left/right as half each", () => {
-    const sets = [
-      { exercise_id: "bench", local_date: "2026-12-07" },
-      { exercise_id: "incline", local_date: "2026-12-08" },
-      { exercise_id: "pulldown", local_date: "2026-12-08" },
-      { exercise_id: "curl", local_date: "2026-12-09", side: "left" },
-      { exercise_id: "curl", local_date: "2026-12-09", side: "right" },
-      { exercise_id: "custom", local_date: "2026-12-10" },
-      { exercise_id: "custom", local_date: "2026-12-10" },
-      { exercise_id: "bench", local_date: "2026-12-14" }, // next week
-      { exercise_id: "unknown", local_date: "2026-12-08" },
-    ];
-    const v = weekVolume(sets, catalog, "2026-12-07");
-    expect(v.total).toBe(6);
-    expect(region(v, "chest").sets).toBe(2); // incline press is one chest set, not two
-    expect(muscle(v, "chest", "chest")).toBe(2);
-    expect(muscle(v, "chest", "upper_chest")).toBe(1);
-    expect(muscle(v, "arms", "triceps")).toBe(0); // presses don't count for triceps
-    expect(muscle(v, "arms", "biceps")).toBe(1); // the curl pair only, not the pulldown
-    expect(region(v, "back").sets).toBe(1);
-    expect(region(v, "shoulders").sets).toBe(0);
-    expect(muscle(v, "legs", "hamstrings")).toBe(2); // custom exercise via its muscle group
+  it("counts compounds toward every muscle they train, by the rules", () => {
+    const v = weekVolume(
+      [...sets("legext", 2), ...sets("wide", 2), ...sets("kelso", 3), ...sets("ohp", 3), ...sets("tophalf", 2), ...sets("cable", 2), ...sets("sldl", 3), ...sets("pulldown", 2), ...sets("closepd", 2)],
+      catalog,
+      "2026-12-07",
+    );
+    expect(m(v, "quads").sets).toBe(2); // 2 sets of leg extensions = 2 quad sets
+    expect(m(v, "traps").sets).toBe(2 + 3 + 2); // wide row 1 each, kelso 1 each, cable row 1 each
+    expect(m(v, "rear_delts").sets).toBe(2 + 1); // wide row 1 each, sagittal cable row ½ each
+    expect(m(v, "front_delts").sets).toBe(3 + 2);
+    expect(m(v, "side_delts").sets).toBe(1.5); // shoulder press ½ each; top-half adds none
+    expect(m(v, "erectors").sets).toBe(3); // SLDL
+    expect(m(v, "lower_lats").sets).toBe(2 + 2); // regular pulldown + cable row
+    expect(m(v, "upper_lats").sets).toBe(2); // close-grip pulldown
+    expect(region(v, "back").sets).toBe(2 + 3 + 2 + 3 + 2 + 2); // each back set once
+    expect(m(v, "side_delts").from).toEqual([{ exerciseId: "ohp", name: "Shoulder Press", sets: 3, weight: 0.5, total: 1.5 }]);
+    expect(m(v, "rear_delts").from.map((c) => [c.name, c.total])).toEqual([["Wide Row", 2], ["Cable Row", 1]]);
+  });
+
+  it("counts a region once per set, left/right as half, unknown exercises not at all, custom ones by their main muscles", () => {
+    const v = weekVolume(
+      [...sets("bench", 1), ...sets("incline", 1), ...sets("curl", 1, "left"), ...sets("curl", 1, "right"), ...sets("custom", 2), ...sets("unknown", 1), { exercise_id: "bench", local_date: "2026-12-14" }],
+      catalog,
+      "2026-12-07",
+    );
+    expect(v.total).toBe(5);
+    expect(region(v, "chest").sets).toBe(2);
+    expect(m(v, "triceps").sets).toBe(1); // ½ from each press
+    expect(m(v, "biceps").sets).toBe(1); // the left/right pair
+    expect(m(v, "hamstrings").sets).toBe(2);
   });
 
   it("returns recent weeks oldest first, and formats half sets", () => {

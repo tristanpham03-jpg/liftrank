@@ -38,30 +38,39 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
     ]);
   expect(error).toBeNull();
 
+  // Volume lives on Home (/progress), not Training.
   await page.goto("/training");
+  await expect(page.getByTestId("training-header")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Weekly volume" })).toHaveCount(0);
+
+  await page.goto("/progress");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
+  await expect(page.getByRole("region", { name: "Activity" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 days in 12 weeks");
+  const trend = page.getByRole("region", { name: "Sets per week" });
+  await expect(trend.getByRole("listitem")).toHaveCount(8);
+  await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets$/);
+
   const vol = page.getByRole("region", { name: "Weekly volume" });
   await expect(vol).toContainText("7 sets");
-  const chest = vol.getByRole("button", { name: /^Chest/ });
+  const chest = vol.getByRole("button", { name: /^Chest/ }).first(); // the group (its muscle "Chest" follows when open)
   await expect(chest).toContainText("3");
   await expect(chest).toContainText("+1"); // 2 chest sets the week before
   await chest.click();
   await expect(chest).toHaveAttribute("aria-expanded", "true");
   await vol.getByRole("button", { name: /^Arms/ }).click();
-  const arms = vol.getByRole("list", { name: "Arms muscles" });
-  await expect(arms.getByRole("listitem").filter({ hasText: "Biceps" })).toContainText("2"); // the 2 curls only (pulldowns train lats)
-  await expect(arms.getByRole("listitem").filter({ hasText: "Triceps" })).toContainText("0"); // bench doesn't count for triceps
   await expect(vol.getByRole("list", { name: "Chest muscles" })).toBeHidden(); // one group open at a time
-  if (shot) await vol.screenshot({ path: `${shot}/volume-training.png` });
+  const arms = vol.getByRole("list", { name: "Arms muscles" });
+  const biceps = arms.getByRole("button", { name: /^Biceps/ });
+  await expect(biceps).toContainText("3"); // 2 curls + ½ × 2 pulldowns
+  await expect(arms.getByRole("button", { name: /^Triceps/ })).toContainText("1.5"); // ½ × 3 bench
+  await biceps.click();
+  const from = vol.getByRole("list", { name: "Sets counted for Biceps" });
+  await expect(from.getByRole("listitem")).toHaveText([/EZ-Bar Curl\s*2 sets × 1\s*2/, /Lat Pulldown\s*2 sets × ½\s*1/]);
+  if (shot) await vol.screenshot({ path: `${shot}/volume-home.png` });
 
   await vol.getByRole("radio", { name: "Last week" }).click();
   await expect(vol).toContainText("2 sets");
-
-  await page.goto("/progress");
-  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 days in 12 weeks");
-  const trend = page.getByRole("region", { name: "Sets per week" });
-  await expect(trend.getByRole("listitem")).toHaveCount(8);
-  await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets$/);
-  await expect(page.getByRole("region", { name: "Weekly volume" })).toContainText("7 sets");
   if (shot) await page.screenshot({ path: `${shot}/progress-full.png`, fullPage: true });
 
   // Appearance (lib/looks.ts): ?look= / ?accent= switch this device and are remembered; Settings shows and changes them.
