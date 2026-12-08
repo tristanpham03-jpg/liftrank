@@ -16,12 +16,17 @@ export type Look = keyof typeof LOOKS;
 /** Accents, all dark enough for white button text (contrast at least 4.5:1). */
 export const ACCENTS = {
   sage: { label: "Sage", hex: "#2F5D50" },
-  terracotta: { label: "Terracotta", hex: "#B4512B" },
-  cobalt: { label: "Cobalt", hex: "#2448C8" },
+  forest: { label: "Forest", hex: "#2E6B3F" },
   ocean: { label: "Ocean", hex: "#1C6782" },
+  navy: { label: "Navy", hex: "#23395B" },
+  cobalt: { label: "Cobalt", hex: "#2448C8" },
+  slate: { label: "Slate", hex: "#46546A" },
+  violet: { label: "Violet", hex: "#5D4A8E" },
   plum: { label: "Plum", hex: "#6E3F7A" },
   rose: { label: "Rose", hex: "#A63D58" },
-  olive: { label: "Olive", hex: "#56622A" },
+  coral: { label: "Coral", hex: "#B0413C" },
+  terracotta: { label: "Terracotta", hex: "#B4512B" },
+  espresso: { label: "Espresso", hex: "#5B4233" },
   graphite: { label: "Graphite", hex: "#2E3135" },
 } as const;
 export type Accent = keyof typeof ACCENTS;
