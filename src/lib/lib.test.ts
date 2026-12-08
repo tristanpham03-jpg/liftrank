@@ -889,3 +889,59 @@ describe("password rules", () => {
     for (const good of ["correct-horse-42", "Lift3rs!Rank", "my bench is 225"]) expect(passwordSchema.safeParse(good).success, good).toBe(true);
   });
 });
+
+import { formatSets, recentWeeks, weekStart, weekVolume } from "./muscle-volume";
+import { weekStreak } from "@/components/training/progress-panels";
+
+describe("weekly muscle volume", () => {
+  const ex = (slug: string, name = slug) => ({ name, aliases: [], slug }) as unknown as Exercise;
+  const catalog = new Map([
+    ["bench", ex("barbell-bench-press")],
+    ["incline", ex("incline-dumbbell-bench-press")],
+    ["pulldown", ex("lat-pulldown")],
+    ["curl", ex("ez-bar-curl")],
+    ["custom", { name: "My Thing", aliases: [], slug: "my-thing", muscle_group: "Hamstrings" } as unknown as Exercise],
+  ]);
+  const region = (v: ReturnType<typeof weekVolume>, r: string) => v.regions.find((x) => x.region === r)!;
+  const muscle = (v: ReturnType<typeof weekVolume>, r: string, m: string) => region(v, r).muscles.find((x) => x.muscle === m)!.sets;
+
+  it("starts weeks on Monday", () => {
+    expect(weekStart("2026-12-08")).toBe("2026-12-07"); // Tuesday
+    expect(weekStart("2026-12-07")).toBe("2026-12-07");
+    expect(weekStart("2026-12-13")).toBe("2026-12-07"); // Sunday
+  });
+
+  it("counts main muscles 1, helpers ½, a region once per set, and left/right as half each", () => {
+    const sets = [
+      { exercise_id: "bench", local_date: "2026-12-07" },
+      { exercise_id: "incline", local_date: "2026-12-08" },
+      { exercise_id: "pulldown", local_date: "2026-12-08" },
+      { exercise_id: "curl", local_date: "2026-12-09", side: "left" },
+      { exercise_id: "curl", local_date: "2026-12-09", side: "right" },
+      { exercise_id: "custom", local_date: "2026-12-10" },
+      { exercise_id: "bench", local_date: "2026-12-14" }, // next week
+      { exercise_id: "unknown", local_date: "2026-12-08" },
+    ];
+    const v = weekVolume(sets, catalog, "2026-12-07");
+    expect(v.total).toBe(5);
+    expect(region(v, "chest").sets).toBe(2); // incline press is one chest set, not two
+    expect(muscle(v, "chest", "upper_chest")).toBe(1);
+    expect(muscle(v, "arms", "triceps")).toBe(1); // ½ + ½ from the presses
+    expect(muscle(v, "arms", "biceps")).toBe(1.5); // curl pair 1 + pulldown ½
+    expect(region(v, "back").sets).toBe(1);
+    expect(muscle(v, "legs", "hamstrings")).toBe(1); // custom exercise via its muscle group
+  });
+
+  it("returns recent weeks oldest first, and formats half sets", () => {
+    const weeks = recentWeeks([{ exercise_id: "bench", local_date: "2026-11-30" }], catalog, "2026-12-08", 3);
+    expect(weeks.map((w) => [w.start, w.total])).toEqual([["2026-11-23", 0], ["2026-11-30", 1], ["2026-12-07", 0]]);
+    expect(formatSets(7.5)).toBe("7.5");
+    expect(formatSets(12)).toBe("12");
+  });
+
+  it("counts a weekly streak, waiting for this week", () => {
+    expect(weekStreak(new Set(["2026-11-24", "2026-12-02"]), "2026-12-08")).toBe(2);
+    expect(weekStreak(new Set(["2026-11-17", "2026-12-02"]), "2026-12-08")).toBe(1);
+    expect(weekStreak(new Set(["2026-12-08", "2026-12-02"]), "2026-12-08")).toBe(2);
+  });
+});

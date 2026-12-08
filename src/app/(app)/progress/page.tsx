@@ -10,6 +10,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getTimeZone } from "@/lib/timezone";
 import { formatSet } from "@/lib/training";
 import type { Exercise, WeightUnit } from "@/lib/types";
+import { MuscleVolume } from "@/components/training/muscle-volume";
+import { ActivityGrid, WeeklyTrend } from "@/components/training/progress-panels";
+import { recentWeeks } from "@/lib/muscle-volume";
 import { ProgressChart } from "./progress-chart";
 
 export const metadata: Metadata = { title: "Progress" };
@@ -70,6 +73,8 @@ export default async function ProgressPage() {
     if (e && !logged.includes(e)) logged.push(e);
   }
   const first = logged[0];
+  const weeks = recentWeeks(sets, byId, today, 8);
+  const trainedDays = new Set([...sets.map((s) => s.local_date), ...sessions.map((s) => s.local_date)]);
   const initial = first ? sets.filter((s) => s.exercise_id === first.id).reverse() : [];
 
   return (
@@ -95,6 +100,13 @@ export default async function ProgressPage() {
           </div>
         ))}
       </dl>
+
+      {/* Consistency, weekly sets, and sets per muscle group */}
+      <div className="mt-4 grid gap-4">
+        <ActivityGrid days={trainedDays} today={today} />
+        <WeeklyTrend weeks={weeks} />
+        <MuscleVolume weeks={weeks} />
+      </div>
 
       {/* B. Exercise progression */}
       {first ? (
