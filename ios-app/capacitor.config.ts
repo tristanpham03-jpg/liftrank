@@ -18,7 +18,7 @@ const config: CapacitorConfig = {
   webDir: "www",
   // The app identifies itself so the site can add native touches (haptics); browsers are unaffected.
   appendUserAgent: "SBLiftApp/0.1",
-  backgroundColor: "#0F131D",
+  backgroundColor: "#E1E3E3",
   zoomEnabled: false,
   server: {
     url: `${SITE}/progress`, // Home
@@ -31,7 +31,7 @@ const config: CapacitorConfig = {
   ios: {
     // The site already lays itself out with viewport-fit=cover and safe-area insets.
     contentInset: "never",
-    backgroundColor: "#0F131D",
+    backgroundColor: "#E1E3E3",
     allowsLinkPreview: false,
     preferredContentMode: "mobile",
     scrollEnabled: true,
@@ -43,12 +43,12 @@ const config: CapacitorConfig = {
       // The native launch cover (SceneDelegate.swift) holds the launch screen until the first page loads.
       launchShowDuration: 0,
       launchAutoHide: true,
-      backgroundColor: "#0F131D",
+      backgroundColor: "#E1E3E3",
       showSpinner: false,
     },
     StatusBar: {
-      // Light text over the dark app, drawn over the web view (the site pads for the notch itself).
-      style: "DARK",
+      // Dark text over the light app, drawn over the web view (the site pads for the notch itself).
+      style: "LIGHT",
       overlaysWebView: true,
       backgroundColor: "#00000000",
     },
