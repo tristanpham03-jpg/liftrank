@@ -26,6 +26,13 @@ function musclesIn(texts: string[]): Set<Muscle> {
   return out;
 }
 
+/** The muscles an exercise trains: the code list, else its database muscles, else its muscle group. */
+export function exerciseMuscles(ex: Searchable): { primary: Muscle[]; secondary: Muscle[] } {
+  const t = tagsFor(ex);
+  const primary = t.primary.size ? [...t.primary] : [...t.group];
+  return { primary, secondary: [...t.secondary].filter((m) => !primary.includes(m)) };
+}
+
 function tagsFor(ex: Searchable): { primary: Set<Muscle>; secondary: Set<Muscle>; group: Set<Muscle>; named: Set<Muscle> } {
   const known = ex.slug ? EXERCISE_MUSCLES[ex.slug] : undefined;
   return {

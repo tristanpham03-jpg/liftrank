@@ -268,3 +268,48 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   [aria-label="Loading SBLift"] span span { animation: none; }
 }
+
+/*
+ * Light look (lib/looks.ts). <html data-look="light"> is set before first paint, and the colour tokens
+ * (tinted from the person's accent) are set inline on <html> by applyAppearance. Here: the glass is
+ * flattened into solid tinted cards and the ambient light is turned off. The dark look uses
+ * everything above unchanged.
+ */
+html[data-look="light"] {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+html[data-look="light"],
+html[data-look="light"] body {
+  background: var(--color-bg) !important;
+  color: var(--color-fg) !important;
+}
+html[data-look="light"] .ambient {
+  display: none;
+}
+html[data-look="light"] .glass {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 1px 2px rgba(20, 24, 20, 0.04);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-look="light"] .glass-flat {
+  background: var(--color-surface);
+  border-color: var(--color-line);
+}
+html[data-look="light"] .pearl {
+  color: var(--color-accent-ink);
+  background: var(--color-accent);
+  box-shadow: none;
+}
+html[data-look="light"] .pearl-text {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--color-fg);
+}
+html[data-look="light"] .skeleton {
+  background: color-mix(in srgb, var(--color-fg) 7%, transparent);
+}
+html[data-look="light"] .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+}

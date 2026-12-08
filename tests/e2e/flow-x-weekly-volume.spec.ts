@@ -1,0 +1,99 @@
+import { expect, test } from "@playwright/test";
+import { hostedAdmin, signUp, username, useTestRoutine } from "./helpers";
+
+const db = () => hostedAdmin()!;
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const shot = process.env.E2E_SHOTS;
+
+/**
+ * Flow X: Training shows this week's sets per muscle group (and last week's),
+ * each group opens to its muscles, and Progress shows consistency, sets per
+ * week and the same breakdown. Seeded sets, so the numbers are exact.
+ */
+test("Flow X: weekly volume per muscle group on Training and Progress", async ({ browser }) => {
+  test.skip(!hostedAdmin(), "Needs hosted Supabase.");
+  test.setTimeout(150_000);
+  const name = username("volx");
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await signUp(page, name);
+  await useTestRoutine(page, "ul");
+  const uid = (await db().from("profiles").select("id").eq("username", name).single()).data!.id as string;
+  const ids = new Map(((await db().from("exercises").select("id, slug").in("slug", ["barbell-bench-press", "lat-pulldown", "ez-bar-curl", "barbell-back-squat"])).data ?? []).map((e) => [e.slug as string, e.id as string]));
+  const now = new Date();
+  // Seed into the same calendar week as today (Monday start), so the test holds on any weekday.
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const at = (d: Date, days: number) => new Date(d.getTime() + days * 864e5);
+  const rows = (slug: string, day: Date, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ user_id: uid, exercise_id: ids.get(slug)!, set_number: i + 1, entered_weight: 100, entered_unit: "lb", weight_kg: 45.36, reps: 8, score: 50, is_ranked: true, local_date: ymd(day), performed_at: day.toISOString(), client_key: crypto.randomUUID() }));
+  const { error } = await db()
+    .from("training_sets")
+    .insert([
+      ...rows("barbell-bench-press", monday, 3),
+      ...rows("lat-pulldown", monday, 2),
+      ...rows("ez-bar-curl", monday, 2),
+      ...rows("barbell-bench-press", at(monday, -7), 2),
+      ...rows("barbell-back-squat", at(monday, -21), 4),
+    ]);
+  expect(error).toBeNull();
+
+  await page.goto("/training");
+  const vol = page.getByRole("region", { name: "Weekly volume" });
+  await expect(vol).toContainText("7 sets");
+  const chest = vol.getByRole("button", { name: /^Chest/ });
+  await expect(chest).toContainText("3");
+  await expect(chest).toContainText("+1"); // 2 chest sets the week before
+  await chest.click();
+  await expect(chest).toHaveAttribute("aria-expanded", "true");
+  await vol.getByRole("button", { name: /^Arms/ }).click();
+  const arms = vol.getByRole("list", { name: "Arms muscles" });
+  await expect(arms.getByRole("listitem").filter({ hasText: "Biceps" })).toContainText("2"); // the 2 curls only (pulldowns train lats)
+  await expect(arms.getByRole("listitem").filter({ hasText: "Triceps" })).toContainText("0"); // bench doesn't count for triceps
+  await expect(vol.getByRole("list", { name: "Chest muscles" })).toBeHidden(); // one group open at a time
+  if (shot) await vol.screenshot({ path: `${shot}/volume-training.png` });
+
+  await vol.getByRole("radio", { name: "Last week" }).click();
+  await expect(vol).toContainText("2 sets");
+
+  await page.goto("/progress");
+  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 days in 12 weeks");
+  const trend = page.getByRole("region", { name: "Sets per week" });
+  await expect(trend.getByRole("listitem")).toHaveCount(8);
+  await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets$/);
+  await expect(page.getByRole("region", { name: "Weekly volume" })).toContainText("7 sets");
+  if (shot) await page.screenshot({ path: `${shot}/progress-full.png`, fullPage: true });
+
+  // Appearance (lib/looks.ts): ?look= / ?accent= switch this device and are remembered; Settings shows and changes them.
+  const html = page.locator("html");
+  await page.goto("/progress?look=dark");
+  await expect(html).toHaveAttribute("data-look", "dark");
+  await page.goto("/settings?look=light&accent=terracotta");
+  await expect(html).toHaveAttribute("data-look", "light");
+  await expect(html).toHaveAttribute("data-accent", "terracotta");
+  await expect(page.getByRole("radio", { name: "Terracotta" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Sage" }).click();
+  await expect(html).toHaveAttribute("data-accent", "sage");
+  await page.goto("/settings"); // no ?accent= this time: the saved choice
+  await expect(html).toHaveAttribute("data-accent", "sage");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim().toLowerCase())).toBe("#2f5d50");
+  await page.getByRole("radio", { name: /^Dark/ }).click();
+  await expect(html).toHaveAttribute("data-look", "dark");
+  if (shot) {
+    for (const [look, accent] of [["light", "sage"], ["light", "terracotta"], ["light", "cobalt"], ["dark", "sage"]]) {
+      for (const path of ["/training", "/progress", "/leaderboards", "/settings", "/friends", "/profile"]) {
+        await page.goto(`${path}?look=${look}&accent=${accent}`);
+        await page.waitForLoadState("networkidle");
+        await page.screenshot({ path: `${shot}/ap-${look}-${accent}${path.replace("/", "-")}.png` });
+      }
+    }
+  }
+  await page.goto("/training?look=light&accent=sage");
+  if (shot) {
+    await page.getByRole("button", { name: "Start Upper" }).click();
+    await expect(page.getByTestId("active-session")).toBeVisible();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shot}/ap-light-sage-session.png`, fullPage: true });
+  }
+  await ctx.close();
+});

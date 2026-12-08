@@ -18,6 +18,8 @@ import type { Tip } from "@/lib/training-tips";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { addDay, deleteDay, saveDay, startSession } from "./actions";
 import { BuddyTip } from "./buddy";
+import { MuscleVolume } from "@/components/training/muscle-volume";
+import type { WeekVolume } from "@/lib/muscle-volume";
 import { SessionSaved, type SavedSummary } from "./session-saved";
 
 export type DayExercise = {
@@ -46,6 +48,8 @@ type Props = {
   favoriteIds: string[];
   tip: Tip | null;
   saved: SavedSummary | null;
+  /** Sets per muscle group, the last few weeks (oldest first). */
+  volume?: WeekVolume[];
 };
 
 /**
@@ -203,6 +207,7 @@ export function TrainingDay(props: Props) {
             <p className="mt-3 px-1 text-[13px] text-fg-3">
               Your numbers save as you type and stay private. End saves the session to your history. Nothing reaches a leaderboard unless you submit it.
             </p>
+            {props.volume ? <MuscleVolume weeks={props.volume} className="mt-6" /> : null}
           </>
         )
       ) : null}
