@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 import { TimezoneCookie } from "@/components/timezone-cookie";
+import { AppearanceSync } from "@/components/appearance-sync";
 import { STARTUP_SIZES } from "@/lib/startup";
 import { LOOK_SCRIPT } from "@/lib/looks";
 import { lookFontVariables } from "./look-fonts";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh" style={{ backgroundColor: BG, color: "#f5f5f7" }}>
         <TimezoneCookie />
+        <AppearanceSync />
         {children}
       </body>
     </html>

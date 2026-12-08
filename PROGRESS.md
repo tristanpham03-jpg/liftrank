@@ -2,12 +2,16 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-08 Weekly muscle volume, richer Progress, switchable looks: branch `ui-refresh` (NOT deployed, awaiting approval)
+## 2026-12-08 Live Activity sets update immediately (deployed)
 
-- **Weekly volume (Training and Progress):** hard sets per muscle group (Chest, Back, Shoulders, Arms, Legs, Core) for this week or last, the change from the week before, and a tap to open each group's muscles (lats, upper back, quads, hamstrings, …). Main muscles count 1 set, helpers ½, a group once per set, a left/right pair as one set. Muscles come from `lib/exercise-muscles.ts`, falling back to the database muscles and muscle group (custom exercises). Logic in `lib/muscle-volume.ts`, UI in `components/training/muscle-volume.tsx`. No new query on Training (uses the 60 days of sets it already reads).
-- **Progress:** adds Consistency (12-week training-day grid and week streak), Sets per week (8 weeks) and the weekly volume breakdown above the exercise chart.
-- **Looks:** `lib/looks.ts` + `html[data-look]` token overrides in `globals.css`: Glass (current, default), Flat ink, Logbook (light), Athletic. Try one with `?look=ink|logbook|athletic|glass` on any page or Settings → Look (this device only). **To make one the default: change `DEFAULT_LOOK` in `src/lib/looks.ts`.** Look fonts load only when the look is on.
-- **Tests:** 4 new unit tests (108 total); new Flow X (seeded sets → exact numbers on Training and Progress, drill-down, last week, look switching).
+- The Lock Screen / Dynamic Island update was sent 400 ms after a set was logged; locking the phone straight away suspended the page first, so the count lagged until the app was reopened. Now sent immediately, and again when the app goes to the background (`active-session.tsx`).
+
+## 2026-12-08 Weekly muscle volume, richer Progress, light look with accent colours: branch `ui-refresh` (NOT deployed, awaiting approval)
+
+- **Weekly volume (Training and Progress):** sets per muscle group (Chest, Back, Shoulders, Arms, Legs, Core) for this week or last, the change from the week before, and a tap to open each group's muscles. Only exercises that train a muscle directly count, one set each (2 sets of leg extensions = 2 quad sets; bench adds chest, not triceps); a group counts a set once; a left/right pair is one set. Logic in `lib/muscle-volume.ts`, UI in `components/training/muscle-volume.tsx`. No new query on Training.
+- **Progress:** adds Consistency (12-week grid, week streak), Sets per week (8 weeks) and the weekly volume breakdown.
+- **Appearance:** a light look whose background, cards, lines and text are muted tints of an accent colour (8 accents: Sage, Terracotta, Cobalt, Ocean, Plum, Rose, Olive, Graphite), plus the original dark look. Settings → Appearance (this device), or `?look=light|dark&accent=<id>`. **Defaults: `DEFAULT_LOOK` / `DEFAULT_ACCENT` in `src/lib/looks.ts` (light + sage on this branch).** iPhone app: status bar text follows the look. Saved per device (syncing across devices would need a `user_settings` column: a migration).
+- **Tests:** unit 108; Flow X (seeded sets → exact numbers, drill-down, last week, appearance switching and persistence). Flows M, M2, O, W pass with the light look as default.
 
 ## 2026-11-29 iPhone app website integration DEPLOYED (`5afb7e7`); native app stays on branch `ios-app`
 

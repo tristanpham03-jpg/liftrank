@@ -3,11 +3,12 @@ import { exerciseMuscles } from "./exercise-search";
 import type { Exercise } from "./types";
 
 /**
- * Weekly volume: hard sets per muscle. A set counts 1 for each muscle the
- * exercise mainly trains and ½ for each muscle that helps (the usual way to
- * count volume). A region (Chest, Back, …) takes the largest share among its
- * muscles, so an incline press is one chest set, not two. One side of a
- * left/right set counts half, so a pair is one set.
+ * Weekly volume: sets per muscle, counting only exercises that train the
+ * muscle directly (its main muscles). Two sets of leg extensions are two sets
+ * of quads; bench press adds chest sets, not triceps. A region (Chest, Back, …)
+ * counts a set once even when several of its muscles are main muscles (an
+ * incline press is one chest set). One side of a left/right set counts half,
+ * so a pair is one set.
  */
 export type Region = "chest" | "back" | "shoulders" | "arms" | "legs" | "core";
 
@@ -68,20 +69,11 @@ export function weekStart(day: string): string {
   return shift(day, -((dow + 6) % 7));
 }
 
-/** Per-muscle weights of one set of an exercise: 1 for main muscles, ½ for helpers; the general "shoulders" tag counts as side delts only when no delt is named. */
-function weights(ex: Muscled): Map<Muscle, number> {
-  const { primary, secondary } = exerciseMuscles(ex);
-  const out = new Map<Muscle, number>();
-  const add = (m: Muscle, w: number) => out.set(m, Math.max(out.get(m) ?? 0, w));
-  const delts = (list: Muscle[]) => list.some((m) => m === "front_delts" || m === "side_delts" || m === "rear_delts");
-  for (const [list, w] of [[primary, 1], [secondary, 0.5]] as const) {
-    for (const m of list) {
-      if (m === "shoulders") {
-        if (!delts(primary) && !delts(secondary)) add("side_delts", w);
-      } else add(m, w);
-    }
-  }
-  return out;
+/** The muscles one set of an exercise counts for: its main muscles. The general "shoulders" tag counts as side delts unless a delt is named. */
+function direct(ex: Muscled): Muscle[] {
+  const { primary } = exerciseMuscles(ex);
+  const delt = primary.some((m) => m === "front_delts" || m === "side_delts" || m === "rear_delts");
+  return [...new Set(primary.flatMap((m): Muscle[] => (m === "shoulders" ? (delt ? [] : ["side_delts"]) : [m])))];
 }
 
 /** Volume for the week starting `start` (a Monday), from sets of any dates. */
@@ -89,7 +81,7 @@ export function weekVolume(sets: VolumeSet[], exercises: Map<string, Muscled>, s
   const end = shift(start, 7);
   const muscle = new Map<Muscle, number>();
   const region = new Map<Region, number>();
-  const cache = new Map<string, Map<Muscle, number>>();
+  const cache = new Map<string, Muscle[]>();
   let total = 0;
   for (const s of sets) {
     if (s.local_date < start || s.local_date >= end) continue;
@@ -98,14 +90,9 @@ export function weekVolume(sets: VolumeSet[], exercises: Map<string, Muscled>, s
     const share = s.side === "left" || s.side === "right" ? 0.5 : 1;
     total += share;
     let w = cache.get(s.exercise_id);
-    if (!w) cache.set(s.exercise_id, (w = weights(ex)));
-    const best = new Map<Region, number>();
-    for (const [m, x] of w) {
-      muscle.set(m, (muscle.get(m) ?? 0) + x * share);
-      const r = REGION_OF[m];
-      best.set(r, Math.max(best.get(r) ?? 0, x));
-    }
-    for (const [r, x] of best) region.set(r, (region.get(r) ?? 0) + x * share);
+    if (!w) cache.set(s.exercise_id, (w = direct(ex)));
+    for (const m of w) muscle.set(m, (muscle.get(m) ?? 0) + share);
+    for (const r of new Set(w.map((m) => REGION_OF[m]))) region.set(r, (region.get(r) ?? 0) + share);
   }
   return {
     start,

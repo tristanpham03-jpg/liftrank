@@ -90,7 +90,7 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
           })}
         </ul>
       )}
-      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">Main muscles count a full set, helping muscles half. Tap a group for its muscles.</p>
+      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">Each set counts for the muscles the exercise trains directly. Tap a group for its muscles.</p>
     </section>
   );
 }
