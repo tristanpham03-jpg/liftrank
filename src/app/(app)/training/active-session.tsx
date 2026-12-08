@@ -125,13 +125,23 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   // every keystroke). The timer is drawn by iOS from the real start time.
   const progress = useMemo(() => workoutProgress(draft, (id) => byId.get(id)?.name ?? "Exercise"), [draft, byId]);
   const { exercise: laExercise, setsDone: laDone, setsTotal: laTotal } = progress;
+  // Sent right away (these values change once per set, not per keystroke): a phone locked straight after
+  // logging a set suspends the page, so a delayed update would never reach the Lock Screen. Sent again
+  // when the app goes to the background, in case one was missed.
   useEffect(() => {
     if (ended.current) return;
-    const t = setTimeout(() => {
+    const send = () => {
       if (ended.current) return;
       liveActivitySync({ sessionId: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), exercise: laExercise, setsDone: laDone, setsTotal: laTotal });
-    }, 400);
-    return () => clearTimeout(t);
+    };
+    send();
+    const onHide = () => document.visibilityState === "hidden" && send();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", send);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", send);
+    };
   }, [session.id, session.dayName, session.startedAt, laExercise, laDone, laTotal]);
 
   // ───── Recordings made during this workout (optional; never blocks logging) ─────
