@@ -23,7 +23,7 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
           </span>
         ) : null}
       </div>
-      <ol className="mt-3 flex h-[112px] items-end justify-between gap-1 border-b border-fg/15 px-1" aria-label="Sets logged per week, oldest first">
+      <ol className="mt-2 flex h-[84px] items-end justify-between gap-1 border-b border-fg/15 px-1" aria-label="Sets logged per week, oldest first">
         {weeks.map((w, i) => {
           const last = i === weeks.length - 1;
           return (
@@ -32,7 +32,7 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
               <span
                 aria-hidden
                 className={cn("w-full max-w-[18px] rounded-t-[3px]", last ? "bg-accent" : "bg-fg/15")}
-                style={{ height: `${w.total ? Math.max(3, (w.total / max) * 84) : 0}px` }}
+                style={{ height: `${w.total ? Math.max(3, (w.total / max) * 60) : 0}px` }}
               />
             </li>
           );
