@@ -10,7 +10,8 @@ import { getTimeZone } from "@/lib/timezone";
 import { formatSet } from "@/lib/training";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { MuscleVolume } from "@/components/training/muscle-volume";
-import { ActivityGrid, WeeklyTrend } from "@/components/training/progress-panels";
+import { WeeklyTrend, weekStreak } from "@/components/training/progress-panels";
+import { ConsistencyCalendar } from "@/components/training/consistency-calendar";
 import { formatSets, lastWeekSoFar, recentWeeks } from "@/lib/muscle-volume";
 import { nextDayIndex } from "@/lib/training";
 import { NextWorkout, type NextUp } from "./next-workout";
@@ -138,7 +139,7 @@ export default async function ProgressPage() {
 
       {/* Consistency, weekly sets, and sets per muscle group */}
       <div className="mt-7 grid gap-7">
-        <ActivityGrid days={trainedDays} today={today} />
+        <ConsistencyCalendar days={[...trainedDays]} today={today} streak={weekStreak(trainedDays, today)} />
         <WeeklyTrend weeks={weeks} />
         <MuscleVolume weeks={weeks} soFar={lastWeekSoFar(sets, byId, today)} />
       </div>

@@ -47,7 +47,7 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
   await expect(page.getByRole("region", { name: "Activity" })).toBeVisible();
   await expect(page.getByTestId("next-workout")).toContainText("Up next");
-  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 training days");
+  await expect(page.getByRole("region", { name: "Consistency" })).toContainText(/training days? this month/);
   const trend = page.getByRole("region", { name: "Sets per week" });
   await expect(trend.getByRole("listitem")).toHaveCount(8);
   await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets so far$/);

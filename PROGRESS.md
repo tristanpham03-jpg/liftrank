@@ -2,7 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-09 Clearer numbers, Home "Up next", plate details: branch `ui-refresh` (NOT deployed, no migration)
+## 2026-12-09 Consistency month calendar, plate-mark app icon (deployed)
+
+- Consistency is a compact month calendar (Monday first, trained days filled, today ringed, arrows back to the first month trained); `ConsistencyCalendar` replaces the 12-week grid. Sets-per-week chart is shorter.
+- App icon redrawn: white plate mark on navy (`src/app/icon.png`, `apple-icon.png`, `public/icons/*`, and the iPhone AppIcon on the branch; the phone build is reinstalled).
+
+## 2026-12-09 Clearer numbers, Home "Up next", plate details: branch `ui-refresh` (deployed `b203223`, no migration)
 
 - Weekly volume: "N sets logged so far"; this week is compared with last week up to the same weekday (`lastWeekSoFar`), never a whole week; group numbers are labelled as muscle credit. Overview counts a left + right pair as one set; "Days" is "Training days". Sets-per-week average covers finished weeks from the first logged one. The progression chart opens on the side trained most recently.
 - Home: smaller welcome, "Up next" card (session in progress, or the next split day picked as Training picks it), empty activity collapses to one line, stats/consistency/weekly chart unboxed.
