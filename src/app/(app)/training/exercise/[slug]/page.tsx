@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { Trend } from "@/components/lifts/trend";
+import { PlateBadge } from "@/components/lifts/plate-badge";
 import { getCatalog, requireProfile } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
-import { estimatedMax, formatEstimatedMax } from "@/lib/scoring";
+import { estimatedMax, formatEstimatedMax, formatNumber } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { formatSet, type TrainingSet } from "@/lib/training";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
@@ -93,14 +94,24 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
         <div className="space-y-6">
           {groups.map((g) =>
             g.best ? (
-              <section key={g.key} aria-label={sided ? `${GROUP_LABEL[g.key]} best` : "Personal best"} className="overflow-hidden rounded-[var(--radius-panel)] border border-accent/25 bg-accent/[0.08]">
-                <div className="p-5">
-                  <p className="text-sm font-medium text-accent">{sided ? `${GROUP_LABEL[g.key]}: best working set` : "Best working set"}</p>
-                  <p className="num mt-1 text-[40px] leading-none text-accent">{formatSet(g.best, method, unit, { withUnit: true, convention: exercise.weight_convention })}</p>
-                  <p className="mt-2 text-sm text-fg-2">
-                    {method === "max_reps" ? null : <>Est. 1RM {formatEstimatedMax(g.best.score, method, unit)} · </>}
-                    {dayLabel(g.best.local_date)}
-                  </p>
+              <section key={g.key} aria-label={sided ? `${GROUP_LABEL[g.key]} best` : "Personal best"} className="overflow-hidden rounded-[var(--radius-panel)] border border-accent/25 bg-elevated">
+                <div className="flex items-center gap-4 p-5">
+                  {(() => {
+                    const e1 = method === "max_reps" ? null : estimatedMax(g.best.score, method, unit);
+                    return e1 != null ? (
+                      <PlateBadge id={`${exercise.slug}-${g.key}`} value={`${method === "added_load_e1rm" ? "+" : ""}${formatNumber(e1)}`} caption={`${unit} est. 1RM`} />
+                    ) : method === "max_reps" ? (
+                      <PlateBadge id={`${exercise.slug}-${g.key}`} value={String(g.best.reps)} caption="reps" />
+                    ) : null;
+                  })()}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-accent">{sided ? `${GROUP_LABEL[g.key]}: best working set` : "Best working set"}</p>
+                    <p className="num mt-1 text-[34px] leading-none text-accent">{formatSet(g.best, method, unit, { withUnit: true, convention: exercise.weight_convention })}</p>
+                    <p className="mt-2 text-sm text-fg-2">
+                      {method === "max_reps" ? null : <>Est. 1RM {formatEstimatedMax(g.best.score, method, unit)} · </>}
+                      {dayLabel(g.best.local_date)}
+                    </p>
+                  </div>
                 </div>
                 {g.points.length >= 3 ? (
                   <div className="border-t border-accent/15 px-5 pt-3 pb-4">

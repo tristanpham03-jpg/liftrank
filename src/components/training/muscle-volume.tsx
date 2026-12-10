@@ -7,20 +7,22 @@ import { shortDay } from "@/lib/dates";
 import { MUSCLE_LABEL, REGION_LABEL, formatSets, type MuscleVolume as MuscleRow, type Region, type WeekVolume } from "@/lib/muscle-volume";
 
 /**
- * Weekly volume per muscle group: hard sets this week (or last), each region's
- * change from the week before, and a tap to see the muscles inside it. Bars
- * share one scale; the faint band marks 10–20 sets, a common weekly target.
+ * Weekly volume per muscle group: sets this week (or last), each group's change, and a tap to see
+ * the muscles inside it. The headline is sets logged; group numbers are muscle credit (one set can
+ * count toward several muscles). This week so far is compared with last week up to the same day,
+ * never with a whole week. Each set is drawn as a plate slice.
  */
-export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; className?: string }) {
+export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[]; soFar?: WeekVolume; className?: string }) {
   const [back, setBack] = useState(0); // 0 = this week, 1 = last week
   const [open, setOpen] = useState<Region | null>(null);
   const [openMuscle, setOpenMuscle] = useState<string | null>(null);
   const i = weeks.length - 1 - back;
   const week = weeks[i];
-  const prev = weeks[i - 1];
+  // This week: compare with last week up to today. Last week: with the whole week before.
+  const prev = back === 0 && soFar ? soFar : weeks[i - 1];
+  const vs = back === 0 && soFar ? "vs same point last week" : "vs the week before";
   if (!week) return null;
-  const max = Math.max(20, ...week.regions.map((r) => r.sets), ...week.regions.flatMap((r) => r.muscles.map((m) => m.sets)));
-  const pct = (n: number) => `${Math.min(100, (n / max) * 100)}%`;
+  const max = Math.ceil(Math.max(20, ...week.regions.map((r) => r.sets), ...week.regions.flatMap((r) => r.muscles.map((m) => m.sets))));
 
   return (
     <section className={cn("glass-flat rounded-[18px] px-4 pt-3.5 pb-2", className)} aria-labelledby="volume-heading">
@@ -30,8 +32,8 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
             Weekly volume
           </h2>
           <p className="text-[13px] text-fg-2">
-            <span className="num font-semibold text-fg">{formatSets(week.total)}</span> sets
-            {prev ? <Delta now={week.total} before={prev.total} /> : null}
+            <span className="num font-semibold text-fg">{formatSets(week.total)}</span> sets logged{back === 0 ? " so far" : ""}
+            {prev ? <Delta now={week.total} before={prev.total} vs={vs} /> : null}
           </p>
           <p className="text-[12px] text-fg-3">Week of {shortDay(week.start)}</p>
         </div>
@@ -69,15 +71,15 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
                   className="flex min-h-11 w-full items-center gap-3 py-2 text-left"
                 >
                   <span className="w-[74px] shrink-0 text-[14px] font-medium">{REGION_LABEL[r.region]}</span>
-                  <Bar value={r.sets} pct={pct} strong />
+                  <Bar value={r.sets} max={max} strong />
                   <span className="num w-9 shrink-0 text-right text-[15px] font-semibold">{formatSets(r.sets)}</span>
-                  <span className="w-9 shrink-0 text-right text-[12px]">{prev ? <Change now={r.sets} before={was} /> : null}</span>
+                  <span className="w-9 shrink-0 text-right text-[12px]">{prev ? <Change now={r.sets} before={was} vs={vs} /> : null}</span>
                   <ChevronDown size={15} aria-hidden className={cn("shrink-0 text-fg-3 transition-transform duration-200", expanded && "rotate-180")} />
                 </button>
                 {expanded ? (
                   <ul id={`muscles-${r.region}`} aria-label={`${REGION_LABEL[r.region]} muscles`} className="mb-2 ml-3 border-l border-white/10 pl-3">
                     {r.muscles.map((m) => (
-                      <MuscleItem key={m.muscle} m={m} pct={pct} open={openMuscle === m.muscle} onToggle={() => setOpenMuscle(openMuscle === m.muscle ? null : m.muscle)} />
+                      <MuscleItem key={m.muscle} m={m} max={max} open={openMuscle === m.muscle} onToggle={() => setOpenMuscle(openMuscle === m.muscle ? null : m.muscle)} />
                     ))}
                   </ul>
                 ) : null}
@@ -86,7 +88,9 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
           })}
         </ul>
       )}
-      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">A set counts 1 for the muscles an exercise mainly trains and ½ for ones it also works. Tap a group, then a muscle, to see which sets count.</p>
+      <p className="pb-1.5 pt-1 text-[12px] text-fg-3">
+        Group numbers are muscle credit: a set counts 1 for the muscles it mainly trains and ½ for ones it also works, so they add up to more than your sets. Tap a group, then a muscle, to see which sets count.
+      </p>
     </section>
   );
 }
@@ -94,12 +98,12 @@ export function MuscleVolume({ weeks, className }: { weeks: WeekVolume[]; classN
 const HALF = (w: number) => (w === 0.5 ? "½" : formatSets(w));
 
 /** One muscle: its sets, and on tap the exercises behind the number. */
-function MuscleItem({ m, pct, open, onToggle }: { m: MuscleRow; pct: (n: number) => string; open: boolean; onToggle: () => void }) {
+function MuscleItem({ m, max, open, onToggle }: { m: MuscleRow; max: number; open: boolean; onToggle: () => void }) {
   const has = m.from.length > 0;
   const row = (
     <>
       <span className="w-[86px] shrink-0 text-[13px] text-fg-2">{MUSCLE_LABEL[m.muscle]}</span>
-      <Bar value={m.sets} pct={pct} />
+      <Bar value={m.sets} max={max} />
       <span className="num w-9 shrink-0 text-right text-[13px]">{formatSets(m.sets)}</span>
       <span className="flex w-[51px] shrink-0 justify-end pr-[3px]">
         {has ? <ChevronDown size={13} aria-hidden className={cn("text-fg-3 transition-transform duration-200", open && "rotate-180")} /> : null}
@@ -132,35 +136,42 @@ function MuscleItem({ m, pct, open, onToggle }: { m: MuscleRow; pct: (n: number)
   );
 }
 
-function Bar({ value, pct, strong = false }: { value: number; pct: (n: number) => string; strong?: boolean }) {
+/**
+ * One plate slice per set (a short slice for half a set), on a fixed scale of `max` slots. Credit can come in quarters (a left/right set of a helper muscle), so it's drawn
+ * to the nearest half.
+ */
+function Bar({ value, max: slots, strong = false }: { value: number; max: number; strong?: boolean }) {
+  const shown = Math.round(value * 2) / 2;
+  const whole = Math.min(Math.floor(shown), slots);
+  const half = shown % 1 !== 0 && whole < slots;
   return (
-    <span aria-hidden className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-      {/* 10–20 sets */}
-      <span className="absolute inset-y-0 bg-white/[0.05]" style={{ left: pct(10), width: `calc(${pct(20)} - ${pct(10)})` }} />
-      <span className={cn("absolute inset-y-0 left-0 rounded-full", strong ? "bg-ice" : "bg-ice/60")} style={{ width: pct(value) }} />
+    <span aria-hidden className="grid h-[18px] min-w-0 flex-1 items-center gap-[1.5px]" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
+      {Array.from({ length: whole + (half ? 1 : 0) }, (_, k) => (
+        <span key={k} className={cn("block max-w-[5px] rounded-[1.5px]", k === whole ? "h-[9px]" : "h-full", strong ? "bg-accent" : "bg-accent/55")} />
+      ))}
     </span>
   );
 }
 
-function Change({ now, before }: { now: number; before: number }) {
+function Change({ now, before, vs }: { now: number; before: number; vs: string }) {
   const d = now - before;
   if (Math.abs(d) < 0.5) return <span className="text-fg-3">–</span>;
   return (
-    <span className={d > 0 ? "text-success" : "text-fg-3"} aria-label={`${d > 0 ? "up" : "down"} ${formatSets(Math.abs(d))} from the week before`}>
+    <span className={d > 0 ? "text-success" : "text-fg-3"} aria-label={`${d > 0 ? "up" : "down"} ${formatSets(Math.abs(d))} ${vs}`}>
       {d > 0 ? "+" : "−"}
       {formatSets(Math.abs(d))}
     </span>
   );
 }
 
-function Delta({ now, before }: { now: number; before: number }) {
+function Delta({ now, before, vs }: { now: number; before: number; vs: string }) {
   const d = now - before;
   if (!before || Math.abs(d) < 0.5) return null;
   return (
     <span className={d > 0 ? "text-success" : "text-fg-3"}>
       {" "}
       · {d > 0 ? "+" : "−"}
-      {formatSets(Math.abs(d))} vs prior week
+      {formatSets(Math.abs(d))} {vs}
     </span>
   );
 }

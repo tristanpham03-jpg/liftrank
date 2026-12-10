@@ -5,14 +5,15 @@ import { Button } from "@/components/ui/button";
 import { getCatalog, requireProfile, rpc } from "@/lib/data";
 import { dayKey, shortDay } from "@/lib/dates";
 import { METRIC_LABEL, PSET_COLUMNS, improvements, overview, shiftDate, type Improvement, type PSet } from "@/lib/progress";
-import { formatNumber } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import { getTimeZone } from "@/lib/timezone";
 import { formatSet } from "@/lib/training";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { MuscleVolume } from "@/components/training/muscle-volume";
 import { ActivityGrid, WeeklyTrend } from "@/components/training/progress-panels";
-import { recentWeeks } from "@/lib/muscle-volume";
+import { formatSets, lastWeekSoFar, recentWeeks } from "@/lib/muscle-volume";
+import { nextDayIndex } from "@/lib/training";
+import { NextWorkout, type NextUp } from "./next-workout";
 import { ActivityBox } from "./activity-box";
 import type { FeedItem } from "@/lib/types";
 import { ProgressChart } from "./progress-chart";
@@ -31,21 +32,44 @@ export default async function ProgressPage() {
   const today = dayKey(new Date().toISOString(), tz);
   const since = shiftDate(today, -29); // last 30 days, today included
 
-  const [{ data: setRows }, { data: sessionRows }, feed] = await Promise.all([
+  const [{ data: setRows }, { data: sessionRows }, feed, { data: activeSession }, { data: split }, { data: lastSet }] = await Promise.all([
     supabase.from("training_sets").select(PSET_COLUMNS).eq("user_id", profile.id).order("local_date", { ascending: false }).limit(5000),
     supabase
       .from("training_sessions")
-      .select("id, day_name, local_date, result")
+      .select("id, day_id, day_name, local_date, result")
       .eq("user_id", profile.id)
       .eq("status", "completed")
       .order("ended_at", { ascending: false })
       .limit(60),
     rpc<FeedItem[]>(supabase, "get_feed", { p_limit: 20 }).catch(() => [] as FeedItem[]),
+    supabase.from("training_sessions").select("day_name").eq("user_id", profile.id).eq("status", "active").maybeSingle(),
+    supabase
+      .from("training_splits")
+      .select("training_days(id, name, position, training_day_exercises(id))")
+      .eq("user_id", profile.id)
+      .eq("is_active", true)
+      .maybeSingle(),
+    supabase.from("training_sets").select("day_id").eq("user_id", profile.id).not("day_id", "is", null).order("performed_at", { ascending: false }).limit(1),
   ]);
   const name = (profile.display_name || profile.username).split(" ")[0];
+
+  // What's next, the same way Training picks it: a session in progress wins; otherwise the day after the last one you trained.
+  const days = ((split?.training_days ?? []) as { id: string; name: string; position: number; training_day_exercises: { id: string }[] }[]).sort((a, b) => a.position - b.position);
+  const dayIds = days.map((d) => d.id);
+  const inSplit = (id: unknown): id is string => typeof id === "string" && dayIds.includes(id);
+  const lastDay = (sessionRows ?? []).map((r) => r.day_id).find(inSplit) ?? (inSplit(lastSet?.[0]?.day_id) ? (lastSet?.[0]?.day_id as string) : null);
+  const doneToday = (sessionRows ?? []).find((r) => r.local_date === today);
+  const nextDay = days.length ? days[nextDayIndex(dayIds, lastDay)] : null;
+  const next: NextUp = activeSession
+    ? { kind: "active", name: activeSession.day_name as string }
+    : nextDay
+      ? { kind: "next", name: nextDay.name, exercises: nextDay.training_day_exercises.length, dayId: nextDay.id, doneToday: (doneToday?.day_name as string | undefined) ?? null }
+      : { kind: "none" };
+
   const welcome = (
     <>
-      <h1 className="pt-2 text-[30px] font-bold leading-tight tracking-[-0.03em]">Welcome, {name}</h1>
+      <h1 className="pt-2 text-[24px] font-bold leading-tight tracking-[-0.02em]">Welcome, {name}</h1>
+      <NextWorkout next={next} />
       <ActivityBox items={feed} unit={unit} meId={profile.id} since={new Date().getTime() - 864e5} />
     </>
   );
@@ -93,30 +117,30 @@ export default async function ProgressPage() {
       {welcome}
 
       {/* A. Overview */}
-      <h2 className="mt-6 flex items-baseline justify-between px-1 text-[17px] font-semibold">
+      <h2 className="mt-7 flex items-baseline justify-between px-1 text-[17px] font-semibold">
         Your progress <span className="text-[13px] font-normal text-fg-3">Last 30 days</span>
       </h2>
-      <dl className="glass-flat mt-2 grid grid-cols-4 divide-x divide-white/[0.06] rounded-[18px] py-3" aria-label="Last 30 days">
+      <dl className="mt-2 grid grid-cols-4 gap-2 px-1" aria-label="Last 30 days">
         {(
           [
-            ["Workouts", o.workouts],
-            ["Sets", o.sets],
-            ["Days", o.days],
-            ["PRs", o.prs],
+            ["Workouts", o.workouts, "Completed sessions"],
+            ["Sets", o.sets, "Sets logged; a left + right pair is one set"],
+            ["Training days", o.days, "Days with any set logged, in a session or not"],
+            ["PRs", o.prs, "Personal records set in completed sessions"],
           ] as const
-        ).map(([label, n]) => (
-          <div key={label} className="px-1 text-center">
-            <dt className="text-[12px] text-fg-3">{label}</dt>
-            <dd className="num text-[22px] leading-tight">{formatNumber(n)}</dd>
+        ).map(([label, n, hint]) => (
+          <div key={label} title={hint} className="flex flex-col">
+            <dt className="mb-1 text-[12px] leading-tight text-fg-3">{label}</dt>
+            <dd className="num text-[26px] font-semibold leading-none tracking-[-0.02em]">{formatSets(n)}</dd>
           </div>
         ))}
       </dl>
 
       {/* Consistency, weekly sets, and sets per muscle group */}
-      <div className="mt-4 grid gap-4">
+      <div className="mt-7 grid gap-7">
         <ActivityGrid days={trainedDays} today={today} />
         <WeeklyTrend weeks={weeks} />
-        <MuscleVolume weeks={weeks} />
+        <MuscleVolume weeks={weeks} soFar={lastWeekSoFar(sets, byId, today)} />
       </div>
 
       {/* B. Exercise progression */}
@@ -141,7 +165,7 @@ export default async function ProgressPage() {
             ))}
           </ul>
         ) : (
-          <p className="glass-flat rounded-[18px] px-4 py-3.5 text-[14px] text-fg-2">
+          <p className="px-1 text-[14px] text-fg-2">
             No clear improvements to show yet. They appear when you beat an earlier set like for like: more weight for the same reps, or more reps at the same
             weight, with the same RIR.
           </p>
@@ -181,7 +205,7 @@ export default async function ProgressPage() {
             ))}
           </ul>
         ) : (
-          <p className="glass-flat rounded-[18px] px-4 py-3.5 text-[14px] text-fg-2">
+          <p className="px-1 text-[14px] text-fg-2">
             No completed sessions yet. Your sets logged outside a session are in each exercise’s history.
           </p>
         )}

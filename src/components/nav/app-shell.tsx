@@ -41,7 +41,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
   const profileHref = `/u/${encodeURIComponent(username)}`;
 
   return (
-    <div className="relative isolate min-h-dvh md:grid md:grid-cols-[232px_1fr]">
+    <div className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
       <AmbientBackground />
       <KeyboardFix />
       <NavHistory />
@@ -52,7 +52,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       {/* Desktop: compact frosted sidebar */}
       <aside className="hidden md:flex sticky top-0 h-dvh flex-col border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
         <div className="mb-8 flex items-center justify-between pl-2">
-          <Link href="/training" aria-label="SBLift home">
+          <Link href="/progress" aria-label="SBLift home">
             <Logo />
           </Link>
           <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
@@ -67,12 +67,11 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-[15px] font-medium transition-colors",
-                  active ? "bg-white/[0.07] text-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" : "text-fg-2 hover:bg-white/[0.04] hover:text-fg",
+                  active ? "bg-accent/[0.1] text-accent" : "text-fg-2 hover:bg-white/[0.04] hover:text-fg",
                 )}
               >
                 <t.icon size={18} strokeWidth={active ? 2.2 : 1.9} />
                 {t.label}
-                {active ? <span aria-hidden className="ml-auto h-1.5 w-1.5 rounded-full bg-pearl" /> : null}
               </Link>
             );
           })}
@@ -84,7 +83,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
         <OfflineBanner />
         {/* Phones: logo, notifications and your profile, on every page. */}
         <header className="mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
-          <Link href="/training" aria-label="SBLift home" className="py-3">
+          <Link href="/progress" aria-label="SBLift home" className="py-3">
             <Logo />
           </Link>
           <div className="flex items-center gap-1">
