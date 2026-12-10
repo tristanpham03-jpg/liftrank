@@ -46,15 +46,18 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
   );
 }
 
-const WEEKDAY_LABEL = ["Mon", "", "Wed", "", "Fri", "", ""];
+const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-/** Training days over the last weeks: one square a day, Monday at the top, a month label over the week it starts in. */
-export function ActivityGrid({ days, today, weeks = 12 }: { days: Set<string>; today: string; weeks?: number }) {
+/**
+ * Training days as a calendar: one row per week (oldest at the top, this week at the bottom),
+ * Monday to Sunday across, a filled day for every day you logged a set, today outlined, and the
+ * number of days trained at the end of each row.
+ */
+export function ActivityGrid({ days, today, weeks = 8 }: { days: Set<string>; today: string; weeks?: number }) {
   const first = shiftDays(weekStart(today), -7 * (weeks - 1));
-  const cols = Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => shiftDays(first, w * 7 + d)));
+  const rows = Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => shiftDays(first, w * 7 + d)));
   const trained = [...days].filter((d) => d >= first && d <= today).length;
   const streak = weekStreak(days, today);
-  const month = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
   return (
     <section aria-labelledby="consistency-heading">
       <div className="flex items-baseline justify-between gap-3 px-1">
@@ -62,41 +65,61 @@ export function ActivityGrid({ days, today, weeks = 12 }: { days: Set<string>; t
           Consistency
         </h2>
         <span className="text-[13px] text-fg-2">
-          <span className="num font-semibold text-fg">{trained}</span> training {trained === 1 ? "day" : "days"}
-          {streak > 1 ? (
-            <>
-              , <span className="num font-semibold text-fg">{streak}</span>-week streak
-            </>
-          ) : null}
+          <span className="num font-semibold text-fg">{trained}</span> training {trained === 1 ? "day" : "days"} in {weeks} weeks
         </span>
       </div>
-      <div className="mt-3 flex gap-2 px-1" role="img" aria-label={`${trained} training days in the last ${weeks} weeks`}>
-        <div aria-hidden className="grid shrink-0 grid-rows-[14px_repeat(7,14px)] gap-[4px] text-[10px] leading-[14px] text-fg-3">
-          <span />
-          {WEEKDAY_LABEL.map((l, i) => (
-            <span key={i}>{l}</span>
-          ))}
-        </div>
-        <div className="flex min-w-0 gap-[4px] pr-6">
-          {cols.map((col, w) => {
-            const label = w === 0 || month(col[0]) !== month(cols[w - 1][0]) ? month(col[0]) : "";
+      {streak > 1 ? (
+        <p className="mt-0.5 px-1 text-[13px] text-fg-2">
+          You&apos;ve trained <span className="num font-semibold text-fg">{streak}</span> weeks in a row.
+        </p>
+      ) : null}
+      <table className="mt-3 w-full table-fixed border-separate border-spacing-[4px]" aria-label={`Training days, the last ${weeks} weeks`}>
+        <thead>
+          <tr className="text-[11px] font-medium text-fg-3">
+            <th scope="col" className="w-[52px] text-left font-medium">
+              <span className="sr-only">Week of</span>
+            </th>
+            {WEEKDAYS.map((d, i) => (
+              <th key={i} scope="col" className="font-medium">
+                {d}
+              </th>
+            ))}
+            <th scope="col" className="w-[44px] text-right font-medium">
+              Days
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const n = row.filter((d) => d <= today && days.has(d)).length;
+            const current = row.includes(today);
             return (
-              <div key={w} className="grid grid-rows-[14px_repeat(7,14px)] gap-[4px]">
-                <span aria-hidden className="w-[14px] overflow-visible whitespace-nowrap text-[10px] leading-[14px] text-fg-3">
-                  {label}
-                </span>
-                {col.map((d) => (
-                  <span
-                    key={d}
-                    title={shortDay(d)}
-                    className={cn("size-[14px] rounded-[3px]", d > today ? "bg-transparent" : days.has(d) ? "bg-accent" : "bg-fg/[0.07]", d === today && "ring-[1.5px] ring-fg/50 ring-offset-1 ring-offset-bg")}
-                  />
-                ))}
-              </div>
+              <tr key={row[0]}>
+                <th scope="row" className={cn("text-left text-[12px] font-normal whitespace-nowrap", current ? "font-semibold text-fg" : "text-fg-3")}>
+                  {current ? "This wk" : shortDay(row[0])}
+                </th>
+                {row.map((d) => {
+                  const on = d <= today && days.has(d);
+                  return (
+                    <td key={d} className="p-0">
+                      <span
+                        title={`${shortDay(d)}${on ? ": trained" : ""}`}
+                        aria-label={`${shortDay(d)}: ${d > today ? "upcoming" : on ? "trained" : "rest"}`}
+                        className={cn(
+                          "mx-auto block aspect-square w-full max-w-[30px] rounded-[6px]",
+                          d > today ? "border border-dashed border-fg/15" : on ? "bg-accent" : "bg-fg/[0.07]",
+                          d === today && "ring-2 ring-accent ring-offset-2 ring-offset-bg",
+                        )}
+                      />
+                    </td>
+                  );
+                })}
+                <td className={cn("num text-right text-[13px]", n ? "text-fg" : "text-fg-3")}>{n}</td>
+              </tr>
             );
           })}
-        </div>
-      </div>
+        </tbody>
+      </table>
     </section>
   );
 }
