@@ -6,7 +6,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 
 - Weekly volume: "N sets logged so far"; this week is compared with last week up to the same weekday (`lastWeekSoFar`), never a whole week; group numbers are labelled as muscle credit. Overview counts a left + right pair as one set; "Days" is "Training days". Sets-per-week average covers finished weeks from the first logged one. The progression chart opens on the side trained most recently.
 - Home: smaller welcome, "Up next" card (session in progress, or the next split day picked as Training picks it), empty activity collapses to one line, stats/consistency/weekly chart unboxed.
-- Plates: plate logo (header, sidebar, web launch screen; logo links to Home), plate-face PR badge on the exercise page, volume drawn as plate slices with marks at 10 and 20 sets. Home-screen app icon PNGs unchanged.
+- Plates: plate logo (header, sidebar, web launch screen; logo links to Home), plate-face PR badge on the exercise page, volume drawn as plate slices. Home-screen app icon PNGs unchanged.
 - Polish: square consistency cells with weekday/month labels, slimmer weekly bars with the current week in the accent, sidebar 216 px with one selected signal.
 
 ## 2026-12-08 Light-look fixes: menus, exercise page, progression chart (deployed)
