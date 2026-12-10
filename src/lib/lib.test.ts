@@ -737,6 +737,9 @@ describe("Progress", () => {
     const { overview } = await import("./progress");
     const sets = [s({ local_date: "2026-11-20" }), s({ local_date: "2026-11-20" }), s({ local_date: "2026-11-01" }), s({ local_date: "2026-09-01" })];
     expect(overview(sets, [{ local_date: "2026-11-20", prs: 2 }, { local_date: "2026-08-01", prs: 5 }], "2026-10-24")).toEqual({ workouts: 1, sets: 3, days: 2, prs: 2 });
+    // A left + right pair is one set, as in weekly volume.
+    const sides = [s({ local_date: "2026-11-20", side: "left" }), s({ local_date: "2026-11-20", side: "right" }), s({ local_date: "2026-11-21" })];
+    expect(overview(sides, [], "2026-10-24").sets).toBe(2);
   });
 
   it("more weight for the same reps and RIR is an improvement; a blank RIR is never compared with a recorded one", async () => {
@@ -890,7 +893,7 @@ describe("password rules", () => {
   });
 });
 
-import { formatSets, recentWeeks, weekStart, weekVolume } from "./muscle-volume";
+import { formatSets, lastWeekSoFar, recentWeeks, weekStart, weekVolume } from "./muscle-volume";
 import { weekStreak } from "@/components/training/progress-panels";
 
 describe("weekly muscle volume", () => {
@@ -913,6 +916,15 @@ describe("weekly muscle volume", () => {
   const region = (v: ReturnType<typeof weekVolume>, r: string) => v.regions.find((x) => x.region === r)!;
   const m = (v: ReturnType<typeof weekVolume>, name: string) => v.regions.flatMap((r) => r.muscles).find((x) => x.muscle === name)!;
   const sets = (id: string, n: number, side?: string) => Array.from({ length: n }, () => ({ exercise_id: id, local_date: "2026-12-08", side }));
+
+  it("compares this week so far with last week up to the same weekday", () => {
+    const at = (d: string, n: number) => Array.from({ length: n }, () => ({ exercise_id: "bench", local_date: d }));
+    // Last week: Mon 3 sets, Tue 2, Sat 5. Today is Tuesday Dec 8, so only Mon + Tue count.
+    const all = [...at("2026-11-30", 3), ...at("2026-12-01", 2), ...at("2026-12-05", 5)];
+    expect(lastWeekSoFar(all, catalog, "2026-12-08").total).toBe(5);
+    expect(lastWeekSoFar(all, catalog, "2026-12-08").start).toBe("2026-11-30");
+    expect(lastWeekSoFar(all, catalog, "2026-12-13").total).toBe(10); // Sunday: the whole week
+  });
 
   it("starts weeks on Monday", () => {
     expect(weekStart("2026-12-08")).toBe("2026-12-07"); // Tuesday

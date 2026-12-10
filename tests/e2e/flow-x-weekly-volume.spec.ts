@@ -46,13 +46,15 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   await page.goto("/progress");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
   await expect(page.getByRole("region", { name: "Activity" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 days in 12 weeks");
+  await expect(page.getByTestId("next-workout")).toContainText("Up next");
+  await expect(page.getByRole("region", { name: "Consistency" })).toContainText("3 training days");
   const trend = page.getByRole("region", { name: "Sets per week" });
   await expect(trend.getByRole("listitem")).toHaveCount(8);
-  await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets$/);
+  await expect(trend.getByRole("listitem").last()).toHaveAttribute("aria-label", /: 7 sets so far$/);
 
   const vol = page.getByRole("region", { name: "Weekly volume" });
-  await expect(vol).toContainText("7 sets");
+  await expect(vol).toContainText("7 sets logged so far");
+  await expect(vol).toContainText("vs same point last week"); // never a whole week vs a week in progress
   const chest = vol.getByRole("button", { name: /^Chest/ }).first(); // the group (its muscle "Chest" follows when open)
   await expect(chest).toContainText("3");
   await expect(chest).toContainText("+1"); // 2 chest sets the week before

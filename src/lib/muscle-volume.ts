@@ -88,9 +88,9 @@ export function volumeWeights(ex: Muscled): Partial<Record<VolumeMuscle, number>
   return out;
 }
 
-/** Volume for the week starting `start` (a Monday), from sets of any dates. */
-export function weekVolume(sets: VolumeSet[], exercises: Map<string, Muscled>, start: string): WeekVolume {
-  const end = shift(start, 7);
+/** Volume for the week starting `start` (a Monday), from sets of any dates. `days` < 7 counts only that many days from Monday (to compare a week so far like for like). */
+export function weekVolume(sets: VolumeSet[], exercises: Map<string, Muscled>, start: string, days = 7): WeekVolume {
+  const end = shift(start, days);
   // Sets per exercise this week (a left/right side is half a set).
   const perExercise = new Map<string, number>();
   let total = 0;
@@ -133,6 +133,13 @@ export function weekVolume(sets: VolumeSet[], exercises: Map<string, Muscled>, s
 export function recentWeeks(sets: VolumeSet[], exercises: Map<string, Muscled>, today: string, count: number): WeekVolume[] {
   const thisWeek = weekStart(today);
   return Array.from({ length: count }, (_, i) => weekVolume(sets, exercises, shift(thisWeek, -7 * (count - 1 - i))));
+}
+
+/** Last week up to the same weekday as `today` (Monday = 1 day), so "this week so far" compares like for like. */
+export function lastWeekSoFar(sets: VolumeSet[], exercises: Map<string, Muscled>, today: string): WeekVolume {
+  const start = weekStart(today);
+  const days = Math.round((noon(today) - noon(start)) / DAY) + 1;
+  return weekVolume(sets, exercises, shift(start, -7), days);
 }
 
 /** "12", "7.5": sets to one decimal, only when needed. */

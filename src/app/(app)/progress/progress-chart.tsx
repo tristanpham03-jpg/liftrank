@@ -41,7 +41,9 @@ export function ProgressChart({
   const metrics = useMemo(() => (sets ? metricsFor(exercise.ranking_method, sets) : []), [sets, exercise]);
   const sides = useMemo(() => (sets ? sidesIn(sets) : []), [sets]);
   const m: Metric = metric && metrics.includes(metric) ? metric : (metrics.includes("e1rm") ? "e1rm" : metrics[0]) ?? "reps";
-  const sd: Side | null = side !== undefined && sides.includes(side) ? side : (sides[0] ?? null);
+  // Default to the side you trained most recently, so newer left/right sets aren't hidden behind an older "both sides" line.
+  const latestSide = useMemo(() => (sets?.length ? sets.reduce((a, b) => (b.local_date >= a.local_date ? b : a)).side ?? null : null), [sets]);
+  const sd: Side | null = side !== undefined && sides.includes(side) ? side : sides.includes(latestSide) ? latestSide : (sides[0] ?? null);
   const all = useMemo(() => (sets ? series(sets, exercise.ranking_method, unit, m, sd) : []), [sets, exercise, unit, m, sd]);
   const points = inRange(all, range, today);
 

@@ -30,7 +30,7 @@ export type Overview = { workouts: number; sets: number; days: number; prs: numb
 
 /** Completed sessions, saved sets, distinct training days and session PRs since `since` (inclusive). */
 export function overview(
-  sets: Pick<PSet, "local_date">[],
+  sets: Pick<PSet, "local_date" | "side">[],
   sessions: { local_date: string; prs: number }[],
   since: string,
 ): Overview {
@@ -38,7 +38,8 @@ export function overview(
   const done = sessions.filter((s) => s.local_date >= since);
   return {
     workouts: done.length,
-    sets: recent.length,
+    // A left/right side is half a set, as in weekly volume: a left + right pair is one set.
+    sets: recent.reduce((n, s) => n + (s.side === "left" || s.side === "right" ? 0.5 : 1), 0),
     days: new Set(recent.map((s) => s.local_date)).size,
     prs: done.reduce((n, s) => n + s.prs, 0),
   };

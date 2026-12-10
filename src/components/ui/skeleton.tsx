@@ -85,27 +85,36 @@ export function TrainingSkeleton() {
 export function ProgressSkeleton() {
   return (
     <>
-      <Title sub={false} w="w-56" />
-      <Card className="-mt-4 px-4 py-3">
-        <Bone className="h-3 w-16" />
-        <Bone className="mt-2.5 h-4 w-52" />
+      <Title sub={false} w="w-44" />
+      {/* Next workout */}
+      <Card className="-mt-4 flex items-center gap-3 px-4 py-3">
+        <Bone className="size-10 rounded-full" />
+        <div className="flex-1">
+          <Bone className="h-3 w-16" />
+          <Bone className="mt-2 h-4 w-28" />
+        </div>
       </Card>
-      <Bone className="mb-2 ml-1 mt-6 h-[18px] w-32" />
-      <Card className="grid grid-cols-4 py-3">
+      <Bone className="mt-4 ml-1 h-3 w-28" />
+      <Bone className="mb-3 ml-1 mt-7 h-[18px] w-32" />
+      <div className="grid grid-cols-4 gap-2 px-1">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="flex flex-col items-center">
+          <div key={i}>
             <Bone className="h-3 w-12" />
             <Bone className="mt-2 h-6 w-8" />
           </div>
         ))}
-      </Card>
-      {/* Consistency, sets per week, weekly volume */}
-      {["h-[104px]", "h-[120px]", "h-[200px]"].map((h) => (
-        <Card key={h} className="mt-4 p-4">
+      </div>
+      {/* Consistency, sets per week (no box), weekly volume */}
+      {["h-[140px]", "h-[130px]"].map((h) => (
+        <div key={h} className="mt-7 px-1">
           <Bone className="h-5 w-32" />
           <Bone className={cn("mt-3 w-full rounded-[10px]", h)} />
-        </Card>
+        </div>
       ))}
+      <Card className="mt-7 p-4">
+        <Bone className="h-5 w-32" />
+        <Bone className="mt-3 h-[200px] w-full rounded-[10px]" />
+      </Card>
       <Section>
         <Card className="p-4">
           <Bone className="h-4 w-40" />
@@ -239,7 +248,7 @@ const TAB_ICONS = [
 /** Startup (app/loading.tsx): the app shell (header, tab bar, desktop sidebar) around the coming page's shape. */
 export function ShellSkeleton({ pathname }: { pathname: string }) {
   return (
-    <div aria-busy="true" aria-label="Loading SBLift" className="relative isolate min-h-dvh md:grid md:grid-cols-[232px_1fr]">
+    <div aria-busy="true" aria-label="Loading SBLift" className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
       <AmbientBackground />
       {/* Desktop sidebar */}
       <aside aria-hidden className="hidden md:flex sticky top-0 h-dvh flex-col gap-2 border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
