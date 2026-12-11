@@ -195,11 +195,14 @@ begin
   if not exists (select 1 from public.gyms where id = p_from and status <> 'rejected') then raise exception 'not_found'; end if;
   if not exists (select 1 from public.gyms where id = p_into and status = 'approved') then raise exception 'merge_target_not_approved'; end if;
 
-  -- Memberships first, so set-primary bookkeeping stays one row per person.
-  insert into public.gym_memberships (user_id, gym_id, is_primary)
-  select user_id, p_into, is_primary from public.gym_memberships where gym_id = p_from
-  on conflict (user_id, gym_id) do update set is_primary = public.gym_memberships.is_primary or excluded.is_primary;
-  delete from public.gym_memberships where gym_id = p_from;
+  -- Memberships move in place, so nobody ever has two primary rows (one primary per person is a unique index).
+  -- Someone already in both: keep their row for the right gym (primary if either was) and drop the duplicate's.
+  update public.gym_memberships i set is_primary = i.is_primary or f.is_primary
+  from public.gym_memberships f
+  where f.gym_id = p_from and i.gym_id = p_into and i.user_id = f.user_id;
+  delete from public.gym_memberships f
+  where f.gym_id = p_from and exists (select 1 from public.gym_memberships i where i.gym_id = p_into and i.user_id = f.user_id);
+  update public.gym_memberships set gym_id = p_into where gym_id = p_from;
 
   -- Moves each person between gym boards (the profile trigger re-checks both gyms' records).
   update public.profiles set primary_gym_id = p_into, updated_at = now() where primary_gym_id = p_from;
