@@ -125,6 +125,14 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   // every keystroke). The timer is drawn by iOS from the real start time.
   const progress = useMemo(() => workoutProgress(draft, (id) => byId.get(id)?.name ?? "Exercise"), [draft, byId]);
   const { exercise: laExercise, setsDone: laDone, setsTotal: laTotal } = progress;
+  // The row to do next: the first empty row after the last one with reps in it (or the first empty row at all).
+  // Marked in the list so a glance between sets finds your place.
+  const nextRow = useMemo(() => {
+    const all = draft.blocks.flatMap((b) => blockRows(b).map((r) => ({ block: b.key, row: r.key, done: (b.values[r.key]?.r ?? "").trim() !== "" })));
+    let last = -1;
+    all.forEach((r, i) => r.done && (last = i));
+    return all.find((r, i) => i > last && !r.done) ?? null;
+  }, [draft]);
   // Sent right away (these values change once per set, not per keystroke): a phone locked straight after
   // logging a set suspends the page, so a delayed update would never reach the Lock Screen. Sent again
   // when the app goes to the background, in case one was missed.
@@ -475,10 +483,13 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           and End / ⋯ move below it if the screen is too narrow (large text zoom) to fit both. */}
       <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-2" data-testid="active-session">
         <div className="min-w-[10rem] flex-1">
-          <h1 className="line-clamp-2 text-[24px] font-bold uppercase leading-tight tracking-[-0.02em]">{session.dayName}</h1>
+          <h1 className="line-clamp-2 text-[24px] font-bold leading-tight tracking-[-0.02em]">{session.dayName}</h1>
           <p className="text-[13px] text-fg-2">
             <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-success align-middle" />
-            <span className="text-success">Active session</span> · started <span className="whitespace-nowrap">{startedAt}</span> ·{" "}
+            <span className="font-semibold tabular text-fg" data-testid="session-progress">
+              {progress.setsDone} of {progress.setsTotal} sets
+            </span>{" "}
+            · started <span className="whitespace-nowrap">{startedAt}</span> ·{" "}
             <span data-testid="sync-status" className={cn(sync === "conflict" && "text-warning")}>
               {sync === "saved" ? "Saved" : sync === "saving" ? "Saving…" : sync === "device" ? "Saved on this device" : "Updated from another device; this one's numbers kept"}
             </span>
@@ -524,6 +535,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
               errors={errorsFor(block.key)}
               first={i === 0}
               last={i === draft.blocks.length - 1}
+              nextRowKey={nextRow?.block === block.key ? nextRow.row : null}
               catalog={catalog}
               recentIds={recentIds}
               favoriteIds={favoriteIds}
@@ -619,6 +631,7 @@ function SessionBlock({
   errors,
   first,
   last,
+  nextRowKey,
   catalog,
   recentIds,
   favoriteIds,
@@ -643,6 +656,7 @@ function SessionBlock({
   routineNote: string;
   errors: Map<string, string>;
   first: boolean;
+  nextRowKey: string | null;
   last: boolean;
   catalog: Exercise[];
   recentIds: string[];
@@ -729,16 +743,14 @@ function SessionBlock({
 
   return (
     <section className="@container glass-flat relative overflow-hidden rounded-[18px]" aria-labelledby={`ex-${block.key}`} data-exercise={exercise.slug}>
-      {/* A thin ice rail marks each exercise block: structure, not decoration. */}
-      <span aria-hidden className="pointer-events-none absolute inset-y-3 left-0 w-[2px] rounded-r-full bg-ice/40" />
       {/* The name is how you know which exercise this is: full name on up to two lines, never cut to "Behin…".
           If the controls don't fit beside it (very narrow or zoomed), they move to their own line. */}
-      <div className="flex flex-wrap items-start gap-x-2 px-3.5 pt-2.5 pb-1">
+      <div className="flex flex-wrap items-start gap-x-2 pl-3.5 pr-1.5 pt-1 pb-0.5">
         <Link
           id={`ex-${block.key}`}
           href={`/training/exercise/${exercise.slug}`}
           title="View history"
-          className="line-clamp-2 min-w-[9rem] flex-1 break-words pt-1 font-semibold leading-snug hover:underline underline-offset-4"
+          className="line-clamp-2 min-w-[9rem] flex-1 break-words pt-2.5 font-semibold leading-snug hover:underline underline-offset-4"
         >
           {exercise.name}
           <ChevronRight size={14} className="ml-0.5 inline align-[-2px] text-fg-3" aria-hidden />
@@ -750,9 +762,10 @@ function SessionBlock({
               onClick={() => void toggleSides()}
               aria-pressed={block.unilateral}
               aria-label={`Log ${exercise.name} left and right separately`}
-              className={cn("tap h-7 rounded-full border px-2.5 text-xs font-semibold", block.unilateral ? "pearl border-transparent" : "border-white/15 text-fg-2 hover:text-fg")}
+              className="group flex h-11 items-center px-1"
             >
-              L/R
+              {/* The pill stays small; the button around it is a full 44px target. */}
+              <span className={cn("flex h-7 items-center rounded-full border px-2.5 text-xs font-semibold", block.unilateral ? "pearl border-transparent" : "border-white/15 text-fg-2 group-hover:text-fg")}>L/R</span>
             </button>
           ) : null}
           <button
@@ -760,13 +773,13 @@ function SessionBlock({
             onClick={() => setNotesOpen((o) => !o)}
             aria-expanded={notesOpen}
             aria-label={`Notes for ${exercise.name}${hasNotes ? " (has notes)" : ""}`}
-            className="tap relative flex h-8 w-8 items-center justify-center rounded-full text-fg-2 hover:text-fg"
+            className="relative flex h-11 w-11 items-center justify-center rounded-full text-fg-2 hover:text-fg"
           >
             <StickyNote size={16} aria-hidden />
-            {hasNotes ? <span aria-hidden className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-pearl" /> : null}
+            {hasNotes ? <span aria-hidden className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-pearl" /> : null}
           </button>
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger aria-label={`Options for ${exercise.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.07] hover:text-fg">
+            <DropdownMenu.Trigger aria-label={`Options for ${exercise.name}`} className="flex h-11 w-11 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.07] hover:text-fg">
               <MoreHorizontal size={18} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
@@ -928,16 +941,17 @@ function SessionBlock({
             nextFocusKey={rows[idx + 1] ? `${block.key}-${rows[idx + 1].key}` : null}
             onValue={(field, value) => setValue(r.key, field, value)}
             recorded={recordedRows?.has(r.key) ?? false}
+            next={nextRowKey === r.key}
           />
         ))}
       </ol>
-      <div className="flex items-center justify-end gap-1 px-2 pb-1.5">
+      <div className="flex items-center justify-end gap-2 px-2 pb-1">
         <button
           type="button"
           onClick={() => void removeSet()}
           disabled={block.setCount <= 1}
           aria-label="Remove last set"
-          className="tap inline-flex h-9 items-center gap-1 px-1.5 text-sm text-fg-2 hover:text-fg disabled:opacity-30"
+          className="inline-flex h-11 items-center gap-1 px-3 text-sm text-fg-2 hover:text-fg disabled:opacity-30"
         >
           <Minus size={15} aria-hidden /> Set
         </button>
@@ -948,7 +962,7 @@ function SessionBlock({
             onChange((b) => ({ ...b, setCount: Math.min(30, b.setCount + 1) }));
           }}
           aria-label="Add a set"
-          className="tap inline-flex h-9 items-center gap-1 px-1.5 text-sm text-fg-2 hover:text-fg"
+          className="inline-flex h-11 items-center gap-1 px-3 text-sm text-fg-2 hover:text-fg"
         >
           <Plus size={15} aria-hidden /> Set
         </button>
@@ -960,7 +974,9 @@ function SessionBlock({
 // ───── One set row: previous · weight · reps · RIR ─────
 
 const input =
-  "h-11 w-full min-w-0 rounded-[10px] border border-white/10 bg-white/[0.05] px-1 text-center text-[17px] font-semibold tabular outline-none placeholder:font-normal placeholder:text-lavender/55 focus:border-white/40 focus:bg-white/[0.08] aria-[invalid=true]:border-danger/70";
+  "h-11 w-full min-w-0 rounded-[10px] border border-white/10 bg-white/[0.05] px-1 text-center text-[17px] font-semibold tabular outline-none placeholder:font-normal placeholder:text-fg-3 focus:border-white/40 focus:bg-white/[0.08] aria-[invalid=true]:border-danger/70";
+// An empty field is drawn hollow (dashed, no fill) so last time's grey numbers never read as a logged set.
+const hollow = "border-dashed border-white/20 bg-transparent";
 
 function SessionRow({
   exercise,
@@ -975,6 +991,7 @@ function SessionRow({
   nextFocusKey,
   onValue,
   recorded = false,
+  next = false,
 }: {
   exercise: Exercise;
   n: number;
@@ -989,20 +1006,28 @@ function SessionRow({
   onValue: (field: keyof RowValues, value: string) => void;
   /** A recording is attached to this row (a small camera mark; no thumbnails in the logger). */
   recorded?: boolean;
+  /** The row to do next in the session: tinted so it can be found at a glance. */
+  next?: boolean;
 }) {
   const bodyweight = exercise.ranking_method === "max_reps";
   const prevWeight = previous ? setWeight(previous, unit) : null;
   const label = `Set ${n}${side ? ` ${side}` : ""}`;
   const focus = (key: string | null) => key && document.querySelector<HTMLInputElement>(`[data-focus="${key}"]`)?.focus();
   return (
-    <li className={cn("px-2.5 py-1", side === "left" && "pb-0")} data-side={side ?? undefined} data-row-error={error ? "true" : undefined}>
+    <li
+      className={cn("px-2.5 py-1", side === "left" && "pb-0", next && "bg-accent/[0.07]")}
+      data-side={side ?? undefined}
+      data-row-error={error ? "true" : undefined}
+      data-next={next ? "true" : undefined}
+      aria-current={next ? "step" : undefined}
+    >
       {/* Very narrow card only: the set label sits above the row instead of in its own column. */}
       <span className="hidden px-0.5 pb-0.5 text-[11px] font-semibold text-fg-3 @max-3xs:block" aria-hidden>
         Set {n}
         {side ? ` · ${side === "left" ? "L" : "R"}` : ""}
       </span>
       <div className={cn("grid items-center gap-x-1.5 @max-3xs:gap-x-1", grid)}>
-        <span className="text-center text-sm font-semibold tabular text-fg-2 @max-3xs:hidden">
+        <span className={cn("text-center text-sm font-semibold tabular @max-3xs:hidden", next ? "text-accent" : "text-fg-2")}>
           {side === "right" ? "" : n}
           {side ? <span className="ml-0.5 text-[11px] font-medium text-fg-3">{side === "left" ? "L" : "R"}</span> : null}
           {recorded ? <Video size={10} aria-label={`${label} has a recording`} className="mx-auto block text-fg-3" data-testid="row-recorded" /> : null}
@@ -1026,7 +1051,7 @@ function SessionRow({
               }
             }}
             aria-invalid={Boolean(error) && !values.w}
-            className={input}
+            className={cn(input, !values.w && hollow)}
           />
         )}
         <input
@@ -1046,7 +1071,7 @@ function SessionRow({
             }
           }}
           aria-invalid={Boolean(error) && !values.r}
-          className={input}
+          className={cn(input, !values.r && hollow)}
         />
         {/* RIR: optional and secondary. Blank means "not recorded", which is not 0, so the hint is a dash, not a 0. */}
         <input
@@ -1063,7 +1088,7 @@ function SessionRow({
               focus(nextFocusKey);
             }
           }}
-          className={cn(input, "text-base font-medium text-fg-2")}
+          className={cn(input, "text-base font-medium text-fg-2", !values.rir && hollow)}
         />
       </div>
       {error ? <p className="pb-1 pl-7 text-[13px] text-danger">{error}</p> : null}

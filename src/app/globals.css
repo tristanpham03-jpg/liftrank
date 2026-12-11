@@ -33,6 +33,10 @@
   --color-success: #79dcaa;
   --color-warning: #ffc98a;
   --color-danger: #ff8a94;
+  /* Text on solid success / warning fills, and the dim layer behind dialogs. */
+  --color-on-success: #0b1a12;
+  --color-on-warning: #2a1a00;
+  --color-scrim: #05070c;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 
@@ -144,12 +148,9 @@ body {
     0 8px 24px -10px rgba(214, 220, 232, 0.35);
 }
 
-/* Soft text gradient for featured numbers. */
+/* Featured numbers: solid pearl; weight and size carry the emphasis, not a gradient fill. */
 @utility pearl-text {
-  background: linear-gradient(180deg, #ffffff 0%, #e4e8f2 70%, #cfd6e6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-pearl);
 }
 
 :focus-visible {
@@ -186,13 +187,23 @@ input[type="number"] {
   animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: nothing moves, but state changes still show. Entrances fade instead of rising,
+   transitions keep colour and opacity (feedback) and drop movement, looping animations stop. */
 @media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: fade-in 200ms ease-out both;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, opacity, box-shadow !important;
     scroll-behavior: auto !important;
   }
 }
@@ -202,8 +213,9 @@ input:not([type="radio"]):not([type="checkbox"]):focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline: none;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.07);
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-fg) 55%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-fg) 9%, transparent);
 }
 
 /* Grows a small inline link's touch area to ~44px (Apple's minimum) without moving anything. */

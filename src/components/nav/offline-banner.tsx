@@ -19,7 +19,7 @@ export function OfflineBanner() {
   const online = useOnline();
   if (online) return null;
   return (
-    <div role="status" className="sticky top-0 z-50 bg-warning text-[#2a1a00] text-sm font-medium px-4 py-2 text-center">
+    <div role="status" className="sticky top-0 z-50 bg-warning text-on-warning text-sm font-medium px-4 py-2 text-center">
       You’re offline. Lifts can’t be saved until you reconnect.
     </div>
   );

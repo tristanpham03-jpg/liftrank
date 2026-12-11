@@ -136,12 +136,13 @@ export default async function ProgressPage() {
           </div>
         ))}
       </dl>
+      <p className="mt-2 px-1 text-[12px] text-fg-3">Workouts and PRs count finished sessions. A left + right pair is one set.</p>
 
-      {/* Consistency, weekly sets, and sets per muscle group */}
+      {/* Sets per muscle group lead (the number a lifter plans the next session from), then weekly sets, then consistency */}
       <div className="mt-7 grid gap-7">
-        <ConsistencyCalendar days={[...trainedDays]} today={today} streak={weekStreak(trainedDays, today)} />
-        <WeeklyTrend weeks={weeks} />
         <MuscleVolume weeks={weeks} soFar={lastWeekSoFar(sets, byId, today)} />
+        <WeeklyTrend weeks={weeks} />
+        <ConsistencyCalendar days={[...trainedDays]} today={today} streak={weekStreak(trainedDays, today)} />
       </div>
 
       {/* B. Exercise progression */}

@@ -21,7 +21,7 @@ export function SessionSaved({ summary }: { summary: SavedSummary }) {
   return (
     <section className="glass-flat mb-4 overflow-hidden rounded-[16px]" role="status" aria-label="Session saved" data-testid="session-saved">
       <p className="flex items-center gap-2 px-3.5 py-3 text-[15px]">
-        <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-success/90 text-[#0b1a12]">
+        <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-success/90 text-on-success">
           <Check size={14} strokeWidth={3} />
         </span>
         <span className="min-w-0 flex-1">

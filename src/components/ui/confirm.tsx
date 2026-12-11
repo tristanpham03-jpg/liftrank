@@ -31,7 +31,7 @@ export function useConfirm(): [React.ReactNode, (o: Options) => Promise<Answer>]
   const dialog = (
     <AlertDialog.Root open={opts != null} onOpenChange={(open) => (open ? null : close(false))}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-[#05070c]/60 backdrop-blur-[2px]" />
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-[2px]" />
         <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-[22px] border border-white/10 bg-sheet/95 p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl outline-none">
           <AlertDialog.Title className="text-[19px] font-semibold tracking-[-0.01em]">{opts?.title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-1.5 text-[15px] text-fg-2">{opts?.body}</AlertDialog.Description>

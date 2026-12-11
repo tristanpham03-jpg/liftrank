@@ -104,8 +104,8 @@ export function ProgressSkeleton() {
           </div>
         ))}
       </div>
-      {/* Consistency, sets per week (no box), weekly volume */}
-      {["h-[190px]", "h-[130px]"].map((h) => (
+      {/* Weekly volume, sets per week, consistency (no boxes) */}
+      {["h-[300px]", "h-[130px]", "h-[190px]"].map((h) => (
         <div key={h} className="mt-7 px-1">
           <Bone className="h-5 w-32" />
           <Bone className={cn("mt-3 w-full rounded-[10px]", h)} />
