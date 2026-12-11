@@ -231,7 +231,7 @@ test("Flow U3: deleting a completed workout: recordings kept or deleted by choic
     await page.goto("/training/exercise/barbell-bench-press");
     await expect(page.getByTestId("set-recorded")).toHaveCount(1);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Training" }).first().click();
-    await page.goto("/settings");
+    await page.goto("/settings?tab=app");
     await page.getByTestId("recording-item").first().getByRole("button", { name: "Delete recording" }).click();
     await page.getByRole("button", { name: "Delete recording" }).last().click();
     await expect(page.getByTestId("recording-item")).toHaveCount(0);

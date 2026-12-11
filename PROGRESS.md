@@ -2,11 +2,20 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-11 Catalog: cable supination, TNF reverse curl, cuffed lateral, standing crunch: branch `ui-refresh` (migration NOT applied)
+## 2026-12-11 Owner's list: set timer, save-to-routine, gym duplicates, settings tabs, records, motion: branch `ui-refresh`
+
+- Set timer: a pill above the tab bar counts up from when the last set got weight and reps (`draft.lastSetAt`, set in the draft update so it survives reloads and devices). Hidden while typing. One-time explainer (tip key `intro:set-timer`, reuses `dismiss_training_tip`). Live Activity: `lastSetAt` in the content state; Lock Screen and expanded island show "m:ss since last set" with a system timer. Native builds (simulator), not tested on a phone.
+- "Save to routine" bar moved to the top of the workout, shown as soon as the exercises differ from the routine.
+- Gym duplicates (migration `20261211000200_gym_duplicates.sql`, no extensions): normalized name key + character-pair similarity. Fuzzy `search_gyms`, `similar_gyms` ("Is it one of these?" before adding), `submit_gym` reuses same-key gyms and follows merges, moderator `mod_similar_gyms` + `mod_merge_gym` (moves profiles, memberships, lifts, equipment; duplicate kept as rejected with `merged_into`). DB test added (not run: no local Postgres). UI degrades to the old behavior until the migration is applied.
+- Settings: four tabs (Profile, Training, App, Account), `?tab=` opens one; Save appears only with unsaved changes. E2E specs point at the right tab.
+- Profile records: top record as a hero with crown chip and mark watermark; the rest as a two-column tile grid; on your own profile, each shows its best friends/group board place.
+- Motion: first-ever "Welcome, name" flows in letter by letter (once per device); a finished set's number becomes a green badge that pops in. Reduced motion: fades only.
+
+## 2026-12-11 Catalog: cable supination, TNF reverse curl, cuffed lateral, standing crunch (migration applied, deployed `46d7887`)
 
 - Migration `20261211000100_cable_supination_tnf_cuffed.sql` (catalog only): Bicep Supination becomes cable (stack); new TNF Reverse Curl (forearms), Cuffed Cable Lateral Raise (side delts, left/right), Standing Cable Crunch (abs), with aliases.
 - Muscle tags, volume weights and similar-exercise pairs added in code; unit tests cover the catalog through 0026.
-- Needs the owner to run `npx supabase db push` before deploying.
+- Migration applied by the owner; code deployed to main as `46d7887`.
 
 ## 2026-12-11 Impeccable layout pass: branch `ui-refresh` (deployed `1b8409f`)
 

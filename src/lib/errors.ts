@@ -82,6 +82,7 @@ const MESSAGES: Record<string, string> = {
   last_day: "A split needs at least one day.",
   invalid_set_number: "That set number isn’t valid.",
   invalid_request: "Something went wrong. Try again.",
+  merge_target_not_approved: "Approve the gym you're merging into first.",
   too_many_sets: "That’s a lot of sets for one day. Try again tomorrow.",
   training_set_submitted: "This set is on the leaderboard, so its numbers are locked. Edit the board entry from its lift page.",
   set_slot_taken: "You already have that set number for this exercise on that day.",

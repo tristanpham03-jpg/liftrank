@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ExternalLink } from "lucide-react";
-import { reviewGym, reviewModel } from "@/app/gym-actions";
+import { mergeGym, modSimilarGyms, reviewGym, reviewModel } from "@/app/gym-actions";
 import { gymPlace } from "@/components/gyms/gym-picker";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Hint, Input, Label } from "@/components/ui/form";
@@ -29,8 +29,28 @@ function when(iso: string) {
 export function GymReview({ gym }: { gym: PendingGym }) {
   const [coords, setCoords] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<"approved" | "rejected" | null>(null);
+  const [done, setDone] = useState<"approved" | "rejected" | "merged" | null>(null);
   const [pending, start] = useTransition();
+  // Possible duplicates: the same gym under another spelling. Merging puts everyone on one board.
+  const [similar, setSimilar] = useState<(Gym & { members: number })[]>([]);
+  useEffect(() => {
+    let live = true;
+    void modSimilarGyms(gym.id).then((res) => live && res.ok && setSimilar(res.data));
+    return () => {
+      live = false;
+    };
+  }, [gym.id]);
+
+  function merge(into: Gym) {
+    if (!window.confirm(`Merge ${gym.name} into ${into.name}? Everyone using ${gym.name} moves to ${into.name}, with their lifts.`)) return;
+    setError(null);
+    start(async () => {
+      const res = await mergeGym(gym.id, into.id);
+      if (!res.ok) return setError(res.error);
+      setDone("merged");
+    });
+  }
+
   const query = [gym.name, gym.address, gym.city, gym.region, gym.country].filter(Boolean).join(", ");
 
   function decide(approve: boolean) {
@@ -48,7 +68,7 @@ export function GymReview({ gym }: { gym: PendingGym }) {
   if (done) {
     return (
       <div className="glass-flat rounded-[18px] px-4 py-3 text-sm text-fg-2">
-        {gym.name}: {done === "approved" ? "approved" : "rejected"}.
+        {gym.name}: {done}.
       </div>
     );
   }
@@ -83,6 +103,28 @@ export function GymReview({ gym }: { gym: PendingGym }) {
         />
         <Hint>Needed for nearby boards. Copy them from the map once you’ve confirmed the gym exists at this address.</Hint>
       </div>
+      {similar.length ? (
+        <div className="rounded-[14px] border border-warning/30 bg-warning/[0.06] p-3" data-testid="gym-duplicates">
+          <p className="text-sm font-medium text-fg">Might be the same gym as</p>
+          <ul className="mt-2 space-y-2">
+            {similar.map((g) => (
+              <li key={g.id} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block truncate font-medium">{g.name}</span>
+                  <span className="block truncate text-fg-3">
+                    {gymPlace(g)} · {g.status === "approved" ? "approved" : "pending"} · {g.members} {g.members === 1 ? "member" : "members"}
+                  </span>
+                </span>
+                {g.status === "approved" ? (
+                  <Button size="sm" variant="secondary" onClick={() => merge(g)} disabled={pending}>
+                    Merge into
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <FormMessage>{error}</FormMessage>
       <div className="flex gap-2">
         <Button onClick={() => decide(true)} disabled={pending}>

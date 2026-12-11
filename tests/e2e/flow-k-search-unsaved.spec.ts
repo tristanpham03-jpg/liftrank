@@ -37,7 +37,7 @@ test("Flow K2: search by muscle, equipment and alias in every exercise picker; c
   expect(await results()).not.toContain("Deadlift");
   if (all63) {
     await chips.getByRole("button", { name: "Abs/Core" }).click();
-    expect((await results()).sort()).toEqual(["Cable Crunch", "Hanging Knee Raise", "Hanging Leg Raise", "Machine Ab Crunch", "Weighted Decline Sit-Up"]);
+    expect((await results()).sort()).toEqual(["Cable Crunch", "Hanging Knee Raise", "Hanging Leg Raise", "Machine Ab Crunch", "Standing Cable Crunch", "Weighted Decline Sit-Up"]);
     await chips.getByRole("button", { name: "All" }).click();
     await search.fill("sldl");
     await expect(picker.getByRole("listitem").first()).toContainText("Stiff-Leg Deadlift");

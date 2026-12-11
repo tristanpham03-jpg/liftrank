@@ -248,4 +248,40 @@ describe.skipIf(!TEST_DATABASE_URL)("gyms, gym boards, nearby boards, machines",
 
     await rejects(db.rpc(owner, "get_leaderboard", { p_exercise_id: bench, p_kind: "friends", p_machine_model_id: m1.id }), "invalid_machine");
   });
+  it("treats near spellings as one gym: fuzzy search, did-you-mean, and moderator merge", async () => {
+    const a = await db.user("gm_dup_a");
+    const b = await db.user("gm_dup_b");
+    const c = await db.user("gm_dup_c");
+    const rsf = await gym(a, "Berkeley RSF", BERKELEY);
+    await join(a, rsf);
+
+    // A typo still finds it, and adding it again under another spelling is offered the existing gym first.
+    expect((await db.rpc<Gym[]>(b, "search_gyms", { p_query: "berkelee" })).map((g) => g.id)).toContain(rsf);
+    expect((await db.rpc<Gym[]>(b, "similar_gyms", { p_name: "Berkelee RSF", p_city: "berkeley" })).map((g) => g.id)).toEqual([rsf]);
+    expect(await db.rpc<Gym[]>(b, "similar_gyms", { p_name: "Equinox", p_city: "Berkeley" })).toEqual([]);
+    // Punctuation, spacing and "gym" don't make a new gym.
+    expect(await gym(b, "berkeley-rsf gym")).toBe(rsf);
+
+    // Someone adds the typo anyway; a moderator merges it, moving its people and their lifts.
+    const typo = await gym(c, "Berkelee RSF");
+    expect(typo).not.toBe(rsf);
+    await join(c, typo);
+    const lift = (await db.lift(c, bench, 225, 5)).lift_id;
+    await db.sql("update lifts set gym_id = $1 where id = $2", [typo, lift]);
+
+    await rejects(db.rpc(c, "mod_merge_gym", { p_from: typo, p_into: rsf }), "forbidden");
+    await rejects(db.rpc(c, "mod_similar_gyms", { p_gym_id: typo }), "forbidden");
+    expect((await db.rpc<Gym[]>(mod, "mod_similar_gyms", { p_gym_id: typo })).map((g) => g.id)).toContain(rsf);
+    await rejects(db.rpc(mod, "mod_merge_gym", { p_from: rsf, p_into: typo }), "merge_target_not_approved");
+    await db.rpc(mod, "mod_merge_gym", { p_from: typo, p_into: rsf });
+
+    const [{ primary_gym_id }] = await db.sql<{ primary_gym_id: string }>("select primary_gym_id from profiles where id = $1", [c]);
+    expect(primary_gym_id).toBe(rsf);
+    const [{ gym_id }] = await db.sql<{ gym_id: string }>("select gym_id from lifts where id = $1", [lift]);
+    expect(gym_id).toBe(rsf);
+    const [merged] = await db.sql<{ status: string; merged_into: string }>("select status, merged_into from gyms where id = $1", [typo]);
+    expect(merged).toEqual({ status: "rejected", merged_into: rsf });
+    // Re-adding the merged spelling lands on the gym it joined.
+    expect(await gym(c, "Berkelee RSF")).toBe(rsf);
+  });
 });

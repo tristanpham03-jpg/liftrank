@@ -40,7 +40,7 @@ test("Flow E: add a gym → review → gym and nearby boards → machine lifts",
   await signUp(b, other);
   await submitLift(b, "235", "5");
   await expect(b.getByText("First lift logged")).toBeVisible();
-  await b.goto("/settings");
+  await b.goto("/settings?tab=training");
   await b.getByLabel("Search gyms").fill(gymName);
   await expect(b.getByText(`No gyms match “${gymName}” yet.`)).toBeVisible();
 
@@ -54,7 +54,7 @@ test("Flow E: add a gym → review → gym and nearby boards → machine lifts",
   await expect(a.getByText(`${gymName}: approved.`)).toBeVisible();
 
   // Now the second lifter can pick it and opt in.
-  await b.goto("/settings");
+  await b.goto("/settings?tab=training");
   await b.getByLabel("Search gyms").fill(gymName);
   await b.getByRole("button", { name: new RegExp(gymName) }).click();
   await expect(b.getByText("Testville, CA, United States")).toBeVisible();
