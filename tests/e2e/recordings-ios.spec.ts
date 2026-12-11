@@ -186,7 +186,7 @@ for (const [tag, device] of Object.entries(DEVICES)) {
       await expect(item).toContainText("Paused bench");
 
       // 5. Settings → Video storage: usage bar and list fit.
-      await page.goto("/settings");
+      await page.goto("/settings?tab=app");
       const used = page.getByTestId("storage-used");
       await expect(used).toHaveText("2.0 MB");
       await used.scrollIntoViewIfNeeded();

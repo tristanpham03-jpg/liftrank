@@ -1,3 +1,4 @@
+import { WelcomeName } from "@/components/welcome-name";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Dumbbell } from "lucide-react";
@@ -69,7 +70,7 @@ export default async function ProgressPage() {
 
   const welcome = (
     <>
-      <h1 className="pt-2 text-[24px] font-bold leading-tight tracking-[-0.02em]">Welcome, {name}</h1>
+      <WelcomeName name={name} />
       <NextWorkout next={next} />
       <ActivityBox items={feed} unit={unit} meId={profile.id} since={new Date().getTime() - 864e5} />
     </>

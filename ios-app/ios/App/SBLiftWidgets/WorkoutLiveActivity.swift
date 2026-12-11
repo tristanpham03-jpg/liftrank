@@ -52,6 +52,8 @@ struct WorkoutLiveActivity: Widget {
                                 .foregroundStyle(Palette.text)
                         }
                         SetProgress(state: context.state)
+                        SinceLastSet(state: context.state)
+                            .font(.footnote)
                     }
                     .padding(.horizontal, 4)
                 }
@@ -109,6 +111,8 @@ private struct LockScreenView: View {
                         .foregroundStyle(Palette.text)
                 }
                 SetProgress(state: context.state)
+                SinceLastSet(state: context.state)
+                    .font(.subheadline)
             }
         }
         .padding(16)
@@ -122,6 +126,28 @@ private struct ElapsedTime: View {
         Text(timerInterval: since...Date.distantFuture, countsDown: false)
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
+    }
+}
+
+/// "1:23 since last set": counts up from the last set with weight and reps, drawn by the system timer.
+private struct SinceLastSet: View {
+    let state: SBLiftWorkoutAttributes.ContentState
+    var body: some View {
+        if let since = state.lastSetAt {
+            HStack(spacing: 5) {
+                Image(systemName: "timer")
+                    .foregroundStyle(Palette.blue)
+                Text(timerInterval: since...Date.distantFuture, countsDown: false)
+                    .monospacedDigit()
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Palette.text)
+                    .frame(maxWidth: 64, alignment: .leading)
+                Text("since last set")
+                    .foregroundStyle(Palette.secondary)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 }
 

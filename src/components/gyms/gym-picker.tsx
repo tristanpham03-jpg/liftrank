@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MapPin, Plus, Search } from "lucide-react";
-import { searchGyms, setPrimaryGym, submitGym } from "@/app/gym-actions";
+import { searchGyms, setPrimaryGym, similarGyms, submitGym } from "@/app/gym-actions";
 import { Button } from "@/components/ui/button";
 import { FieldError, FormMessage, Input, Label } from "@/components/ui/form";
 import type { Gym } from "@/lib/types";
@@ -22,6 +22,9 @@ export function GymPicker({ gym, onChange }: { gym: Gym | null; onChange?: (gym:
   const [results, setResults] = useState<Gym[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Before adding: gyms that look like this one ("did you mean…?"), and what was typed (kept when going back).
+  const [lookalikes, setLookalikes] = useState<Gym[] | null>(null);
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const seq = useRef(0);
 
@@ -55,20 +58,70 @@ export function GymPicker({ gym, onChange }: { gym: Gym | null; onChange?: (gym:
     setError(null);
     setFieldErrors({});
     const raw = Object.fromEntries(["name", "address", "city", "region", "country"].map((k) => [k, String(form.get(k) ?? "")]));
+    setTyped(raw);
     start(async () => {
-      const res = await submitGym(raw);
-      if (!res.ok) {
-        setFieldErrors(res.fieldErrors ?? {});
-        return setError(res.error);
-      }
-      const g: Gym = {
-        id: res.data, name: raw.name.trim(), address: raw.address.trim() || null, city: raw.city.trim(),
-        region: raw.region.trim() || null, country: raw.country.trim(), status: "pending", has_location: false,
-      };
-      setCurrent(g);
-      setMode("view");
-      onChange?.(g);
+      // Same gym under another spelling? Offer it first, so everyone who trains there ends up on one board.
+      const alike = await similarGyms(raw.name, raw.city);
+      if (alike.ok && alike.data.length) return setLookalikes(alike.data);
+      await addNow(raw);
     });
+  }
+
+  async function addNow(raw: Record<string, string>) {
+    setLookalikes(null);
+    const res = await submitGym(raw);
+    if (!res.ok) {
+      setFieldErrors(res.fieldErrors ?? {});
+      return setError(res.error);
+    }
+    const g: Gym = {
+      id: res.data, name: raw.name.trim(), address: raw.address.trim() || null, city: raw.city.trim(),
+      region: raw.region.trim() || null, country: raw.country.trim(), status: "pending", has_location: false,
+    };
+    setCurrent(g);
+    setMode("view");
+    onChange?.(g);
+  }
+
+  if (mode === "add" && lookalikes) {
+    return (
+      <div className="glass-flat space-y-3 rounded-[18px] p-4" data-testid="gym-lookalikes">
+        <div>
+          <p className="font-medium">Is it one of these?</p>
+          <p className="mt-0.5 text-sm text-fg-3">Picking the same gym puts you on one board with everyone who trains there.</p>
+        </div>
+        <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-[14px] border border-white/[0.08]">
+          {lookalikes.map((g) => (
+            <li key={g.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setLookalikes(null);
+                  choose(g);
+                }}
+                disabled={pending}
+                className="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{g.name}</span>
+                  <span className="block truncate text-sm text-fg-3">{gymPlace(g)}</span>
+                </span>
+                <span className="shrink-0 text-sm font-medium text-accent">Use this</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <FormMessage>{error}</FormMessage>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => start(() => addNow(typed))} disabled={pending}>
+            {pending ? "Adding…" : "No, add mine"}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setLookalikes(null)} disabled={pending}>
+            Back
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (mode === "view" && current) {
@@ -108,28 +161,28 @@ export function GymPicker({ gym, onChange }: { gym: Gym | null; onChange?: (gym:
         </div>
         <div>
           <Label htmlFor="gym-name">Gym name</Label>
-          <Input id="gym-name" name="name" maxLength={100} defaultValue={query.trim()} aria-invalid={Boolean(fieldErrors.name)} autoFocus />
+          <Input id="gym-name" name="name" maxLength={100} defaultValue={typed.name ?? query.trim()} aria-invalid={Boolean(fieldErrors.name)} autoFocus />
           <FieldError>{fieldErrors.name}</FieldError>
         </div>
         <div>
           <Label htmlFor="gym-address">Street address (optional)</Label>
-          <Input id="gym-address" name="address" maxLength={200} autoComplete="off" />
+          <Input id="gym-address" name="address" maxLength={200} autoComplete="off" defaultValue={typed.address} />
           <FieldError>{fieldErrors.address}</FieldError>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="gym-city">City</Label>
-            <Input id="gym-city" name="city" maxLength={100} aria-invalid={Boolean(fieldErrors.city)} />
+            <Input id="gym-city" name="city" maxLength={100} aria-invalid={Boolean(fieldErrors.city)} defaultValue={typed.city} />
             <FieldError>{fieldErrors.city}</FieldError>
           </div>
           <div>
             <Label htmlFor="gym-region">State / region</Label>
-            <Input id="gym-region" name="region" maxLength={100} />
+            <Input id="gym-region" name="region" maxLength={100} defaultValue={typed.region} />
           </div>
         </div>
         <div>
           <Label htmlFor="gym-country">Country</Label>
-          <Input id="gym-country" name="country" maxLength={100} defaultValue="United States" aria-invalid={Boolean(fieldErrors.country)} />
+          <Input id="gym-country" name="country" maxLength={100} defaultValue={typed.country ?? "United States"} aria-invalid={Boolean(fieldErrors.country)} />
           <FieldError>{fieldErrors.country}</FieldError>
         </div>
         {error && !Object.keys(fieldErrors).length ? <FormMessage>{error}</FormMessage> : null}

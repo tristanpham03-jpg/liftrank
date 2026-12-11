@@ -207,7 +207,7 @@ test("Flow S: record during a workout and after it → private, quota-accounted,
   await expect(other.getByText(/Recording/)).toHaveCount(0);
 
   // 12. Storage: Settings shows real usage; deleting frees it; a full allowance blocks uploads with an explanation.
-  await page.goto("/settings");
+  await page.goto("/settings?tab=app");
   const usedBefore = (await b.rpc("get_recording_usage")).data.used_bytes as number;
   expect(usedBefore).toBe(3 * MB + 2 * MB + MB + MB);
   await expect(page.getByTestId("storage-used")).toHaveText("7.0 MB");
@@ -224,7 +224,7 @@ test("Flow S: record during a workout and after it → private, quota-accounted,
   await tray(page).getByRole("button", { name: /didn't finish/ }).click();
   await expect(tray(page)).toContainText("storage is full");
   await tray(page).getByRole("button", { name: "Dismiss" }).click();
-  await page.goto("/settings");
+  await page.goto("/settings?tab=app");
   await expect(page.getByText("Storage is full")).toBeVisible();
   await expect(page.getByText(`/ ${quotaLabel} used`)).toBeVisible();
   // Over the allowance (as after the 500 → 250 MB change): everything kept, uploads paused, explained.

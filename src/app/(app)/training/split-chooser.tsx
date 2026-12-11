@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
-import { ROTATION_LABEL, TEMPLATES, rotationText, type Rotation, type TemplateId } from "@/lib/training";
+import { APPROACHES, ROTATION_LABEL, TEMPLATES, rotationText, type Approach, type Rotation, type TemplateId } from "@/lib/training";
 import { importSplit, setActiveSplit } from "./actions";
 
 type Saved = { id: string; name: string; rotation: Rotation; template: TemplateId; active: boolean; days: number };
@@ -20,6 +20,7 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
   const router = useRouter();
   const [picked, setPicked] = useState<TemplateId | null>(null);
   const [rotation, setRotation] = useState<Rotation>("2x");
+  const [approach, setApproach] = useState<Approach>("balanced");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const busy = useRef(false); // synchronous: a second tap before React re-renders is ignored
@@ -41,10 +42,10 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
   };
   const switchTo = (id: string) => run(() => setActiveSplit(id));
   const importFresh = (id: TemplateId, r: Rotation) => {
-    // One request id per choice (template + frequency), reused if the same choice is sent again.
-    const key = `${id}:${r}`;
+    // One request id per choice (template + frequency + approach), reused if the same choice is sent again.
+    const key = `${id}:${r}:${approach}`;
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-    run(() => importSplit(id, r, request.current!.id));
+    run(() => importSplit(id, r, request.current!.id, approach));
   };
 
   const choose = (id: TemplateId) => {
@@ -115,6 +116,25 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
 
       {template ? (
         <section className="space-y-3" aria-label="How often">
+          {template.id !== "custom" ? <p className="px-1 text-[13px] font-medium text-fg-2">How much per workout</p> : null}
+          {template.id !== "custom" ? (
+            <div role="radiogroup" aria-label="Approach" className="grid grid-cols-3 gap-2" data-testid="approach">
+              {APPROACHES.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={approach === a.id}
+                  onClick={() => setApproach(a.id)}
+                  className={cn("h-10 rounded-full border text-sm font-semibold", approach === a.id ? "pearl border-transparent" : "border-white/10 text-fg-2")}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {template.id !== "custom" ? <p className="px-1 text-sm text-fg-3">{APPROACHES.find((a) => a.id === approach)!.blurb}</p> : null}
+          {template.rotations.length > 1 ? <p className="px-1 pt-2 text-[13px] font-medium text-fg-2">How often</p> : null}
           {template.rotations.length > 1 ? (
             <div role="radiogroup" aria-label="Frequency" className="flex gap-2">
               {template.rotations.map((r) => (

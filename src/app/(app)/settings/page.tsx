@@ -7,13 +7,16 @@ import { AvatarField } from "./avatar-field";
 import { SettingsForm } from "./settings-form";
 import { TrainingTipsToggle } from "./training-tips-toggle";
 import { LookPicker } from "./look-picker";
+import { SettingsTabs, TabPanel } from "./settings-tabs";
+import { isSettingsTab } from "./tabs";
 import { VideoStorage } from "@/components/recordings/video-storage";
 import { recordingsEnabled } from "@/lib/recordings/r2";
 import { RECORDING_COLUMNS, type Recording, type RecordingUsage } from "@/lib/recordings/types";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const profile = await requireProfile();
   const supabase = await createClient();
   const recordings = recordingsEnabled();
@@ -29,18 +32,19 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader back="/profile" title="Settings" />
-      <div className="mb-6">
-        <AvatarField userId={profile.id} name={profile.display_name || profile.username} path={profile.avatar_path} />
-      </div>
-      <SettingsForm
-        profile={profile}
-        prExercises={prs.map((p) => ({ id: p.exercise_id, name: p.exercise_name }))}
-      />
-      <div className="mt-6">
-        <TrainingTipsToggle initial={(settings as { training_tips?: boolean } | null)?.training_tips !== false} />
-      </div>
-      <LookPicker />
-      {usage ? <VideoStorage initialUsage={usage} initial={{ items: recItems.slice(0, 12), more: recItems.length > 12 }} /> : null}
+      <SettingsTabs initial={isSettingsTab(tab) ? tab : "profile"}>
+        <TabPanel tab="profile" className="mb-6">
+          <AvatarField userId={profile.id} name={profile.display_name || profile.username} path={profile.avatar_path} />
+        </TabPanel>
+        <SettingsForm profile={profile} prExercises={prs.map((p) => ({ id: p.exercise_id, name: p.exercise_name }))} />
+        <TabPanel tab="training" className="mt-6">
+          <TrainingTipsToggle initial={(settings as { training_tips?: boolean } | null)?.training_tips !== false} />
+        </TabPanel>
+        <TabPanel tab="app">
+          <LookPicker />
+          {usage ? <VideoStorage initialUsage={usage} initial={{ items: recItems.slice(0, 12), more: recItems.length > 12 }} /> : null}
+        </TabPanel>
+      </SettingsTabs>
     </>
   );
 }

@@ -23,6 +23,11 @@ export async function searchGyms(query: string) {
   return run((s) => rpc<Gym[]>(s, "search_gyms", { p_query: query.slice(0, 80) }), false);
 }
 
+/** Gyms that look like the one about to be added ("did you mean…?"). */
+export async function similarGyms(name: string, city: string) {
+  return run((s) => rpc<Gym[]>(s, "similar_gyms", { p_name: name.slice(0, 100), p_city: city.slice(0, 100) }), false);
+}
+
 /** Adds a gym (pending review) and makes it your gym. */
 export async function submitGym(raw: unknown): Promise<ActionResult<string>> {
   const parsed = gymSchema.safeParse(raw);
@@ -66,6 +71,16 @@ export async function submitMachineModel(manufacturerId: string, name: string, e
 export async function reviewGym(gymId: string, approve: boolean, latitude: number | null, longitude: number | null) {
   // No revalidate: the queue keeps showing the decision until the moderator reloads.
   return run((s) => rpc<void>(s, "mod_review_gym", { p_gym_id: gymId, p_approve: approve, p_latitude: latitude, p_longitude: longitude }), false);
+}
+
+/** Moderators: gyms that may be duplicates of this one, with how many people use each. */
+export async function modSimilarGyms(gymId: string) {
+  return run((s) => rpc<(Gym & { members: number })[]>(s, "mod_similar_gyms", { p_gym_id: gymId }), false);
+}
+
+/** Moderators: move everyone from a duplicate gym to the right one. */
+export async function mergeGym(fromId: string, intoId: string) {
+  return run((s) => rpc<void>(s, "mod_merge_gym", { p_from: fromId, p_into: intoId }), false);
 }
 
 export async function reviewModel(modelId: string, approve: boolean) {

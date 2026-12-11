@@ -187,6 +187,42 @@ input[type="number"] {
   animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* First-ever welcome: each letter rises out of a soft blur. */
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.welcome-letter {
+  display: inline-block;
+  animation: letter-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* A set just got its numbers: its badge pops in once. */
+@keyframes done-pop {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+.set-done {
+  animation: done-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -196,7 +232,9 @@ input[type="number"] {
 /* Reduced motion: nothing moves, but state changes still show. Entrances fade instead of rising,
    transitions keep colour and opacity (feedback) and drop movement, looping animations stop. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise {
+  .animate-rise,
+  .welcome-letter,
+  .set-done {
     animation: fade-in 200ms ease-out both;
   }
   *,
@@ -251,6 +289,10 @@ select:focus-visible {
   body:has(main :is(input:not([type="checkbox"], [type="radio"], [type="date"]), textarea):focus) nav.mobile-tabs {
     visibility: hidden;
     transition-delay: 0s;
+  }
+  /* The set timer sits above the tab bar: it steps aside for the keyboard the same way. */
+  body:has(main :is(input:not([type="checkbox"], [type="radio"], [type="date"]), textarea):focus) .set-timer {
+    visibility: hidden;
   }
 }
 

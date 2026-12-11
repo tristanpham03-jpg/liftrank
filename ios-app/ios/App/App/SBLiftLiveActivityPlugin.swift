@@ -46,6 +46,8 @@ public class SBLiftLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let setsDone = max(0, call.getInt("setsDone") ?? 0)
         let setsTotal = max(setsDone, call.getInt("setsTotal") ?? 0)
         let startedAt = Date(timeIntervalSince1970: startedAtMs / 1000)
+        let lastSetMs = call.getDouble("lastSetAt") ?? 0
+        let lastSetAt: Date? = lastSetMs > 0 ? Date(timeIntervalSince1970: lastSetMs / 1000) : nil
 
         #if canImport(ActivityKit)
         if #available(iOS 16.2, *) {
@@ -53,7 +55,7 @@ public class SBLiftLiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
                 Self.enqueue {
                     let result = await LiveWorkout.sync(
                         sessionId: sessionId, name: name, startedAt: startedAt,
-                        state: .init(exercise: exercise, setsDone: setsDone, setsTotal: setsTotal))
+                        state: .init(exercise: exercise, setsDone: setsDone, setsTotal: setsTotal, lastSetAt: lastSetAt))
                     call.resolve(result)
                 }
             }

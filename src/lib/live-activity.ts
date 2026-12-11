@@ -41,7 +41,7 @@ export function workoutProgress(draft: Draft, nameOf: (exerciseId: string) => st
 const PLUGIN = "SBLiftLiveActivity";
 
 /** Start or update the workout's Live Activity (one per session; older ones are ended). */
-export function liveActivitySync(workout: { sessionId: string; name: string; startedAt: number } & WorkoutProgress) {
+export function liveActivitySync(workout: { sessionId: string; name: string; startedAt: number; lastSetAt?: number } & WorkoutProgress) {
   void nativeCall(PLUGIN, "sync", workout)?.catch(() => {});
 }
 

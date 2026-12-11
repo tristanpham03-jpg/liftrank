@@ -79,13 +79,13 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   const html = page.locator("html");
   await page.goto("/progress?look=dark");
   await expect(html).toHaveAttribute("data-look", "dark");
-  await page.goto("/settings?look=light&accent=terracotta");
+  await page.goto("/settings?tab=app&look=light&accent=terracotta");
   await expect(html).toHaveAttribute("data-look", "light");
   await expect(html).toHaveAttribute("data-accent", "terracotta");
   await expect(page.getByRole("radio", { name: "Terracotta" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radio", { name: "Sage" }).click();
   await expect(html).toHaveAttribute("data-accent", "sage");
-  await page.goto("/settings"); // no ?accent= this time: the saved choice
+  await page.goto("/settings?tab=app"); // no ?accent= this time: the saved choice
   await expect(html).toHaveAttribute("data-accent", "sage");
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim().toLowerCase())).toBe("#2f5d50");
   await page.getByRole("radio", { name: /^Dark/ }).click();

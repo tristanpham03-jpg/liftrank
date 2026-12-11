@@ -169,6 +169,58 @@ export const TEMPLATES: TrainingTemplate[] = [
 // "fbeod" (Full Body Every Other Day) is no longer offered; existing saved splits with it keep working.
 
 /**
+ * How much to do, chosen with the split: Minimalist trims each day to its essentials, Maximalist adds a set and a
+ * few extra exercises. Balanced is the template as written. DRAFT lists for the owner to adjust: the slots dropped
+ * (by their default exercise) and the extras added (each placed after the exercise it follows, never twice a day).
+ */
+export type Approach = "minimalist" | "balanced" | "maximalist";
+export const APPROACHES: { id: Approach; label: string; blurb: string }[] = [
+  { id: "minimalist", label: "Minimalist", blurb: "Fewer exercises and sets. The essentials, done hard." },
+  { id: "balanced", label: "Balanced", blurb: "The split as designed: every muscle, 2 hard sets each." },
+  { id: "maximalist", label: "Maximalist", blurb: "An extra set everywhere and a few more exercises." },
+];
+const MINIMAL_DROP = new Set([
+  "chest-supported-close-grip-row",
+  "kelso-shrug",
+  "jm-smith-press",
+  "reverse-cable-curl",
+  "hip-adduction",
+  "cable-crunch",
+  "calf-raise",
+]);
+const MAXIMAL_EXTRAS: Record<string, TemplateSlot> = {
+  "cable-lateral-raise": x("cuffed-cable-lateral-raise"),
+  "recline-curl": x("bicep-supination"),
+  "leg-extension": x("smith-split-squat"),
+  "cable-crunch": x("standing-cable-crunch"),
+};
+
+/** A template's days and set count for one approach. */
+export function applyApproach(template: TrainingTemplate, approach: Approach): { sets: number; days: TrainingTemplate["days"] } {
+  if (approach === "balanced") return { sets: template.sets, days: template.days };
+  if (approach === "minimalist")
+    return {
+      sets: Math.max(1, template.sets - 1),
+      days: template.days.map((d) => ({ ...d, exercises: d.exercises.filter((slot) => !MINIMAL_DROP.has(slot.slug)) })),
+    };
+  return {
+    sets: template.sets + 1,
+    days: template.days.map((d) => {
+      const used = new Set(d.exercises.flatMap((slot) => [slot.slug, ...(slot.alts ?? [])]));
+      return {
+        ...d,
+        exercises: d.exercises.flatMap((slot) => {
+          const extra = MAXIMAL_EXTRAS[slot.slug];
+          if (!extra || used.has(extra.slug)) return [slot];
+          used.add(extra.slug);
+          return [slot, extra];
+        }),
+      };
+    }),
+  };
+}
+
+/**
  * A template day as routine entries: each slot's exercises share an alt_group (the first is the default);
  * a slot without swaps is a plain exercise. Exercises missing from the catalog are skipped.
  */

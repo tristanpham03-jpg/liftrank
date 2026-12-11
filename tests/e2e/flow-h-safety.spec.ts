@@ -71,7 +71,7 @@ test("Flow H: profile picture → report → moderator removes it → account de
 
   // The owner adds a new picture, then deletes their account from Settings.
   await setPicture(a);
-  await a.goto("/settings");
+  await a.goto("/settings?tab=account");
   await a.getByText("Delete account").click();
   await a.getByLabel("Type your username to confirm").fill(owner);
   await a.getByRole("button", { name: "Permanently delete my account" }).click();

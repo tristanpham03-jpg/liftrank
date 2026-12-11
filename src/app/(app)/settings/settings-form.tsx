@@ -10,6 +10,7 @@ import { FormMessage, Hint, Input, Label, Textarea } from "@/components/ui/form"
 import { cn } from "@/lib/cn";
 import type { Gym, LiftVisibility, MyProfile, ProfileVisibility, WeightUnit } from "@/lib/types";
 import { deleteAccount, saveProfile, saveSettings } from "./actions";
+import { TabPanel } from "./settings-tabs";
 
 type Msg = { tone: "error" | "success"; text: string } | null;
 
@@ -82,6 +83,12 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
   const [msg, setMsg] = useState<Msg>(null);
   const [deleteMsg, setDeleteMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
+  // What was last saved: the Save button only shows once something differs from it.
+  const [saved, setSaved] = useState(() => snapshot());
+  function snapshot() {
+    return JSON.stringify([displayName, bio, unit, profileVis, defaultVis, notify, featured]);
+  }
+  const dirty = snapshot() !== saved;
 
   function save() {
     setMsg(null);
@@ -97,13 +104,15 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
         featuredExerciseIds: featured,
       });
       setMsg(b.ok ? { tone: "success", text: "Settings saved." } : { tone: "error", text: b.error });
+      if (b.ok) setSaved(snapshot());
     });
   }
 
   return (
-    <div className="space-y-10">
+    <>
+      <TabPanel tab="profile">
       <section className="space-y-5">
-        <h2 className="text-lg font-semibold">Profile</h2>
+        <h2 className="sr-only">Profile</h2>
         <div>
           <Label htmlFor="displayName">Name</Label>
           <Input id="displayName" value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} />
@@ -159,7 +168,9 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
           </fieldset>
         ) : null}
       </section>
+      </TabPanel>
 
+      <TabPanel tab="training" className="space-y-10">
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">Gym</h2>
@@ -167,13 +178,6 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
         </div>
         <GymPicker gym={profile.primary_gym} onChange={setGym} />
         {gym ? <GymBoardOptIn initial={profile.public_leaderboard_opt_in} /> : null}
-        {profile.is_moderator ? (
-          <p className="text-sm">
-            <Link href="/moderation" className="text-fg-2 underline decoration-white/30 underline-offset-4 hover:text-fg">
-              Open the moderation queue
-            </Link>
-          </p>
-        ) : null}
       </section>
 
       <section className="space-y-5">
@@ -197,7 +201,9 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
           <Hint>You can change this for any single lift next to Submit.</Hint>
         </div>
       </section>
+      </TabPanel>
 
+      <TabPanel tab="app">
       <section>
         <h2 className="text-lg font-semibold mb-2">Notifications</h2>
         <div className="divide-y divide-white/[0.06]">
@@ -208,15 +214,31 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
         </div>
       </section>
 
-      <div className="sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+8px)] md:bottom-4 space-y-3">
-        <FormMessage tone={msg?.tone}>{msg?.text}</FormMessage>
-        <Button size="lg" block onClick={save} disabled={pending}>
-          {pending ? "Saving…" : "Save settings"}
-        </Button>
-      </div>
+      </TabPanel>
 
-      <section className="space-y-4 border-t border-white/[0.07] pt-8">
-        <h2 className="text-lg font-semibold">Account</h2>
+      {/* Unsaved changes from any tab: one Save, floating above the tab bar. */}
+      {dirty || msg ? (
+        <div className="sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+8px)] z-20 mt-8 space-y-3 md:bottom-4">
+          <FormMessage tone={msg?.tone}>{msg?.text}</FormMessage>
+          {dirty ? (
+            <Button size="lg" block onClick={save} disabled={pending} className="shadow-lg">
+              {pending ? "Saving…" : "Save settings"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <TabPanel tab="account">
+      <section className="space-y-4">
+        <h2 className="sr-only">Account</h2>
+        <p className="px-1 text-sm text-fg-3">
+          Signed in as <span className="font-medium text-fg-2">@{profile.username}</span>
+        </p>
+        {profile.is_moderator ? (
+          <Link href="/moderation" className="glass-flat flex min-h-12 items-center rounded-[14px] px-4 text-[15px] font-medium">
+            Moderation queue
+          </Link>
+        ) : null}
         <form action="/auth/signout" method="post">
           <Button type="submit" variant="secondary" block>
             Sign out
@@ -250,6 +272,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
           </div>
         </details>
       </section>
-    </div>
+      </TabPanel>
+    </>
   );
 }

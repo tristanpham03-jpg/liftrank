@@ -13,11 +13,14 @@ public struct SBLiftWorkoutAttributes: ActivityAttributes {
         public var exercise: String
         public var setsDone: Int
         public var setsTotal: Int
+        /// When the last set got its weight and reps: the "since last set" timer counts from here (nil before the first).
+        public var lastSetAt: Date?
 
-        public init(exercise: String, setsDone: Int, setsTotal: Int) {
+        public init(exercise: String, setsDone: Int, setsTotal: Int, lastSetAt: Date? = nil) {
             self.exercise = exercise
             self.setsDone = setsDone
             self.setsTotal = setsTotal
+            self.lastSetAt = lastSetAt
         }
     }
 

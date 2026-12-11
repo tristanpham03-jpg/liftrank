@@ -91,6 +91,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         previous={previous}
         addExerciseId={add && byId.has(add) ? add : null}
         notes={Object.fromEntries([...prefs].filter(([, p]) => p.note).map(([id, p]) => [id, p.note!]))}
+        seenTips={(dismissed ?? []).map((d) => d.tip_key as string).filter((k) => k.startsWith("intro:"))}
       />
     );
   }

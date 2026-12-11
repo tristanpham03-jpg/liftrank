@@ -298,6 +298,28 @@ describe("training templates", () => {
     for (const t of TEMPLATES) for (const d of t.days) for (const slot of d.exercises) for (const slug of [slot.slug, ...(slot.alts ?? [])]) expect(EXERCISE_MUSCLES[slug], `${t.id}: ${slug}`).toBeDefined();
     for (const slug of FEATURED_SLUGS) expect(EXERCISE_MUSCLES[slug], slug).toBeDefined();
   });
+
+  it("scales a template by approach: fewer sets and exercises, or more, never the same exercise twice a day", async () => {
+    const { TEMPLATES, APPROACHES, applyApproach } = await import("./training");
+    const { EXERCISE_MUSCLES } = await import("./exercise-muscles");
+    const ul = TEMPLATES.find((t) => t.id === "ul")!;
+    expect(applyApproach(ul, "balanced")).toEqual({ sets: ul.sets, days: ul.days });
+    const min = applyApproach(ul, "minimalist");
+    const max = applyApproach(ul, "maximalist");
+    expect(min.sets).toBe(1);
+    expect(max.sets).toBe(3);
+    for (const [i, d] of ul.days.entries()) {
+      expect(min.days[i].exercises.length).toBeLessThan(d.exercises.length);
+      expect(max.days[i].exercises.length).toBeGreaterThan(d.exercises.length);
+    }
+    for (const t of TEMPLATES)
+      for (const a of APPROACHES)
+        for (const d of applyApproach(t, a.id).days) {
+          const slugs = d.exercises.flatMap((slot) => [slot.slug, ...(slot.alts ?? [])]);
+          expect(new Set(slugs).size, `${t.id}/${a.id}/${d.name}`).toBe(slugs.length);
+          for (const slug of slugs) expect(EXERCISE_MUSCLES[slug], `${t.id}/${a.id}: ${slug}`).toBeDefined();
+        }
+  });
   it("frequency repeats the same days instead of copying them", async () => {
     const { TEMPLATES, rotationText } = await import("./training");
     const ul = TEMPLATES.find((t) => t.id === "ul")!;

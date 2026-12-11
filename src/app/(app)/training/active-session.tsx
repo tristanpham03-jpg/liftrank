@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Video } from "lucide-react";
+import { ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
 import { deleteRecording, listRecordings, updateRecording } from "@/app/(app)/recordings/actions";
 import { AddRecordingDialog, type TargetOption } from "@/components/recordings/add-recording";
 import { useUploads } from "@/components/recordings/upload-manager";
@@ -22,6 +22,7 @@ import {
   blockHasInput,
   blockRows,
   differsFromRoutine,
+  doneRows,
   draftRowRef,
   draftToRoutine,
   draftToSets,
@@ -43,7 +44,7 @@ import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
 import { liveActivityEnd, liveActivitySync, workoutProgress } from "@/lib/live-activity";
-import { discardSession, finishSession, getPrevious, saveDay, saveDraft, setExerciseNote, setUnilateral } from "./actions";
+import { discardSession, dismissTip, finishSession, getPrevious, saveDay, saveDraft, setExerciseNote, setUnilateral } from "./actions";
 
 type Props = {
   session: { id: string; dayName: string; startedAt: string; draft: unknown; version: number };
@@ -58,9 +59,13 @@ type Props = {
   notes: Record<string, string>;
   /** From My Exercises: add this exercise to the session (this session only). */
   addExerciseId?: string | null;
+  /** One-time explainers this account has already dismissed (tip keys). */
+  seenTips?: string[];
 };
 
 const noSubscribe = () => () => {};
+/** Called from event handlers (a value typed into a set), never during render. */
+const stampNow = () => Date.now();
 
 /**
  * The active session. Rendered on the client only, because the draft may be
@@ -75,7 +80,7 @@ export function ActiveSession(props: Props) {
 type Sync = "saved" | "saving" | "device" | "conflict";
 type Stored = { draft: Draft; base: number; dirty: boolean };
 
-function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId }: Props) {
+function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId, seenTips = [] }: Props) {
   const router = useRouter();
   // The saved routine as this session knows it: what the page came with, then what this session saved to it
   // (or a newer copy when the page re-renders). Building on the page's copy alone could save over an alternative
@@ -140,7 +145,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
     if (ended.current) return;
     const send = () => {
       if (ended.current) return;
-      liveActivitySync({ sessionId: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), exercise: laExercise, setsDone: laDone, setsTotal: laTotal });
+      liveActivitySync({ sessionId: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), exercise: laExercise, setsDone: laDone, setsTotal: laTotal, lastSetAt: draft.lastSetAt ?? 0 });
     };
     send();
     const onHide = () => document.visibilityState === "hidden" && send();
@@ -150,7 +155,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", send);
     };
-  }, [session.id, session.dayName, session.startedAt, laExercise, laDone, laTotal]);
+  }, [session.id, session.dayName, session.startedAt, laExercise, laDone, laTotal, draft.lastSetAt]);
 
   // ───── Recordings made during this workout (optional; never blocks logging) ─────
   const uploads = useUploads();
@@ -261,8 +266,13 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   }, []);
 
   /** Every change: state, this device, then (shortly) the server. */
+  // A set is done once it has weight and reps (reps alone for bodyweight). The first time a row gets there,
+  // the set timer restarts from now; editing a set that was already done doesn't move it.
+  const isBodyweight = (id: string) => byId.get(id)?.ranking_method === "max_reps";
   const update = (fn: (d: Draft) => Draft) => {
-    const next = fn(draftRef.current);
+    let next = fn(draftRef.current);
+    const before = doneRows(draftRef.current, isBodyweight);
+    if ([...doneRows(next, isBodyweight)].some((k) => !before.has(k))) next = { ...next, lastSetAt: stampNow() };
     draftRef.current = next;
     seq.current++;
     setDraft(next);
@@ -519,6 +529,16 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         </div>
       </header>
       {notice ? <p className="mb-2 px-1 text-[13px] text-fg-2" role="status">{notice}</p> : null}
+      {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro /> : null}
+      {/* Changed the exercises? Saving them for next time is one tap, right here at the top, not hidden in a menu. */}
+      {routine && changed ? (
+        <div className="glass-flat mb-3 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5" data-testid="routine-changes">
+          <p className="min-w-0 flex-1 text-[13px] text-fg-2">Changes are for this session only. Save them to keep them in {routine.name}.</p>
+          <Button size="sm" onClick={() => void saveToRoutine()}>
+            Save to routine
+          </Button>
+        </div>
+      ) : null}
 
       <div className="space-y-3">
         {draft.blocks.map((block, i) => {
@@ -596,14 +616,6 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         My exercises
       </Link>
 
-      {routine && changed ? (
-        <div className="glass-flat mt-3 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5" data-testid="routine-changes">
-          <p className="min-w-0 flex-1 text-[13px] text-fg-2">Exercise changes are for this session only. Your {routine.name} routine stays as it was.</p>
-          <Button size="sm" variant="secondary" onClick={() => void saveToRoutine()}>
-            Save to routine
-          </Button>
-        </div>
-      ) : null}
 
       <div className="mt-4 space-y-2">
         {finishError ? (
@@ -616,7 +628,74 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         </Button>
         <p className="px-1 text-[13px] text-fg-3">Leave anytime; this session stays here until you end or discard it. Training stays private.</p>
       </div>
+      {draft.lastSetAt ? (
+        <>
+          {/* Room under the last button so the floating timer never covers it. */}
+          <div aria-hidden className="h-14" />
+          <SetTimer since={draft.lastSetAt} />
+        </>
+      ) : null}
     </>
+  );
+}
+
+// ───── Set timer: time since the last set got its weight and reps ─────
+
+const SET_TIMER_TIP = "intro:set-timer";
+let setTimerTipSeen = false; // dismissed on this page load (the server list is the lasting record)
+
+function elapsed(ms: number) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = String(t % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+/** The one-time explainer, in the page (above the exercises) so it never covers a set or a button. */
+function SetTimerIntro() {
+  const [show, setShow] = useState(() => !setTimerTipSeen);
+  if (!show) return null;
+  return (
+    <div className="glass-flat mb-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3 animate-rise" role="note" data-testid="set-timer-intro">
+      <Timer size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+      <p className="min-w-0 flex-1 text-[13px] text-fg-2">
+        <span className="font-semibold text-fg">The timer at the bottom is time since your last set.</span> It restarts each time a set has its weight and reps.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          setTimerTipSeen = true;
+          setShow(false);
+          void dismissTip(SET_TIMER_TIP);
+        }}
+        className="h-9 shrink-0 rounded-full bg-accent px-3.5 text-[13px] font-semibold text-accent-ink"
+      >
+        Got it
+      </button>
+    </div>
+  );
+}
+
+function SetTimer({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    // Floats above the tab bar, centred, out of the way of the set fields. Hidden while typing (the tab bar rule hides it too).
+    <div className="set-timer pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+14px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
+      <p
+        className="pointer-events-auto flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-menu/95 pl-3 pr-3.5 text-[15px] font-semibold tabular text-fg shadow-lg backdrop-blur-xl"
+        data-testid="set-timer"
+        aria-label={`${elapsed(now - since)} since your last set`}
+      >
+        <Timer size={15} aria-hidden className="text-accent" />
+        {elapsed(now - since)}
+        <span className="text-[12px] font-medium text-fg-3">since last set</span>
+      </p>
+    </div>
   );
 }
 
@@ -1012,6 +1091,8 @@ function SessionRow({
   const bodyweight = exercise.ranking_method === "max_reps";
   const prevWeight = previous ? setWeight(previous, unit) : null;
   const label = `Set ${n}${side ? ` ${side}` : ""}`;
+  // Done = weight and reps in (reps alone for bodyweight): the set number turns into a filled badge.
+  const done = Boolean(values.r.trim() && (bodyweight || values.w.trim()));
   const focus = (key: string | null) => key && document.querySelector<HTMLInputElement>(`[data-focus="${key}"]`)?.focus();
   return (
     <li
@@ -1028,8 +1109,21 @@ function SessionRow({
       </span>
       <div className={cn("grid items-center gap-x-1.5 @max-3xs:gap-x-1", grid)}>
         <span className={cn("text-center text-sm font-semibold tabular @max-3xs:hidden", next ? "text-accent" : "text-fg-2")}>
-          {side === "right" ? "" : n}
-          {side ? <span className="ml-0.5 text-[11px] font-medium text-fg-3">{side === "left" ? "L" : "R"}</span> : null}
+          {done ? (
+            <span
+              key="done"
+              className="set-done inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-success px-1 text-[12px] font-bold text-on-success"
+              aria-label={`${label} done`}
+              data-testid="set-done"
+            >
+              {side === "right" ? "R" : side === "left" ? `${n}L` : n}
+            </span>
+          ) : (
+            <>
+              {side === "right" ? "" : n}
+              {side ? <span className="ml-0.5 text-[11px] font-medium text-fg-3">{side === "left" ? "L" : "R"}</span> : null}
+            </>
+          )}
           {recorded ? <Video size={10} aria-label={`${label} has a recording`} className="mx-auto block text-fg-3" data-testid="row-recorded" /> : null}
         </span>
         {bodyweight ? (

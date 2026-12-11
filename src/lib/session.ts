@@ -38,6 +38,8 @@ export type Draft = {
   blocks: DraftBlock[];
   /** Set on the first End attempt and reused on retries, so End is idempotent. */
   finishKey?: string;
+  /** When the most recent set got both its weight and reps (ms since epoch): the set timer counts from here. */
+  lastSetAt?: number;
 };
 
 export type SessionSet = {
@@ -112,7 +114,8 @@ export function parseDraft(raw: unknown): Draft | null {
         : {}),
     }));
   const finishKey = typeof (raw as Draft).finishKey === "string" ? (raw as Draft).finishKey : undefined;
-  return { v: 1, blocks, ...(finishKey ? { finishKey } : {}) };
+  const lastSetAt = Number((raw as Draft).lastSetAt);
+  return { v: 1, blocks, ...(finishKey ? { finishKey } : {}), ...(Number.isFinite(lastSetAt) && lastSetAt > 0 ? { lastSetAt } : {}) };
 }
 
 /**
@@ -268,4 +271,18 @@ export function switchOption(block: DraftBlock, exerciseId: string): DraftBlock 
 export function alsoOption(block: DraftBlock, exerciseId: string, key: string): DraftBlock {
   const target = block.alts?.find((a) => a.exerciseId === exerciseId);
   return { ...newBlock(key, exerciseId, target?.setCount ?? block.setCount, Boolean(target?.unilateral)), slot: block.slot, alts: block.alts };
+}
+
+/**
+ * The rows that count as a done set: weight and reps filled in (reps alone for bodyweight exercises).
+ * Keys are "<block key>/<row key>".
+ */
+export function doneRows(draft: Pick<Draft, "blocks">, isBodyweight: (exerciseId: string) => boolean): Set<string> {
+  const done = new Set<string>();
+  for (const b of draft.blocks)
+    for (const r of blockRows(b)) {
+      const v = b.values[r.key];
+      if (v && v.r.trim() && (isBodyweight(b.exerciseId) || v.w.trim())) done.add(`${b.key}/${r.key}`);
+    }
+  return done;
 }
