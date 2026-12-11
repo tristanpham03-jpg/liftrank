@@ -89,6 +89,7 @@ export const EXERCISE_VOLUME: Record<string, W> = {
   "cable-lateral-raise": LATERAL,
   "machine-lateral-raise": LATERAL,
   "behind-the-back-cable-lateral-raise": LATERAL,
+  "cuffed-cable-lateral-raise": LATERAL,
   // Arms
   "barbell-curl": CURL,
   "ez-bar-curl": CURL,
@@ -102,6 +103,7 @@ export const EXERCISE_VOLUME: Record<string, W> = {
   "bicep-supination": CURL,
   "hammer-curl": { biceps: 1, forearms: 0.5 },
   "reverse-cable-curl": { forearms: 1, biceps: 0.5 },
+  "tnf-reverse-curl": { forearms: 1 },
   "cable-wrist-curl": { forearms: 1 },
   "triceps-pushdown": { triceps: 1 },
   "overhead-triceps-extension": { triceps: 1 },
@@ -125,6 +127,7 @@ export const EXERCISE_VOLUME: Record<string, W> = {
   "hip-adduction": { adductors: 1 },
   // Core
   "cable-crunch": { abs: 1 },
+  "standing-cable-crunch": { abs: 1 },
   "machine-ab-crunch": { abs: 1 },
   "hanging-leg-raise": { abs: 1 },
   "hanging-knee-raise": { abs: 1 },

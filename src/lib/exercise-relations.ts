@@ -28,6 +28,7 @@ export const RELATIONS: Relation[] = [
   { a: "lateral-raise", b: "machine-lateral-raise", type: "close", reason: "Lateral raise; the machine fixes the path" },
   { a: "behind-the-back-cable-lateral-raise", b: "machine-lateral-raise", type: "close", reason: "Lateral raise; cable from behind vs a fixed machine path" },
   { a: "lateral-raise", b: "behind-the-back-cable-lateral-raise", type: "close", reason: "Lateral raise; the cable version loads the bottom of the range" },
+  { a: "cable-lateral-raise", b: "cuffed-cable-lateral-raise", type: "close", reason: "Cable lateral raise; a wrist cuff takes grip out of it" },
   // Rear delts / upper back
   { a: "rear-delt-fly", b: "face-pull", type: "related", reason: "Both pull the arms back; the face pull adds rotation and works more upper back" },
   { a: "kelso-shrug", b: "chest-supported-wide-grip-row", type: "related", reason: "Upper back without the arms; a good follow-up to a wide-grip row" },
@@ -86,6 +87,8 @@ export const RELATIONS: Relation[] = [
   { a: "incline-dumbbell-curl", b: "recline-curl", type: "related", reason: "Curls with the arm behind you, the biceps on a stretch" },
   { a: "hammer-curl", b: "reverse-cable-curl", type: "close", reason: "Grip-turned curls: mostly forearm (brachioradialis)" },
   { a: "recline-curl", b: "reverse-cable-curl", type: "related", reason: "Different jobs: biceps vs brachioradialis. Train both" },
+  { a: "reverse-cable-curl", b: "tnf-reverse-curl", type: "close", reason: "Reverse curl; wrist cuffs take grip out of it" },
+  { a: "hammer-curl", b: "tnf-reverse-curl", type: "related", reason: "Both train the brachioradialis; the TNF curl takes grip out of it" },
   // Triceps
   { a: "triceps-pushdown", b: "cable-triceps-extension", type: "related", reason: "Pushdown, arm at your side: mostly the lateral and medial heads. Keep the upper arm still" },
   { a: "cable-triceps-extension", b: "jm-smith-press", type: "related", reason: "Complementary triceps work: an extension and a press. Train both" },
@@ -105,6 +108,7 @@ export const RELATIONS: Relation[] = [
   { a: "back-extension", b: "weighted-back-extension", type: "close", reason: "Same back extension, with added load" },
   // Abs
   { a: "cable-crunch", b: "machine-ab-crunch", type: "close", reason: "Weighted crunch; the machine fixes the path" },
+  { a: "cable-crunch", b: "standing-cable-crunch", type: "close", reason: "Cable crunch, standing instead of kneeling" },
   { a: "hanging-leg-raise", b: "hanging-knee-raise", type: "close", reason: "Same movement, knees bent (easier)" },
 ];
 
