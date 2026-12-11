@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-11 Impeccable layout pass: branch `ui-refresh` (NOT deployed)
+
+- PRODUCT.md added (Impeccable product context). Critique snapshots in `.impeccable/critique/`.
+- Workout: header shows "N of M sets" instead of "Active session"; day name no longer uppercase; the side rail on exercise cards is gone; empty set fields are drawn hollow (dashed, no fill) so last time's grey numbers don't read as logged; the next set to do is tinted with its number in the accent (`data-next`, `aria-current="step"`).
+- Training: the small header "Start" is gone; the full-width "Start <day>" is the one start button.
+- Home: Weekly volume now leads the panels, then Sets per week, then Consistency (skeleton matches).
+- Weekly volume bars are plain bars again (plate slices removed).
+- Audit fixes: text-field focus uses the look's own ink (was white, invisible in the light look); set-field placeholders use `fg-3` (passes 4.5:1 in both looks); L/R, Notes, ⋯ and −/+ Set are full 44px targets; Home stat definitions are a visible line, not `title` tooltips; `pearl-text` is solid (no gradient text); new tokens `on-success`, `on-warning`, `scrim` replace hard-coded hex in components; reduced motion fades entrances and keeps colour/opacity transitions instead of a global 0.01ms kill. Detector: 0 findings.
+
 ## 2026-12-09 Consistency month calendar, plate-mark app icon (deployed)
 
 - Consistency is a compact month calendar (Monday first, trained days filled, today ringed, arrows back to the first month trained); `ConsistencyCalendar` replaces the 12-week grid. Sets-per-week chart is shorter.

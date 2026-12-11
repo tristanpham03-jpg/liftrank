@@ -49,7 +49,7 @@ export const DARK_BG = "#0F131D";
  */
 export function applyAppearance(look: string, accentHex: string): string {
   const root = document.documentElement;
-  const names = ["bg", "surface", "elevated", "line", "fg", "fg-2", "fg-3", "sheet", "menu", "accent", "accent-ink", "pearl", "silver", "ice", "lavender", "peach", "pink", "white", "success", "warning", "danger"];
+  const names = ["bg", "surface", "elevated", "line", "fg", "fg-2", "fg-3", "sheet", "menu", "accent", "accent-ink", "pearl", "silver", "ice", "lavender", "peach", "pink", "white", "success", "warning", "danger", "on-success", "on-warning"];
   let bg = "#0F131D";
   if (look === "light") {
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -81,6 +81,8 @@ export function applyAppearance(look: string, accentHex: string): string {
       success: "#1D7A4B",
       warning: "#94570A",
       danger: "#BF2F3C",
+      "on-success": "#FFFFFF",
+      "on-warning": "#FFFFFF",
     };
     for (const n of names) root.style.setProperty(`--color-${n}`, tokens[n]);
     root.style.backgroundColor = bg;

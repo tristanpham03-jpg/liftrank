@@ -102,7 +102,7 @@ export function AddRecordingDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#05070c]/60 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim/60 backdrop-blur-[2px]" />
         <Dialog.Content
           className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[26px] border border-white/10 bg-sheet/95 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl outline-none md:bottom-auto md:left-1/2 md:top-[12vh] md:w-[460px] md:-translate-x-1/2 md:rounded-[26px]"
           aria-describedby={undefined}

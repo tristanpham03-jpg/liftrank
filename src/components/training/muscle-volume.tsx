@@ -10,7 +10,7 @@ import { MUSCLE_LABEL, REGION_LABEL, formatSets, type MuscleVolume as MuscleRow,
  * Weekly volume per muscle group: sets this week (or last), each group's change, and a tap to see
  * the muscles inside it. The headline is sets logged; group numbers are muscle credit (one set can
  * count toward several muscles). This week so far is compared with last week up to the same day,
- * never with a whole week. Each set is drawn as a plate slice.
+ * never with a whole week. Each group is a plain bar on one shared scale.
  */
 export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[]; soFar?: WeekVolume; className?: string }) {
   const [back, setBack] = useState(0); // 0 = this week, 1 = last week
@@ -136,19 +136,11 @@ function MuscleItem({ m, max, open, onToggle }: { m: MuscleRow; max: number; ope
   );
 }
 
-/**
- * One plate slice per set (a short slice for half a set), on a fixed scale of `max` slots. Credit can come in quarters (a left/right set of a helper muscle), so it's drawn
- * to the nearest half.
- */
-function Bar({ value, max: slots, strong = false }: { value: number; max: number; strong?: boolean }) {
-  const shown = Math.round(value * 2) / 2;
-  const whole = Math.min(Math.floor(shown), slots);
-  const half = shown % 1 !== 0 && whole < slots;
+/** A plain bar on one shared scale (`max` sets), so groups and muscles compare at a glance. */
+function Bar({ value, max, strong = false }: { value: number; max: number; strong?: boolean }) {
   return (
-    <span aria-hidden className="grid h-[18px] min-w-0 flex-1 items-center gap-[1.5px]" style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
-      {Array.from({ length: whole + (half ? 1 : 0) }, (_, k) => (
-        <span key={k} className={cn("block max-w-[5px] rounded-[1.5px]", k === whole ? "h-[9px]" : "h-full", strong ? "bg-accent" : "bg-accent/55")} />
-      ))}
+    <span aria-hidden className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+      <span className={cn("absolute inset-y-0 left-0 rounded-full", strong ? "bg-accent" : "bg-accent/55")} style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
     </span>
   );
 }

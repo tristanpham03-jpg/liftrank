@@ -160,14 +160,10 @@ export function TrainingDay(props: Props) {
           <>
             <div className="mb-2 flex items-center justify-between px-1">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{day.name}</h2>
-              <span className="flex items-center gap-1">
-                <button type="button" onClick={() => setEditing(true)} className="tap inline-flex h-11 items-center gap-1.5 px-2 text-sm text-fg-2 hover:text-fg">
-                  <Pencil size={14} aria-hidden /> Edit day
-                </button>
-                <Button size="sm" disabled={pending} onClick={begin} aria-label="Start session">
-                  <Play size={14} aria-hidden /> Start
-                </Button>
-              </span>
+              {/* One Start: the full-width button below, always in thumb reach. */}
+              <button type="button" onClick={() => setEditing(true)} className="tap inline-flex h-11 items-center gap-1.5 px-2 text-sm text-fg-2 hover:text-fg">
+                <Pencil size={14} aria-hidden /> Edit day
+              </button>
             </div>
             {exercises.length ? (
               <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={`${day.name} exercises`}>

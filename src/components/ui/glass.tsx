@@ -14,7 +14,7 @@ export function AmbientBackground({ className }: { className?: string }) {
             "radial-gradient(65% 45% at 100% 0%, rgba(181,160,255,0.30) 0%, rgba(181,160,255,0.08) 45%, rgba(181,160,255,0) 75%)",
             "radial-gradient(70% 45% at 0% 100%, rgba(255,170,140,0.30) 0%, rgba(245,150,190,0.14) 40%, rgba(245,166,200,0) 75%)",
             "radial-gradient(45% 30% at 75% 50%, rgba(169,215,255,0.09) 0%, rgba(169,215,255,0) 70%)",
-            "linear-gradient(180deg, #111624 0%, #0f131d 45%, #0e121b 100%)",
+            "linear-gradient(180deg, color-mix(in srgb, var(--color-bg), white 2%) 0%, var(--color-bg) 45%, color-mix(in srgb, var(--color-bg), black 5%) 100%)",
           ].join(", "),
         }}
       />
