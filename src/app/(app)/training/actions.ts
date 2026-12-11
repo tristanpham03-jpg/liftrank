@@ -5,7 +5,7 @@ import { getCatalog, getUserId, rpc, track } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_RIR, newBlock, routineToDraft, type Draft, type SessionSet } from "@/lib/session";
-import { APPROACHES, TEMPLATES, applyApproach, templateDayEntries, type Approach, type Rotation, type Side, type TemplateId } from "@/lib/training";
+import { TEMPLATES, templateDayEntries, type Rotation, type Side, type TemplateId } from "@/lib/training";
 import { previousFor, type Previous } from "@/lib/training-previous";
 import { deleteObjects, recordingsEnabled } from "@/lib/recordings/r2";
 import type { ActionResult, LiftVisibility, SubmitResult, WeightUnit } from "@/lib/types";
@@ -42,19 +42,16 @@ async function importTakesRequestId(): Promise<boolean> {
  * once per choice on the device: repeating it (double tap, retry, leaving mid-import) returns the split
  * that request already created instead of a copy.
  */
-export async function importSplit(templateId: TemplateId, rotation: Rotation, requestId?: string, approach: Approach = "balanced"): Promise<ActionResult<string>> {
+export async function importSplit(templateId: TemplateId, rotation: Rotation, requestId?: string): Promise<ActionResult<string>> {
   const template = TEMPLATES.find((t) => t.id === templateId);
   if (!template || !template.rotations.includes(rotation)) return { ok: false, error: "Pick a split." };
-  if (!APPROACHES.some((a) => a.id === approach)) return { ok: false, error: "Pick a split." };
   const bySlug = new Map((await getCatalog()).map((e) => [e.slug, e.id]));
-  const plan = template.id === "custom" ? { sets: template.sets, days: template.days } : applyApproach(template, approach);
-  const days = plan.days.map((d) => ({
+  const days = template.days.map((d) => ({
     name: d.name,
-    exercises: templateDayEntries(d, plan.sets, (slug) => bySlug.get(slug)),
+    exercises: templateDayEntries(d, template.sets, (slug) => bySlug.get(slug)),
   }));
   if (requestId !== undefined && !UUID.test(requestId)) return { ok: false, error: "Pick a split." };
-  const label = approach === "balanced" || template.id === "custom" ? "" : ` · ${APPROACHES.find((a) => a.id === approach)!.label}`;
-  const args = { p_name: `${template.name}${label}`, p_template: template.id, p_rotation: rotation, p_days: days };
+  const args = { p_name: template.name, p_template: template.id, p_rotation: rotation, p_days: days };
   let res = await call<string>("import_training_split", { ...args, p_request_id: requestId ?? null });
   // Before migration 0023 the database only has the 4-argument import (no request id): still import, just
   // without the duplicate guard. Lets this code ship before or after the migration.

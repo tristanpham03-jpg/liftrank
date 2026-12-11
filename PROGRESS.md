@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-11 Owner's list: set timer, save-to-routine, gym duplicates, settings tabs, records, motion, approaches: branch `ui-refresh` (NOT deployed; migration 0027 NOT applied)
+## 2026-12-11 Owner's list: set timer, save-to-routine, gym duplicates, settings tabs, records, motion: branch `ui-refresh`
 
 - Set timer: a pill above the tab bar counts up from when the last set got weight and reps (`draft.lastSetAt`, set in the draft update so it survives reloads and devices). Hidden while typing. One-time explainer (tip key `intro:set-timer`, reuses `dismiss_training_tip`). Live Activity: `lastSetAt` in the content state; Lock Screen and expanded island show "m:ss since last set" with a system timer. Native builds (simulator), not tested on a phone.
 - "Save to routine" bar moved to the top of the workout, shown as soon as the exercises differ from the routine.
@@ -10,7 +10,6 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - Settings: four tabs (Profile, Training, App, Account), `?tab=` opens one; Save appears only with unsaved changes. E2E specs point at the right tab.
 - Profile records: top record as a hero with crown chip and mark watermark; the rest as a two-column tile grid; on your own profile, each shows its best friends/group board place.
 - Motion: first-ever "Welcome, name" flows in letter by letter (once per device); a finished set's number becomes a green badge that pops in. Reduced motion: fades only.
-- Starter approaches (DRAFT for the owner): Minimalist (−1 set, drops listed slots), Balanced (as written), Maximalist (+1 set, a few extras). Picked with the split; the split name gets " · Minimalist"/" · Maximalist".
 
 ## 2026-12-11 Catalog: cable supination, TNF reverse curl, cuffed lateral, standing crunch (migration applied, deployed `46d7887`)
 
