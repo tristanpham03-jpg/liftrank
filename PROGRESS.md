@@ -2,7 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-11 Impeccable layout pass: branch `ui-refresh` (NOT deployed)
+## 2026-12-11 Catalog: cable supination, TNF reverse curl, cuffed lateral, standing crunch: branch `ui-refresh` (migration NOT applied)
+
+- Migration `20261211000100_cable_supination_tnf_cuffed.sql` (catalog only): Bicep Supination becomes cable (stack); new TNF Reverse Curl (forearms), Cuffed Cable Lateral Raise (side delts, left/right), Standing Cable Crunch (abs), with aliases.
+- Muscle tags, volume weights and similar-exercise pairs added in code; unit tests cover the catalog through 0026.
+- Needs the owner to run `npx supabase db push` before deploying.
+
+## 2026-12-11 Impeccable layout pass: branch `ui-refresh` (deployed `1b8409f`)
 
 - PRODUCT.md added (Impeccable product context). Critique snapshots in `.impeccable/critique/`.
 - Workout: header shows "N of M sets" instead of "Active session"; day name no longer uppercase; the side rail on exercise cards is gone; empty set fields are drawn hollow (dashed, no fill) so last time's grey numbers don't read as logged; the next set to do is tinted with its number in the accent (`data-next`, `aria-current="step"`).

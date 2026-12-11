@@ -372,35 +372,40 @@ describe("training templates", () => {
 });
 
 describe("exercise catalog and muscle search", () => {
-  // The real catalog, straight from every migration that adds exercises (0006, 0016, 0018, 0019).
-  const sql = ["20261011000600_catalog.sql", "20261011001600_more_exercises.sql", "20261011001800_training_sessions.sql", "20261011001900_alternatives_quick_sessions_exercises.sql"]
+  // The real catalog, straight from every migration that adds exercises (0006, 0016, 0018, 0019, 0025, 0026).
+  const sql = [
+    "20261011000600_catalog.sql", "20261011001600_more_exercises.sql", "20261011001800_training_sessions.sql",
+    "20261011001900_alternatives_quick_sessions_exercises.sql", "20261208000100_top_half_shoulder_press.sql", "20261211000100_cable_supination_tnf_cuffed.sql",
+  ]
     .map((f) => readFileSync(path.join(process.cwd(), "supabase/migrations", f), "utf8"))
     .join("\n");
   const rows = [...sql.matchAll(/\('([^']+)', '([a-z0-9-]+)', '(\w+)', '([^']+)', '(\w+)', '(\w+)', '(\w+)', (?:true|false), (?:null|[\d.]+), (?:null|[\d.]+), (\d+)[,)]/g)];
   const aliasRows = [...sql.matchAll(/\('([a-z0-9-]+)', '([a-z0-9 ]+)'\)/g)];
   const moved = new Set(["sldl", "stiff leg deadlift"]); // 0016 moves these from RDL to SLDL
   const renamed: Record<string, string> = { "preacher-curl": "Barbell Preacher Curl" }; // 0019 renames in place
+  const reequipped: Record<string, string> = { "bicep-supination": "cable" }; // 0026 converts in place
+  const dropped = new Set(["dumbbell supination", "db supination"]); // 0026 removes these
   const catalog = rows.map((m) => ({
     name: renamed[m[2]] ?? m[1],
     slug: m[2],
     category: m[3] as Exercise["category"],
     muscle_group: m[4],
-    equipment_type: m[5] as Exercise["equipment_type"],
+    equipment_type: (reequipped[m[2]] ?? m[5]) as Exercise["equipment_type"],
     popular_rank: Number(m[8]),
     aliases: aliasRows
-      .filter((a) => a[1] === m[2] && !(m[2] === "romanian-deadlift" && moved.has(a[2])))
+      .filter((a) => a[1] === m[2] && !(m[2] === "romanian-deadlift" && moved.has(a[2])) && !dropped.has(a[2]))
       .map((a) => a[2]),
   }));
   const names = (q: string, n = 30) => searchExercises(catalog, q, n).map((e) => e.name);
   const slugs = (q: string, n = 30) => searchExercises(catalog, q, n).map((e) => e.slug);
 
-  it("has 87 distinct exercises, five of them Abs/Core, all tagged for search", async () => {
+  it("has 91 distinct exercises, six of them Abs/Core, all tagged for search", async () => {
     const { EXERCISE_MUSCLES, CATEGORY_LABEL } = await import("./exercise-muscles");
-    expect(catalog).toHaveLength(87);
-    expect(new Set(catalog.map((e) => e.slug)).size).toBe(87);
-    expect(new Set(catalog.map((e) => e.name.toLowerCase())).size).toBe(87);
+    expect(catalog).toHaveLength(91);
+    expect(new Set(catalog.map((e) => e.slug)).size).toBe(91);
+    expect(new Set(catalog.map((e) => e.name.toLowerCase())).size).toBe(91);
     expect(catalog.filter((e) => e.category === "core").map((e) => e.slug).sort()).toEqual(
-      ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "weighted-decline-sit-up"],
+      ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "standing-cable-crunch", "weighted-decline-sit-up"],
     );
     for (const e of catalog) expect(EXERCISE_MUSCLES[e.slug], e.slug).toBeDefined();
     expect(CATEGORY_LABEL.core).toBe("Abs/Core");
@@ -412,6 +417,8 @@ describe("exercise catalog and muscle search", () => {
       "low-to-high-cable-fly", "high-to-low-cable-fly", "chest-supported-wide-grip-row", "chest-supported-close-grip-row", "close-grip-lat-row",
       "back-extension", "smith-romanian-deadlift", "smith-shoulder-press", "smith-hip-thrust", "smith-split-squat",
       "cable-triceps-extension", "machine-close-grip-lat-row", "weighted-back-extension", "dumbbell-preacher-curl",
+      // 0025, 0026
+      "top-half-shoulder-press", "tnf-reverse-curl", "cuffed-cable-lateral-raise", "standing-cable-crunch",
     ];
     const { EXERCISE_IMAGES } = await import("./exercise-images");
     expect([...EXERCISE_IMAGES].sort()).toEqual(catalog.map((e) => e.slug).filter((s) => !pending.includes(s)).sort());
@@ -489,6 +496,13 @@ describe("exercise catalog and muscle search", () => {
   it("'abs' and 'core' list the five abdominal exercises first", () => {
     const core = ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "weighted-decline-sit-up"];
     for (const q of ["abs", "core", "Abs"]) expect(slugs(q).slice(0, 5).sort(), q).toEqual(core);
+  });
+
+  it("finds the 0026 exercises by their community names (migration 0026)", () => {
+    expect(slugs("tnf")[0]).toBe("tnf-reverse-curl");
+    expect(slugs("cuffed lateral")[0]).toBe("cuffed-cable-lateral-raise");
+    expect(slugs("standing crunch")[0]).toBe("standing-cable-crunch");
+    expect(slugs("cable supination")[0]).toBe("bicep-supination");
   });
 
   it("filters by equipment and combines words", () => {
