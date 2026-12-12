@@ -41,6 +41,8 @@
 	<string>SBLift uses the camera when you record a set, so you can review your form later. Recordings are private to you.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>SBLift records audio with your set videos. Recordings are private to you.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SBLift saves the set videos you choose from your video library to Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SBLift lets you choose a set video from your library to upload privately to your account.</string>
 	<key>NSSupportsLiveActivities</key>

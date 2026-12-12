@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import Photos
 
 /// Native features the website asks for through Capacitor's bridge (see src/lib/native.ts in the website).
 /// Registered by MainViewController; available only inside the SBLift app.
@@ -8,7 +9,8 @@ public class SBLiftNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "SBLiftNativePlugin"
     public let jsName = "SBLiftNative"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveVideos", returnType: CAPPluginReturnPromise)
     ]
 
     /// Largest file the site may hand over for sharing (a PR card is a few hundred KB).
@@ -56,11 +58,63 @@ public class SBLiftNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Most videos the site may ask to save at once (its own limit is the same).
+    private static let maxVideos = 50
+
+    /// Saves your recordings to Photos (video library: Select → Save). Options: items [{ url, fileName }],
+    /// short-lived https download links the site signed for your own videos. Asks for add-only Photos access.
+    /// Resolves { saved: Int }; rejects "denied" when Photos access is refused.
+    @objc func saveVideos(_ call: CAPPluginCall) {
+        let raw = call.getArray("items", JSObject.self) ?? []
+        let items: [(URL, String)] = raw.compactMap { item in
+            guard let s = item["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return nil }
+            return (url, Self.safeFileName(item["fileName"] as? String, fallback: "SBLift.mp4"))
+        }
+        guard !items.isEmpty, items.count == raw.count, items.count <= Self.maxVideos else {
+            call.reject("Invalid request")
+            return
+        }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                call.reject("denied")
+                return
+            }
+            Task {
+                let dir = FileManager.default.temporaryDirectory.appendingPathComponent("save-videos", isDirectory: true)
+                try? FileManager.default.removeItem(at: dir)
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                defer { try? FileManager.default.removeItem(at: dir) }
+                var saved = 0
+                for (url, name) in items {
+                    do {
+                        let (tmp, response) = try await URLSession.shared.download(from: url)
+                        guard (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
+                        let file = dir.appendingPathComponent(name)
+                        try? FileManager.default.removeItem(at: file)
+                        try FileManager.default.moveItem(at: tmp, to: file)
+                        try await PHPhotoLibrary.shared().performChanges {
+                            PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: file, options: nil)
+                        }
+                        try? FileManager.default.removeItem(at: file)
+                        saved += 1
+                    } catch {
+                        continue
+                    }
+                }
+                if saved == 0 {
+                    call.reject("Couldn't save the videos")
+                } else {
+                    call.resolve(["saved": saved])
+                }
+            }
+        }
+    }
+
     /// Letters, digits, dot, dash and underscore only; never a path.
-    static func safeFileName(_ raw: String?) -> String {
+    static func safeFileName(_ raw: String?, fallback: String = "SBLift.png") -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-"))
         let cleaned = String((raw ?? "").unicodeScalars.filter { allowed.contains($0) }.map(Character.init))
             .trimmingCharacters(in: CharacterSet(charactersIn: "."))
-        return cleaned.isEmpty ? "SBLift.png" : String(cleaned.prefix(80))
+        return cleaned.isEmpty ? fallback : String(cleaned.prefix(80))
     }
 }

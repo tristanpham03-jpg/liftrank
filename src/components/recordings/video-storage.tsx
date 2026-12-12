@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getRecordingUsage } from "@/app/(app)/recordings/actions";
 import { formatBytes } from "@/lib/recordings/limits";
@@ -22,9 +23,14 @@ export function VideoStorage({ initialUsage, initial }: { initialUsage: Recordin
   const over = used > quota;
   return (
     <section className="mt-8" aria-labelledby="video-storage">
-      <h2 id="video-storage" className="px-1 text-[17px] font-semibold">
-        Video storage
-      </h2>
+      <div className="flex items-baseline justify-between px-1">
+        <h2 id="video-storage" className="text-[17px] font-semibold">
+          Video storage
+        </h2>
+        <Link href="/recordings" className="text-sm text-fg-2 underline-offset-4 hover:text-fg hover:underline">
+          Open video library
+        </Link>
+      </div>
       <div className="glass-flat mt-2 rounded-[18px] px-4 py-3.5">
         <p className="text-[15px]">
           <span className="num font-semibold" data-testid="storage-used">{formatBytes(used)}</span>

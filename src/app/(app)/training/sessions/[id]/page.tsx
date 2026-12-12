@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRight, Clapperboard } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/misc";
 import { getCatalog, requireProfile } from "@/lib/data";
@@ -46,6 +47,15 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         subtitle={`${formatDate(`${session.local_date}T12:00:00Z`, "UTC", { weekday: "long", month: "short", day: "numeric", year: "numeric" })}${minutes ? ` · ${minutes} min` : ""} · private`}
       />
       {session.notes ? <p className="mb-4 whitespace-pre-wrap px-1 text-sm text-fg-2">{session.notes}</p> : null}
+      {recordingsEnabled() && recRows?.length ? (
+        <Link href={`/recordings#session-${session.id}`} className="tap glass-flat mb-3 flex items-center gap-3 rounded-[16px] px-3.5 py-3" data-testid="session-videos">
+          <Clapperboard size={18} className="text-fg-3" aria-hidden />
+          <span className="flex-1 font-medium">
+            {recRows.length} video{recRows.length === 1 ? "" : "s"} from this workout
+          </span>
+          <ChevronRight size={16} className="text-fg-3" aria-hidden />
+        </Link>
+      ) : null}
       <div className="space-y-3">
         {order.map((exId) => {
           const ex = byId.get(exId);

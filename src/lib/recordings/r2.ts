@@ -79,12 +79,13 @@ export async function presignUpload(key: string, bytes: number, mime: string): P
 }
 
 /** A short-lived URL to play one recording, served with its real type, never as a download. */
-export async function presignPlayback(key: string, mime: string): Promise<string> {
+/** A 10-minute GET URL. "attachment" (with a file name) makes a browser download it instead of playing it. */
+export async function presignPlayback(key: string, mime: string, download?: { fileName: string }): Promise<string> {
   const c = cfg();
   const url = objectUrl(c, key);
   url.searchParams.set("X-Amz-Expires", String(PLAYBACK_URL_SECONDS));
   url.searchParams.set("response-content-type", mime);
-  url.searchParams.set("response-content-disposition", "inline");
+  url.searchParams.set("response-content-disposition", download ? `attachment; filename="${download.fileName.replace(/[^\w.-]/g, "_")}"` : "inline");
   url.searchParams.set("response-cache-control", "private, max-age=600");
   const signer = new AwsV4Signer({
     method: "GET",

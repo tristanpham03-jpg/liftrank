@@ -2,6 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-11 Video library: branch `ui-refresh`
+- `/recordings`: every recording grouped by the workout it came from (its own session, else its set's session; otherwise "Other videos" by day), newest first, pages of 36. Not in the tab bar: reached from the profile (clapperboard icon), Settings → App → Video storage, and a workout's page ("N videos from this workout").
+- Tap to watch (one signed link, on demand). Select mode: per-workout "Select all", then Save or Delete (one confirmation with the count and space freed; `deleteRecordings`, up to 50 per call, reuses `delete_recording`/`cancel_recording`; no migration).
+- Save: the iPhone app's new `SBLiftNative.saveVideos` downloads and adds to Photos (add-only access, `NSPhotoLibraryAddUsageDescription`; iOS branch only; older app builds get "Update the SBLift app"). A phone browser fetches the files and then opens the share sheet ("Save N Videos", up to 10). A computer downloads them (`presignPlayback` with an attachment disposition).
+- Checked: typecheck, lint, 114 unit tests (grouping and file names), Flow Y plus Flows S, M, U against the R2 stand-in (8 passed), iOS simulator build. Not checked: saving to Photos on a real iPhone, and real R2's CORS for the phone-browser fetch from production (R2 allows GET from the site, per docs/recordings-plan.md).
+
 ## 2026-12-11 Owner's list: set timer, save-to-routine, gym duplicates, settings tabs, records, motion: branch `ui-refresh`
 
 - Set timer: a pill above the tab bar counts up from when the last set got weight and reps (`draft.lastSetAt`, set in the draft update so it survives reloads and devices). Hidden while typing. One-time explainer (tip key `intro:set-timer`, reuses `dismiss_training_tip`). Live Activity: `lastSetAt` in the content state; Lock Screen and expanded island show "m:ss since last set" with a system timer. Native builds (simulator), not tested on a phone.

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { BackButton } from "@/components/nav/back-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Crown, MapPin, Settings } from "lucide-react";
+import { BadgeCheck, Clapperboard, Crown, MapPin, Settings } from "lucide-react";
+import { recordingsEnabled } from "@/lib/recordings/r2";
 import { Feed } from "@/components/feed/feed";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report-button";
@@ -131,6 +132,13 @@ export default async function ProfilePage({
                   size="icon"
                   event="profile_shared"
                 />
+                {recordingsEnabled() ? (
+                  <Button asChild variant="ghost" size="icon" aria-label="Video library">
+                    <Link href="/recordings">
+                      <Clapperboard size={20} />
+                    </Link>
+                  </Button>
+                ) : null}
                 <Button
                   asChild
                   variant="ghost"

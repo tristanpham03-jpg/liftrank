@@ -99,6 +99,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (!obj) return send(404, "NoSuchKey");
   const type = url.searchParams.get("response-content-type") ?? obj.type;
+  const disposition = url.searchParams.get("response-content-disposition");
   if (req.method === "HEAD") return send(200, "", { "content-length": String(obj.body.length), "content-type": obj.type });
   if (req.method === "GET") {
     const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
@@ -108,7 +109,7 @@ const server = http.createServer(async (req, res) => {
       if (start >= obj.body.length) return send(416, "InvalidRange");
       return send(206, obj.body.subarray(start, end + 1), { "content-type": type, "content-range": `bytes ${start}-${end}/${obj.body.length}`, "accept-ranges": "bytes" });
     }
-    return send(200, obj.body, { "content-type": type, "content-length": String(obj.body.length), "accept-ranges": "bytes" });
+    return send(200, obj.body, { "content-type": type, "content-length": String(obj.body.length), "accept-ranges": "bytes", ...(disposition ? { "content-disposition": disposition } : {}) });
   }
   return send(405, "MethodNotAllowed");
 });

@@ -5,7 +5,8 @@ import { getUserId } from "@/lib/data";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { RECORDING_ERRORS, MAX_RECORDING_SECONDS } from "@/lib/recordings/limits";
 import { deleteObjects, presignPlayback, presignUpload, readRange, readStart, recordingsEnabled } from "@/lib/recordings/r2";
-import { RECORDING_COLUMNS, type Recording, type RecordingSet, type RecordingUsage } from "@/lib/recordings/types";
+import { LIBRARY_BATCH, saveFileName, sessionOf, type LibraryPage, type LibraryRecording, type LibrarySession, type SaveItem } from "@/lib/recordings/library";
+import { LIBRARY_COLUMNS, RECORDING_COLUMNS, type Recording, type RecordingSet, type RecordingUsage } from "@/lib/recordings/types";
 import { containerMatches, probeVideo, PROBE_HEAD_BYTES } from "@/lib/recordings/video-probe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -256,4 +257,92 @@ export async function getRecordingUsage(): Promise<ActionResult<RecordingUsage>>
   const { data, error } = await me.supabase.rpc("get_recording_usage");
   if (error) return explain(error);
   return { ok: true, data: data as RecordingUsage };
+}
+
+// ───────────── Video library ─────────────
+
+const LIBRARY_PAGE = 36;
+
+/** Your recordings for the library, newest first, with the workouts they came from (by session, or by set). */
+export async function listLibrary(opts: { before?: string } = {}): Promise<ActionResult<LibraryPage>> {
+  const me = await signedIn();
+  if (!me) return signedOut;
+  let q = me.supabase
+    .from("personal_recordings")
+    .select(LIBRARY_COLUMNS)
+    .eq("user_id", me.userId)
+    .order("created_at", { ascending: false })
+    .limit(LIBRARY_PAGE + 1);
+  if (opts.before && !Number.isNaN(Date.parse(opts.before))) q = q.lt("created_at", opts.before);
+  const { data, error } = await q;
+  if (error) return explain(error);
+  const rows = (data ?? []) as unknown as LibraryRecording[];
+  const items = rows.slice(0, LIBRARY_PAGE);
+  const ids = [...new Set(items.map(sessionOf).filter((id): id is string => !!id))];
+  let sessions: LibrarySession[] = [];
+  if (ids.length) {
+    const res = await me.supabase.from("training_sessions").select("id, day_name, local_date, status").eq("user_id", me.userId).in("id", ids);
+    if (res.error) return explain(res.error);
+    sessions = (res.data ?? []) as LibrarySession[];
+  }
+  return { ok: true, data: { items, sessions, more: rows.length > LIBRARY_PAGE } };
+}
+
+/** Delete several of your recordings (or interrupted uploads) at once. Their space is free at once. */
+export async function deleteRecordings(ids: string[]): Promise<ActionResult<{ deleted: string[] }>> {
+  const me = await signedIn();
+  if (!me) return signedOut;
+  const list = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, LIBRARY_BATCH);
+  if (!list.length) return { ok: true, data: { deleted: [] } };
+  const { data: rows, error } = await me.supabase.from("personal_recordings").select("id, object_key, status").in("id", list);
+  if (error) return explain(error);
+  const deleted: string[] = [];
+  const keys: string[] = [];
+  let failure: unknown = null;
+  for (const r of rows ?? []) {
+    if (r.status === "ready") {
+      const res = await me.supabase.rpc("delete_recording", { p_id: r.id });
+      if (res.error) failure = res.error;
+      else {
+        deleted.push(r.id);
+        keys.push(res.data as string);
+      }
+    } else {
+      const res = await me.supabase.rpc("cancel_recording", { p_id: r.id });
+      if (res.error) failure = res.error;
+      else {
+        deleted.push(r.id);
+        keys.push(r.object_key);
+      }
+    }
+  }
+  // Removed now; the daily job retries from the queue if this fails.
+  if (keys.length && recordingsEnabled()) await deleteObjects(keys).catch(() => {});
+  if (deleted.length) revalidatePath("/", "layout");
+  if (failure && !deleted.length) return explain(failure);
+  return { ok: true, data: { deleted } };
+}
+
+/** Download links (10 minutes) for saving videos to the camera roll or this computer. RLS decides they're yours. */
+export async function getSaveUrls(ids: string[]): Promise<ActionResult<SaveItem[]>> {
+  if (!recordingsEnabled()) return unavailable;
+  const me = await signedIn();
+  if (!me) return signedOut;
+  const list = [...new Set(ids)].filter((id) => UUID.test(id)).slice(0, LIBRARY_BATCH);
+  if (!list.length) return { ok: true, data: [] };
+  const { data, error } = await me.supabase
+    .from("personal_recordings")
+    .select("id, object_key, mime, status, title, recorded_at, created_at, exercise:exercises(name)")
+    .in("id", list)
+    .eq("status", "ready");
+  if (error) return explain(error);
+  const rows = (data ?? []) as unknown as { id: string; object_key: string; mime: string; title: string | null; recorded_at: string | null; created_at: string; exercise: { name: string } | null }[];
+  const items = await Promise.all(
+    rows.map(async (r) => {
+      const fileName = saveFileName(r);
+      return { id: r.id, mime: r.mime, fileName, url: await presignPlayback(r.object_key, r.mime, { fileName }) };
+    }),
+  );
+  // In the order asked for.
+  return { ok: true, data: list.map((id) => items.find((i) => i.id === id)).filter((i): i is SaveItem => !!i) };
 }
