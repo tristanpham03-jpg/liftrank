@@ -30,6 +30,7 @@ test("Flow F: request proof → upload video → a friend verifies it", async ({
   await b.getByLabel("Search people by username").fill(owner);
   await b.getByRole("button", { name: "Add friend" }).click();
   await expect(b.getByText("Requested")).toBeVisible();
+  await expect(b.locator('[aria-busy="true"]')).toHaveCount(0); // the request has reached the server
   await a.goto("/friends");
   await a.getByRole("button", { name: "Accept" }).click();
   await expect(a.getByText(`@${friend}`)).toBeVisible();

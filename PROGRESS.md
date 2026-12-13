@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-12 UI pass 1 (the nine tips across the app): branch `ui-refresh`
+- Primitives: `components/ui/motion.tsx` (`SwapIcon` blur crossfade, `usePulse`, `morph`/`morphBack` expand-in-place via View Transitions), `components/ui/menu-styles.ts`, CSS `pulse-ok`, `reveal-mask`, `menu-pop`, `swap-icon`, page dims while a menu is open; all with reduced-motion fallbacks.
+- Doherty: friend requests (search, Friends rows, profile, notifications), unblock and library delete update instantly and roll back with an inline error; pending states carry `aria-busy`.
+- Pulse: Settings saved pill (auto-clears), routine updated / alternative added in a workout, library saved/deleted, session-saved card (mask reveal + pulsing check, staggered PR prompts). Copy/share icons crossfade.
+- Fitts/Hick: every dropdown menu has 44 px rows grouped by hairlines (no items removed); End and session options are 44 px.
+- Every `window.confirm` replaced by the in-app confirmation (delete lift/set/day/group, leave group, remove/block friend, member actions, moderation).
+- Not done: page-level rubber band (kept off on purpose, see 2e70a56); route-level shared-element transitions.
+- Checked: typecheck, lint, 114 unit tests; full Playwright suite locally (R2 stand-in): 26 passed, 14 skipped (need other setups), 4 failed; 3 fixed (tests treated optimistic UI as server-confirmed), flow O fails only on the dev server and passes on a production build of the branch and on production.
+
 ## 2026-12-11 Video library: branch `ui-refresh`
 - `/recordings`: every recording grouped by the workout it came from (its own session, else its set's session; otherwise "Other videos" by day), newest first, pages of 36. Not in the tab bar: reached from the profile (clapperboard icon), Settings → App → Video storage, and a workout's page ("N videos from this workout").
 - Tap to watch (one signed link, on demand). Select mode: per-workout "Select all", then Save or Delete (one confirmation with the count and space freed; `deleteRecordings`, up to 50 per call, reuses `delete_recording`/`cancel_recording`; no migration).

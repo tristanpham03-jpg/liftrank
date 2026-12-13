@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { Switch } from "radix-ui";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { GymBoardOptIn } from "@/components/gyms/gym-opt-in";
 import { GymPicker } from "@/components/gyms/gym-picker";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,12 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
   const [featured, setFeatured] = useState<string[]>(s.featured_exercise_ids ?? []);
   const [confirm, setConfirm] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
+  // "Settings saved" confirms, then gets out of the way.
+  useEffect(() => {
+    if (msg?.tone !== "success") return;
+    const t = setTimeout(() => setMsg((m) => (m === msg ? null : m)), 2400);
+    return () => clearTimeout(t);
+  }, [msg]);
   const [deleteMsg, setDeleteMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
   // What was last saved: the Save button only shows once something differs from it.
@@ -219,7 +226,14 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
       {/* Unsaved changes from any tab: one Save, floating above the tab bar. */}
       {dirty || msg ? (
         <div className="sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+8px)] z-20 mt-8 space-y-3 md:bottom-4">
-          <FormMessage tone={msg?.tone}>{msg?.text}</FormMessage>
+          {msg?.tone === "success" ? (
+            <p key={msg.text + String(saved)} className="pulse-ok glass mx-auto mb-2 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium" role="status">
+              <Check size={16} className="text-success" aria-hidden />
+              {msg.text}
+            </p>
+          ) : (
+            <FormMessage tone={msg?.tone}>{msg?.text}</FormMessage>
+          )}
           {dirty ? (
             <Button size="lg" block onClick={save} disabled={pending} className="shadow-lg">
               {pending ? "Saving…" : "Save settings"}

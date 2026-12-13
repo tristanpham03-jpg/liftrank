@@ -208,7 +208,7 @@ export function HistoryRow({
               });
               if (!answer) return;
               withRecordings = answer === "alt";
-            } else if (!window.confirm(msg)) return;
+            } else if (!(await ask({ title: "Delete this set?", body: msg, confirm: "Delete set", danger: true }))) return;
             start(async () => {
               if (withRecordings) {
                 for (const id of recordingIds) {

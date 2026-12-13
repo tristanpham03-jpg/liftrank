@@ -1,10 +1,11 @@
 "use client";
 
+import { menuContent, menuDanger, menuItem, menuSeparator } from "@/components/ui/menu-styles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
 import { deleteRecording, listRecordings, updateRecording } from "@/app/(app)/recordings/actions";
 import { AddRecordingDialog, type TargetOption } from "@/components/recordings/add-recording";
 import { useUploads } from "@/components/recordings/upload-manager";
@@ -123,6 +124,13 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const [errors, setErrors] = useState<RowError[]>([]);
   const [finishError, setFinishError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A change that saved (routine updated, alternative added): a confirmation that pulses, then clears.
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!confirmed) return;
+    const t = setTimeout(() => setConfirmed(null), 2600);
+    return () => clearTimeout(t);
+  }, [confirmed]);
   const [pending, start] = useTransition();
 
   // ───── Live Activity (iPhone app only): the workout on the Lock Screen and in the Dynamic Island ─────
@@ -348,7 +356,8 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       .filter((x) => x.altGroup === group)
       .map((x) => (x.exerciseId === block.exerciseId ? { exerciseId: x.exerciseId, setCount: block.setCount, unilateral: block.unilateral } : (known.get(x.exerciseId) ?? { exerciseId: x.exerciseId, setCount: x.setCount })));
     update((d) => withSlotOptions(d, block.key, alts));
-    setNotice(`${e.name} added as an alternative in your ${routine.name} routine.`);
+    setNotice(null);
+    setConfirmed(`${e.name} added as an alternative in your ${routine.name} routine.`);
     router.refresh();
   };
   const also = (block: DraftBlock, id: string) => {
@@ -411,8 +420,9 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       return;
     const items = draftToRoutine(draftRef.current);
     const res = await saveDay(routine.dayId, routine.name, items.map((r) => ({ exerciseId: r.exerciseId, sets: r.setCount, altGroup: r.altGroup })));
-    setNotice(res.ok ? "Routine updated." : res.error);
-    if (!res.ok) return;
+    if (!res.ok) return setNotice(res.error);
+    setNotice(null);
+    setConfirmed(`${routine.name} updated. Next time starts with these exercises.`);
     setRoutine({ ...routine, exercises: items });
     router.refresh();
   };
@@ -484,7 +494,6 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
 
   const errorsFor = (blockKey: string) => new Map(errors.filter((e) => e.blockKey === blockKey).map((e) => [e.rowKey, e.message]));
   const startedAt = new Date(session.startedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const item = "rounded-[8px] px-3 py-2.5 text-sm outline-none cursor-pointer data-[highlighted]:bg-white/[0.06] data-[disabled]:opacity-40";
 
   return (
     <>
@@ -506,21 +515,24 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           </p>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <Button size="sm" onClick={end} disabled={pending}>
+          <Button onClick={end} disabled={pending} className="px-5">
             {pending ? "Saving…" : finishError ? "Retry End" : "End"}
           </Button>
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger aria-label="Session options" className="flex h-10 w-10 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.07] hover:text-fg">
+            <DropdownMenu.Trigger aria-label="Session options" className="flex h-11 w-11 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.07] hover:text-fg">
               <MoreHorizontal size={19} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-52 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
+              <DropdownMenu.Content align="end" sideOffset={6} className={menuContent}>
                 {routine ? (
-                  <DropdownMenu.Item className={item} disabled={!changed} onSelect={() => void saveToRoutine()}>
-                    Save exercise changes to routine
-                  </DropdownMenu.Item>
+                  <>
+                    <DropdownMenu.Item className={menuItem} disabled={!changed} onSelect={() => void saveToRoutine()}>
+                      Save exercise changes to routine
+                    </DropdownMenu.Item>
+                    <DropdownMenu.Separator className={menuSeparator} />
+                  </>
                 ) : null}
-                <DropdownMenu.Item className={`${item} text-danger`} onSelect={() => void discard()}>
+                <DropdownMenu.Item className={menuDanger} onSelect={() => void discard()}>
                   Discard session
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
@@ -529,6 +541,12 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         </div>
       </header>
       {notice ? <p className="mb-2 px-1 text-[13px] text-fg-2" role="status">{notice}</p> : null}
+      {confirmed ? (
+        <p key={confirmed} className="pulse-ok glass-flat mb-3 flex items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium" role="status" data-testid="session-confirmed">
+          <Check size={15} className="shrink-0 text-success" aria-hidden />
+          {confirmed}
+        </p>
+      ) : null}
       {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro /> : null}
       {/* Changed the exercises? Saving them for next time is one tap, right here at the top, not hidden in a menu. */}
       {routine && changed ? (
@@ -779,7 +797,6 @@ function SessionBlock({
     : previous?.best?.both
       ? ([["", previous.best.both]] as const)
       : [];
-  const item = "rounded-[8px] px-3 py-2.5 text-sm outline-none cursor-pointer data-[highlighted]:bg-white/[0.06] data-[disabled]:opacity-40";
 
   const setValue = (key: string, field: keyof RowValues, value: string) =>
     onChange((b) => ({ ...b, values: { ...b.values, [key]: { ...(b.values[key] ?? EMPTY_ROW), [field]: value } } }));
@@ -862,37 +879,39 @@ function SessionBlock({
               <MoreHorizontal size={18} />
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
-                <DropdownMenu.Item className={item} onSelect={() => setSwapOpen(true)}>
+              <DropdownMenu.Content align="end" sideOffset={6} className={menuContent}>
+                <DropdownMenu.Item className={menuItem} onSelect={() => setSwapOpen(true)}>
                   Swap exercise
                 </DropdownMenu.Item>
                 {options
                   .filter((o) => !inSession.includes(o.id))
                   .map((o) => (
-                    <DropdownMenu.Item key={o.id} className={item} onSelect={() => onAlso(o.id)}>
+                    <DropdownMenu.Item key={o.id} className={menuItem} onSelect={() => onAlso(o.id)}>
                       Also do {o.name}
                     </DropdownMenu.Item>
                   ))}
                 {onAddAlternative ? (
-                  <DropdownMenu.Item className={item} onSelect={() => setAltOpen(true)}>
+                  <DropdownMenu.Item className={menuItem} onSelect={() => setAltOpen(true)}>
                     Add alternative to routine…
                   </DropdownMenu.Item>
                 ) : null}
+                <DropdownMenu.Separator className={menuSeparator} />
                 {onAddRecording ? (
-                  <DropdownMenu.Item className={item} onSelect={onAddRecording}>
+                  <DropdownMenu.Item className={menuItem} onSelect={onAddRecording}>
                     Add recording…
                   </DropdownMenu.Item>
                 ) : null}
-                <DropdownMenu.Item asChild className={item}>
+                <DropdownMenu.Item asChild className={menuItem}>
                   <Link href={`/training/exercise/${exercise.slug}`}>View history</Link>
                 </DropdownMenu.Item>
-                <DropdownMenu.Item className={item} disabled={first} onSelect={() => onMove(-1)}>
+                <DropdownMenu.Separator className={menuSeparator} />
+                <DropdownMenu.Item className={menuItem} disabled={first} onSelect={() => onMove(-1)}>
                   Move up
                 </DropdownMenu.Item>
-                <DropdownMenu.Item className={item} disabled={last} onSelect={() => onMove(1)}>
+                <DropdownMenu.Item className={menuItem} disabled={last} onSelect={() => onMove(1)}>
                   Move down
                 </DropdownMenu.Item>
-                <DropdownMenu.Item className={`${item} text-danger`} onSelect={onRemove}>
+                <DropdownMenu.Item className={menuDanger} onSelect={onRemove}>
                   Remove from session
                 </DropdownMenu.Item>
               </DropdownMenu.Content>

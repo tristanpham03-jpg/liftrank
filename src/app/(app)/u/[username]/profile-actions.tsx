@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { cancelFriendRequest, respondFriendRequest, sendFriendRequest, unblockUser } from "@/app/(app)/social-actions";
 import { Check } from "lucide-react";
 import { FriendMenu } from "@/app/(app)/friends/friends-client";
@@ -19,13 +19,15 @@ export function ProfileActions({
   relationship: Relationship;
   friendshipId: string | null;
 }) {
+  // The button changes the moment you tap; the server's answer (a refreshed page) confirms it, or it changes back.
+  const [shown, show] = useOptimistic(relationship);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  const run = (next: Relationship, fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
     start(async () => {
+      show(next);
       const res = await fn();
       if (!res.ok) setError(res.error ?? "Something went wrong.");
     });
@@ -34,38 +36,38 @@ export function ProfileActions({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {relationship === "none" ? (
-          <Button disabled={pending} onClick={() => run(() => sendFriendRequest(userId))}>
+        {shown === "none" ? (
+          <Button onClick={() => run("outgoing", () => sendFriendRequest(userId))}>
             Add friend
           </Button>
         ) : null}
-        {relationship === "incoming" && friendshipId ? (
+        {shown === "incoming" && friendshipId ? (
           <>
-            <Button disabled={pending} onClick={() => run(() => respondFriendRequest(friendshipId, true))}>
+            <Button onClick={() => run("friends", () => respondFriendRequest(friendshipId, true))}>
               Accept friend request
             </Button>
-            <Button variant="ghost" disabled={pending} onClick={() => run(() => respondFriendRequest(friendshipId, false))}>
+            <Button variant="ghost" onClick={() => run("none", () => respondFriendRequest(friendshipId, false))}>
               Decline
             </Button>
           </>
         ) : null}
-        {relationship === "outgoing" && friendshipId ? (
-          <Button variant="secondary" disabled={pending} onClick={() => run(() => cancelFriendRequest(friendshipId))}>
+        {shown === "outgoing" ? (
+          <Button variant="secondary" disabled={!friendshipId || pending} onClick={() => friendshipId && run("none", () => cancelFriendRequest(friendshipId))}>
             Cancel request
           </Button>
         ) : null}
-        {relationship === "friends" ? (
-          <span className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-white/10 px-4 text-[15px] font-semibold text-fg-2">
-            <Check size={16} aria-hidden />
+        {shown === "friends" ? (
+          <span className="inline-flex h-11 animate-rise items-center gap-1.5 rounded-[var(--radius-control)] border border-white/10 px-4 text-[15px] font-semibold text-fg-2">
+            <Check size={16} className="text-success" aria-hidden />
             Friends
           </span>
         ) : null}
-        {relationship === "blocked" ? (
-          <Button variant="secondary" disabled={pending} onClick={() => run(() => unblockUser(userId))}>
+        {shown === "blocked" ? (
+          <Button variant="secondary" onClick={() => run("none", () => unblockUser(userId))}>
             Unblock
           </Button>
         ) : (
-          <FriendMenu userId={userId} username={username} isFriend={relationship === "friends"} />
+          <FriendMenu userId={userId} username={username} isFriend={shown === "friends"} />
         )}
       </div>
       <FormMessage>{error}</FormMessage>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
+import { menuContent, menuDanger, menuItem, menuSeparator } from "@/components/ui/menu-styles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, useRef } from "react";
@@ -274,6 +276,7 @@ function DayEditor({
   const [items, setItems] = useState<EditItem[]>(() => slots(initial).flat().map((e) => ({ key: e.key, exercise: e.exercise, sets: e.setCount, group: e.altGroup })));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [dialog, ask] = useConfirm();
 
   const move = (i: number, by: number) =>
     setItems((list) => {
@@ -322,11 +325,11 @@ function DayEditor({
       }
     />
   );
-  const item = "rounded-[8px] px-3 py-3 text-sm outline-none cursor-pointer data-[highlighted]:bg-white/[0.06] data-[disabled]:opacity-40";
   const big = "tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.06] hover:text-fg disabled:opacity-30";
 
   return (
     <div className="space-y-3 pb-2" data-testid="day-editor">
+      {dialog}
       <label className="block px-1">
         <span className="text-sm text-fg-2">Day name</span>
         <input
@@ -355,27 +358,28 @@ function DayEditor({
                   <MoreHorizontal size={19} />
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>
-                  <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-48 rounded-[12px] border border-white/10 bg-menu/95 p-1 shadow-xl backdrop-blur-xl">
-                    <DropdownMenu.Item className={item} disabled={i === 0} onSelect={() => move(i, -1)}>
-                      <ArrowUp size={14} className="mr-2 inline" aria-hidden /> Move up
+                  <DropdownMenu.Content align="end" sideOffset={4} className={menuContent}>
+                    <DropdownMenu.Item className={menuItem} disabled={i === 0} onSelect={() => move(i, -1)}>
+                      <ArrowUp size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Move up
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={item} disabled={i === items.length - 1} onSelect={() => move(i, 1)}>
-                      <ArrowDown size={14} className="mr-2 inline" aria-hidden /> Move down
+                    <DropdownMenu.Item className={menuItem} disabled={i === items.length - 1} onSelect={() => move(i, 1)}>
+                      <ArrowDown size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Move down
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={item} onSelect={() => setReplacing(i)}>
-                      <Repeat size={14} className="mr-2 inline" aria-hidden /> Replace exercise
+                    <DropdownMenu.Separator className={menuSeparator} />
+                    <DropdownMenu.Item className={menuItem} onSelect={() => setReplacing(i)}>
+                      <Repeat size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Replace exercise
                     </DropdownMenu.Item>
-                    <DropdownMenu.Item className={item} onSelect={() => setAltFor(i)}>
-                      <Split size={14} className="mr-2 inline" aria-hidden /> Add alternative
+                    <DropdownMenu.Item className={menuItem} onSelect={() => setAltFor(i)}>
+                      <Split size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Add alternative
                     </DropdownMenu.Item>
                     {it.group != null ? (
-                      <DropdownMenu.Item className={item} onSelect={() => ungroup(i)}>
-                        <Unlink size={14} className="mr-2 inline" aria-hidden /> Not an alternative
+                      <DropdownMenu.Item className={menuItem} onSelect={() => ungroup(i)}>
+                        <Unlink size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Not an alternative
                       </DropdownMenu.Item>
                     ) : null}
-                    <DropdownMenu.Separator className="my-1 h-px bg-white/10" />
-                    <DropdownMenu.Item className={`${item} text-danger`} onSelect={() => setItems((list) => list.filter((_, j) => j !== i))}>
-                      <X size={14} className="mr-2 inline" aria-hidden /> Remove from day
+                    <DropdownMenu.Separator className={menuSeparator} />
+                    <DropdownMenu.Item className={menuDanger} onSelect={() => setItems((list) => list.filter((_, j) => j !== i))}>
+                      <X size={14} className="mr-2.5 shrink-0 text-fg-3" aria-hidden /> Remove from day
                     </DropdownMenu.Item>
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
@@ -469,8 +473,8 @@ function DayEditor({
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            if (!window.confirm(`Remove ${dayName} from this split? Sets you logged stay in your history.`)) return;
+          onClick={async () => {
+            if (!(await ask({ title: `Remove ${dayName}?`, body: "It’s removed from this split. Sets you logged stay in your history.", confirm: "Remove day", danger: true }))) return;
             start(async () => {
               const res = await deleteDay(dayId);
               if (!res.ok) return setError(res.error);

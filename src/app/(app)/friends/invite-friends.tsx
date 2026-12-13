@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, Copy, Share2, UserPlus } from "lucide-react";
 import { trackClientEvent } from "@/app/(app)/track-action";
 import { createFriendInvite } from "@/app/(app)/social-actions";
+import { SwapIcon } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 import { isNativeApp, nativeShare } from "@/lib/native";
@@ -80,8 +81,8 @@ export function InviteFriends() {
           </Button>
         ) : null}
         <Button variant="secondary" className={canShare ? "" : "flex-1"} onClick={() => copy(url)}>
-          {copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}
-          {copied ? "Copied" : "Copy link"}
+          <SwapIcon on={copied} off={<Copy size={17} />} onIcon={<Check size={17} className="text-success" />} />
+          <span key={String(copied)} className={copied ? "animate-rise" : undefined}>{copied ? "Copied" : "Copy link"}</span>
         </Button>
       </div>
       <p className="text-xs text-fg-3">Anyone with this link can choose to add you as a friend for 30 days.</p>

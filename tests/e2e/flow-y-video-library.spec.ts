@@ -102,6 +102,7 @@ test("Flow Y: video library groups by workout; select to save and delete", async
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete 2 videos" }).click();
   await expect(page.getByTestId("library-item")).toHaveCount(1);
   await expect(groups).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "2 videos deleted." })).toBeVisible(); // the server confirmed
   expect((await db().from("personal_recordings").select("id").eq("user_id", uid)).data).toHaveLength(1);
   await page.reload();
   await expect(page.getByTestId("library-item")).toHaveCount(1);

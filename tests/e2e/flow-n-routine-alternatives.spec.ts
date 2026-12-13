@@ -63,7 +63,7 @@ test("Flow N: session-only vs saved-to-routine, alternative slots, My Exercises"
   await pick(page, "kelso", /^Kelso Shrug/);
   await page.getByTestId("routine-changes").getByRole("button", { name: "Save to routine" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Save to routine" }).click();
-  await expect(page.getByText("Routine updated.")).toBeVisible();
+  await expect(page.getByTestId("session-confirmed")).toContainText("updated. Next time starts with these exercises.");
   await expect(page.getByTestId("routine-changes")).toHaveCount(0);
   expect((await routineOf("Upper")).map((r) => r[0])).toContain("Kelso Shrug");
   await discard(page);

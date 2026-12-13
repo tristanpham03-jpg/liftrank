@@ -229,13 +229,113 @@ input[type="number"] {
   }
 }
 
+/* Pulse to confirm, for something that appears when a save lands ("Saved", "Copied"). usePulse() does the
+   same for a control that stays on screen. */
+@keyframes pulse-ok {
+  0% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-success) 50%, transparent);
+  }
+  35% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-success) 20%, transparent);
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--color-success) 0%, transparent);
+  }
+}
+.pulse-ok {
+  animation: pulse-ok 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Expand the same element (motion.tsx morph): the tapped thing grows into what it opens. */
+::view-transition-group(expand) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(expand),
+::view-transition-new(expand) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+}
+
+/* Icon swap (components/ui/motion.tsx SwapIcon): the old icon blurs out as the new one sharpens in, in place. */
+.swap-icon {
+  display: inline-grid;
+  place-items: center;
+}
+.swap-icon > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.swap-icon > [data-on="false"] {
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(4px);
+}
+
+/* Mask reveal: an image wipes up into its frame instead of popping in. */
+@keyframes mask-reveal {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: scale(1.04);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+.reveal-mask {
+  animation: mask-reveal 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Menus grow out of the button that opened it (Radix gives the origin). */
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.menu-pop {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top right);
+}
+.menu-pop[data-state="open"] {
+  animation: menu-pop 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.menu-pop[data-state="closed"] {
+  animation: fade-in 120ms ease-in reverse;
+}
+
+/* Stage the focus: while a menu is open (menus render outside <main>), the page behind it steps back. */
+main {
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+body:has([role="menu"][data-state="open"]) main {
+  opacity: 0.45;
+}
+
 /* Reduced motion: nothing moves, but state changes still show. Entrances fade instead of rising,
    transitions keep colour and opacity (feedback) and drop movement, looping animations stop. */
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
   .welcome-letter,
-  .set-done {
+  .set-done,
+  .reveal-mask,
+  .pulse-ok,
+  .menu-pop[data-state="open"] {
     animation: fade-in 200ms ease-out both;
+  }
+  .swap-icon > [data-on="false"] {
+    transform: none;
+    filter: none;
   }
   *,
   *::before,

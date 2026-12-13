@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useEffect, useState, useTransition } from "react";
 import { ExternalLink } from "lucide-react";
 import { mergeGym, modSimilarGyms, reviewGym, reviewModel } from "@/app/gym-actions";
@@ -31,6 +32,7 @@ export function GymReview({ gym }: { gym: PendingGym }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<"approved" | "rejected" | "merged" | null>(null);
   const [pending, start] = useTransition();
+  const [dialog, ask] = useConfirm();
   // Possible duplicates: the same gym under another spelling. Merging puts everyone on one board.
   const [similar, setSimilar] = useState<(Gym & { members: number })[]>([]);
   useEffect(() => {
@@ -41,8 +43,8 @@ export function GymReview({ gym }: { gym: PendingGym }) {
     };
   }, [gym.id]);
 
-  function merge(into: Gym) {
-    if (!window.confirm(`Merge ${gym.name} into ${into.name}? Everyone using ${gym.name} moves to ${into.name}, with their lifts.`)) return;
+  async function merge(into: Gym) {
+    if (!(await ask({ title: `Merge ${gym.name} into ${into.name}?`, body: `Everyone using ${gym.name} moves to ${into.name}, with their lifts.`, confirm: "Merge" }))) return;
     setError(null);
     start(async () => {
       const res = await mergeGym(gym.id, into.id);
@@ -53,11 +55,11 @@ export function GymReview({ gym }: { gym: PendingGym }) {
 
   const query = [gym.name, gym.address, gym.city, gym.region, gym.country].filter(Boolean).join(", ");
 
-  function decide(approve: boolean) {
+  async function decide(approve: boolean) {
     setError(null);
     const c = approve ? parseCoordinates(coords) : null;
     if (approve && !c) return setError("Paste the gym’s coordinates as latitude, longitude, for example 37.8716, -122.2727.");
-    if (!approve && !window.confirm(`Reject ${gym.name}? Anyone using it as their gym will have it removed.`)) return;
+    if (!approve && !(await ask({ title: `Reject ${gym.name}?`, body: "Anyone using it as their gym will have it removed.", confirm: "Reject", danger: true }))) return;
     start(async () => {
       const res = await reviewGym(gym.id, approve, c?.lat ?? null, c?.lng ?? null);
       if (!res.ok) return setError(res.error);
@@ -75,6 +77,7 @@ export function GymReview({ gym }: { gym: PendingGym }) {
 
   return (
     <div className="glass space-y-4 rounded-[var(--radius-panel)] p-4">
+      {dialog}
       <div>
         <p className="font-medium">{gym.name}</p>
         <p className="text-sm text-fg-2">{[gym.address, gymPlace(gym)].filter(Boolean).join(", ")}</p>
@@ -116,7 +119,7 @@ export function GymReview({ gym }: { gym: PendingGym }) {
                   </span>
                 </span>
                 {g.status === "approved" ? (
-                  <Button size="sm" variant="secondary" onClick={() => merge(g)} disabled={pending}>
+                  <Button size="sm" variant="secondary" onClick={() => void merge(g)} disabled={pending}>
                     Merge into
                   </Button>
                 ) : null}
@@ -127,10 +130,10 @@ export function GymReview({ gym }: { gym: PendingGym }) {
       ) : null}
       <FormMessage>{error}</FormMessage>
       <div className="flex gap-2">
-        <Button onClick={() => decide(true)} disabled={pending}>
+        <Button onClick={() => void decide(true)} disabled={pending}>
           Approve
         </Button>
-        <Button variant="ghost" className="text-danger" onClick={() => decide(false)} disabled={pending}>
+        <Button variant="ghost" className="text-danger" onClick={() => void decide(false)} disabled={pending}>
           Reject
         </Button>
       </div>
