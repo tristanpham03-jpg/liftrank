@@ -101,7 +101,7 @@ export function AddFriendButton({ userId, initial }: { userId: string; initial: 
 }
 
 /** What a request turned into, shown the moment you tap (the list catches up a beat later). */
-function Settled({ label, done = true, busy = true }: { label: string; done?: boolean; busy?: boolean }) {
+function Settled({ label, done = true, busy = false }: { label: string; done?: boolean; busy?: boolean }) {
   return (
     <span className="inline-flex h-9 animate-rise items-center gap-1.5 text-sm text-fg-2" role="status" aria-busy={busy || undefined}>
       {done ? <Check size={15} className="text-success" aria-hidden /> : null}

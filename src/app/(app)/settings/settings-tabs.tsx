@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Glider } from "@/components/ui/motion";
 import { SETTINGS_TABS, type SettingsTab } from "./tabs";
 
 /**
@@ -24,8 +25,9 @@ export function SettingsTabs({ initial, children }: { initial: SettingsTab; chil
       <div
         role="tablist"
         aria-label="Settings"
-        className="sticky top-[calc(var(--safe-top)+8px)] z-20 mb-6 grid grid-cols-4 gap-1 rounded-[14px] border border-white/10 bg-menu/90 p-1 backdrop-blur-xl"
+        className="glide sticky top-[calc(var(--safe-top)+8px)] z-20 mb-6 grid grid-cols-4 gap-1 rounded-[14px] border border-white/10 bg-menu/90 p-1 backdrop-blur-xl"
       >
+        <Glider className="pearl rounded-[10px]" />
         {SETTINGS_TABS.map((t) => (
           <button
             key={t.key}
@@ -34,7 +36,7 @@ export function SettingsTabs({ initial, children }: { initial: SettingsTab; chil
             id={`settings-tab-${t.key}`}
             aria-selected={tab === t.key}
             onClick={() => pick(t.key)}
-            className={cn("h-10 rounded-[10px] text-sm font-semibold transition-colors", tab === t.key ? "pearl" : "text-fg-3 hover:text-fg-2")}
+            className={cn("h-10 rounded-[10px] text-sm font-semibold transition-colors", tab === t.key ? "text-accent-ink" : "text-fg-3 hover:text-fg-2")}
           >
             {t.label}
           </button>

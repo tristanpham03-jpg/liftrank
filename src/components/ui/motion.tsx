@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
+import { cn } from "@/lib/cn";
 
 /*
  * Small motion primitives used across the app. Each one confirms or explains a change;
@@ -96,4 +97,46 @@ export function morphBack(to: HTMLElement | null, close: () => void) {
   void vt.finished.finally(() => {
     to.style.viewTransitionName = "";
   });
+}
+
+const ACTIVE = ':scope > [aria-current="page"], :scope > [aria-current="true"], :scope > [aria-selected="true"], :scope > [aria-checked="true"], :scope > [aria-pressed="true"]';
+
+/**
+ * The selected pill of a segmented control, as one shape that slides to the new choice
+ * (the same element moves; nothing fades out and in). Put it first inside a `glide` container;
+ * the active option drops its own background. It follows the aria state, so it moves the moment
+ * the option says it's selected.
+ */
+export function Glider({ className }: { className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
+    let shown = false;
+    const place = (animate: boolean) => {
+      const active = parent.querySelector<HTMLElement>(ACTIVE);
+      if (!active) {
+        el.style.opacity = "0";
+        shown = false;
+        return;
+      }
+      el.style.transition = animate && shown ? "" : "none";
+      el.style.opacity = "1";
+      el.style.width = `${active.offsetWidth}px`;
+      el.style.height = `${active.offsetHeight}px`;
+      el.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+      shown = true;
+    };
+    place(false);
+    const mo = new MutationObserver(() => place(true));
+    mo.observe(parent, { subtree: true, attributes: true, attributeFilter: ["aria-current", "aria-selected", "aria-checked", "aria-pressed"], childList: true });
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(parent);
+    return () => {
+      mo.disconnect();
+      ro.disconnect();
+    };
+  }, []);
+  return <span ref={ref} aria-hidden className={cn("glider", className)} />;
 }

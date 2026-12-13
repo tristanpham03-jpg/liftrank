@@ -2,6 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-12 UI pass 2: branch `ui-refresh`
+- Segmented controls share one sliding pill (`Glider` in `components/ui/motion.tsx`, `.glide` in CSS): Settings tabs and choices, Boards scope and Submit-lift mode (`TabLinks`, now a client component that moves on tap before the page arrives), Progress week, chart metric/side/range, lb/kg. Reduced motion snaps.
+- Reactions: 44 px targets, emoji pops when added. Favorite star pops.
+- Fix from pass 1: `Settled` no longer leaves `aria-busy` on for finished rows.
+- Checked: typecheck, lint, 114 unit; full Playwright locally: 29 passed, 14 skipped, 1 failed (flow O, dev-server only; passes on a production build of the branch).
+- Open question for the owner: Boards has a "Groups" header link and a "Groups" scope tab.
+
 ## 2026-12-12 UI pass 1 (the nine tips across the app): branch `ui-refresh`
 - Primitives: `components/ui/motion.tsx` (`SwapIcon` blur crossfade, `usePulse`, `morph`/`morphBack` expand-in-place via View Transitions), `components/ui/menu-styles.ts`, CSS `pulse-ok`, `reveal-mask`, `menu-pop`, `swap-icon`, page dims while a menu is open; all with reduced-motion fallbacks.
 - Doherty: friend requests (search, Friends rows, profile, notifications), unblock and library delete update instantly and roll back with an inline error; pending states carry `aria-busy`.

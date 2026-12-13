@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Glider } from "@/components/ui/motion";
 import { shortDay } from "@/lib/dates";
 import { MUSCLE_LABEL, REGION_LABEL, formatSets, type MuscleVolume as MuscleRow, type Region, type WeekVolume } from "@/lib/muscle-volume";
 
@@ -37,7 +38,8 @@ export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[];
           </p>
           <p className="text-[12px] text-fg-3">Week of {shortDay(week.start)}</p>
         </div>
-        <div role="radiogroup" aria-label="Week" className="flex shrink-0 rounded-full border border-white/10 p-0.5 text-[12px] font-medium">
+        <div role="radiogroup" aria-label="Week" className="glide flex shrink-0 rounded-full border border-white/10 p-0.5 text-[12px] font-medium">
+          <Glider className="rounded-full bg-white/[0.12]" />
           {(["This week", "Last week"] as const).map((label, b) => (
             <button
               key={label}
@@ -46,7 +48,7 @@ export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[];
               aria-checked={back === b}
               disabled={b > weeks.length - 1}
               onClick={() => setBack(b)}
-              className={cn("h-8 rounded-full px-3", back === b ? "bg-white/[0.12] text-fg" : "text-fg-2 hover:text-fg")}
+              className={cn("h-8 rounded-full px-3", back === b ? "text-fg" : "text-fg-2 hover:text-fg")}
             >
               {label}
             </button>

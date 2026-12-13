@@ -9,6 +9,7 @@ import { GymPicker } from "@/components/gyms/gym-picker";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Hint, Input, Label, Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
+import { Glider } from "@/components/ui/motion";
 import type { Gym, LiftVisibility, MyProfile, ProfileVisibility, WeightUnit } from "@/lib/types";
 import { deleteAccount, saveProfile, saveSettings } from "./actions";
 import { TabPanel } from "./settings-tabs";
@@ -27,7 +28,8 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[14px] bg-white/[0.06] border border-white/10 p-1">
+    <div role="radiogroup" aria-label={label} className="glide flex gap-1 rounded-[14px] bg-white/[0.06] border border-white/10 p-1">
+      <Glider className="pearl rounded-[10px]" />
       {options.map((o) => (
         <button
           key={o.value}
@@ -37,7 +39,7 @@ function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             "flex-1 rounded-[10px] py-2 text-sm font-semibold",
-            value === o.value ? "pearl" : "text-fg-3 hover:text-fg-2",
+            value === o.value ? "text-accent-ink" : "text-fg-3 hover:text-fg-2",
           )}
         >
           {o.label}
