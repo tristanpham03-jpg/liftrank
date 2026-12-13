@@ -25,7 +25,7 @@ export function SettingsTabs({ initial, children }: { initial: SettingsTab; chil
       <div
         role="tablist"
         aria-label="Settings"
-        className="glide sticky top-[calc(var(--safe-top)+8px)] z-20 mb-6 grid grid-cols-4 gap-1 rounded-[14px] border border-white/10 bg-menu/90 p-1 backdrop-blur-xl"
+        className="glide sticky top-[calc(var(--safe-top)+8px)] z-20 mb-6 grid grid-cols-4 gap-1 rounded-[14px] border border-white/10 bg-menu p-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)]"
       >
         <Glider className="pearl rounded-[10px]" />
         {SETTINGS_TABS.map((t) => (

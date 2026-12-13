@@ -335,9 +335,12 @@ body:has([role="menu"][data-state="open"]) main {
 }
 
 /* Segmented controls: one selected pill that slides (components/ui/motion.tsx Glider). */
-.glide {
-  position: relative;
-  isolation: isolate;
+/* In a layer so a control's own position utility (e.g. sticky) still wins. */
+@layer components {
+  .glide {
+    position: relative;
+    isolation: isolate;
+  }
 }
 .glide > :not(.glider) {
   position: relative;
