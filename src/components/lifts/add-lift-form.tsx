@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError, FormMessage, Label, Textarea } from "@/components/ui/form";
 import { GlassCard } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
+import { Glider } from "@/components/ui/motion";
 import {
   CONVENTION_HINT,
   computeScore,
@@ -262,7 +263,8 @@ export function AddLiftForm({
 
   const isToday = !date || date === today;
   const unitToggle = (
-    <div role="radiogroup" aria-label="Unit" className="grid grid-rows-2 w-[60px] shrink-0 rounded-[14px] bg-white/[0.045] border border-white/10 p-1">
+    <div role="radiogroup" aria-label="Unit" className="glide grid grid-rows-2 w-[60px] shrink-0 rounded-[14px] bg-white/[0.045] border border-white/10 p-1">
+      <Glider className="pearl rounded-[9px]" />
       {(["lb", "kg"] as const).map((u) => (
         <button
           key={u}
@@ -270,7 +272,7 @@ export function AddLiftForm({
           role="radio"
           aria-checked={unit === u}
           onClick={() => setUnit(u)}
-          className={cn("rounded-[9px] text-sm font-semibold transition-colors", unit === u ? "pearl" : "text-fg-2 hover:text-fg")}
+          className={cn("rounded-[9px] text-sm font-semibold transition-colors", unit === u ? "text-accent-ink" : "text-fg-2 hover:text-fg")}
         >
           {u}
         </button>

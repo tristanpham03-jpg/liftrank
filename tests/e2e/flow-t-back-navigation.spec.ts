@@ -106,8 +106,8 @@ test("Flow T: Back returns to the real previous page with its state", async ({ p
   // 8. Deleting a lift: back on the list, and Back never returns to the deleted lift.
   await page.getByRole("link", { name: /Barbell Bench Press/ }).first().click();
   const deleted = new URL(page.url()).pathname;
-  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Delete lift" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete lift" }).click();
   await expect(page).toHaveURL(/\/lifts$/);
   await back(page).click();
   await expect(page).not.toHaveURL(/\/lifts(\/|$)/);

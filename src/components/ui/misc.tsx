@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { BackButton } from "@/components/nav/back-button";
 
@@ -51,32 +50,7 @@ export function EmptyState({
   );
 }
 
-export function TabLinks({
-  items,
-  className,
-}: {
-  items: { href: string; label: string; active: boolean; disabled?: boolean }[];
-  className?: string;
-}) {
-  return (
-    <nav className={cn("glass-flat flex gap-1 rounded-full p-1", className)}>
-      {items.map((item) => (
-        <Link
-          key={item.label}
-          href={item.href}
-          scroll={false}
-          aria-current={item.active ? "page" : undefined}
-          className={cn(
-            "flex-1 text-center rounded-full px-3 py-2 text-sm font-semibold transition-colors",
-            item.active ? "pearl" : "text-fg-2 hover:text-fg",
-          )}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
+export { TabLinks } from "@/components/ui/tab-links";
 
 export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "accent" | "success" | "warning"; children: React.ReactNode }) {
   return (

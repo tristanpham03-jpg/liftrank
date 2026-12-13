@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { useState, useTransition } from "react";
 import { deleteGroup, leaveGroup, updateGroup } from "@/app/(app)/social-actions";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export function GroupAdmin({ group, role }: { group: { id: string; name: string;
   const [description, setDescription] = useState(group.description ?? "");
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [dialog, ask] = useConfirm();
 
   function run(fn: () => Promise<{ ok: boolean; error?: string } | undefined | void>, success?: string) {
     setMessage(null);
@@ -23,6 +25,7 @@ export function GroupAdmin({ group, role }: { group: { id: string; name: string;
 
   return (
     <section className="space-y-4">
+      {dialog}
       {role !== "member" ? (
         <details className="glass-flat rounded-[var(--radius-panel)] px-4 py-3">
           <summary className="cursor-pointer font-medium">Edit group</summary>
@@ -49,8 +52,8 @@ export function GroupAdmin({ group, role }: { group: { id: string; name: string;
           <Button
             variant="danger"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Delete ${group.name}? Its boards and history are removed for everyone. Members keep their lifts.`)) {
+            onClick={async () => {
+              if (await ask({ title: `Delete ${group.name}?`, body: "Its boards and history are removed for everyone. Members keep their lifts.", confirm: "Delete group", danger: true })) {
                 run(() => deleteGroup(group.id));
               }
             }}
@@ -61,8 +64,8 @@ export function GroupAdmin({ group, role }: { group: { id: string; name: string;
           <Button
             variant="danger"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Leave ${group.name}?`)) run(() => leaveGroup(group.id));
+            onClick={async () => {
+              if (await ask({ title: `Leave ${group.name}?`, body: "You can rejoin with an invite link.", confirm: "Leave group", danger: true })) run(() => leaveGroup(group.id));
             }}
           >
             Leave group

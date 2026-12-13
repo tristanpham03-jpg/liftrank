@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { ChevronDown } from "lucide-react";
 import { ExercisePicker } from "@/components/lifts/exercise-picker";
 import { cn } from "@/lib/cn";
+import { Glider } from "@/components/ui/motion";
 import { shortDay } from "@/lib/dates";
 import { METRIC_LABEL, RANGE_LABEL, inRange, metricsFor, series, sidesIn, type Metric, type PSet, type Point, type Range } from "@/lib/progress";
 import { formatNumber } from "@/lib/scoring";
@@ -62,7 +63,7 @@ export function ProgressChart({
   const prefix = (m === "weight" || m === "e1rm") && exercise.ranking_method === "added_load_e1rm" ? "+" : "";
   const fmt = (v: number) => `${prefix}${formatNumber(v)}${suffix}`;
   const pill = (on: boolean) =>
-    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "bg-accent text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
+    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
 
   return (
     <div className="glass-flat rounded-[18px] p-3.5" data-testid="progress-chart">
@@ -88,7 +89,8 @@ export function ProgressChart({
         </Link>
       </div>
 
-      <div className="-mx-1 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1" role="group" aria-label="Metric">
+      <div className="glide -mx-1 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1" role="group" aria-label="Metric">
+        <Glider className="rounded-full bg-accent" />
         {metrics.map((x) => (
           <button key={x} type="button" aria-pressed={x === m} onClick={() => setMetric(x)} className={pill(x === m)}>
             {METRIC_LABEL[x]}
@@ -96,7 +98,8 @@ export function ProgressChart({
         ))}
       </div>
       {sides.length > 1 ? (
-        <div className="-mx-1 mt-1 flex gap-1" role="group" aria-label="Side">
+        <div className="glide -mx-1 mt-1 flex gap-1" role="group" aria-label="Side">
+          <Glider className="rounded-full bg-accent" />
           {sides.map((x) => (
             <button key={x ?? "both"} type="button" aria-pressed={x === sd} onClick={() => setSide(x)} className={pill(x === sd)}>
               {x === "left" ? "Left" : x === "right" ? "Right" : "Both sides"}
@@ -121,7 +124,8 @@ export function ProgressChart({
         )}
       </div>
 
-      <div className="mt-2 flex justify-end gap-1" role="group" aria-label="Range">
+      <div className="glide mt-2 flex justify-end gap-1" role="group" aria-label="Range">
+        <Glider className="rounded-full bg-accent" />
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
           <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)} className={pill(r === range)}>
             {RANGE_LABEL[r]}

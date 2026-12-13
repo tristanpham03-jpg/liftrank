@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { trackClientEvent } from "@/app/(app)/track-action";
+import { SwapIcon } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { nativeShare } from "@/lib/native";
 
@@ -55,7 +56,7 @@ export function ShareButton({
   if (size === "icon") {
     return (
       <Button type="button" size="icon" variant="ghost" onClick={share} aria-label={copied ? "Link copied" : label}>
-        {copied ? <Check size={20} className="text-success" /> : <Share2 size={20} />}
+        <SwapIcon on={copied} off={<Share2 size={20} />} onIcon={<Check size={20} className="text-success" />} />
       </Button>
     );
   }
@@ -63,7 +64,7 @@ export function ShareButton({
   if (size === "sm") {
     return (
       <Button type="button" size="sm" variant={variant} className="w-full" onClick={share} aria-label={copied ? "Link copied" : label}>
-        {copied ? <Check size={16} className="text-success" /> : <Share2 size={16} />}
+        <SwapIcon on={copied} off={<Share2 size={16} />} onIcon={<Check size={16} className="text-success" />} />
         {copied ? "Copied" : label}
       </Button>
     );
@@ -76,7 +77,7 @@ export function ShareButton({
         {label}
       </Button>
       <Button type="button" size="lg" variant="secondary" onClick={copy} aria-label={copied ? "Link copied" : "Copy link"}>
-        {copied ? <Check size={18} className="text-success" /> : <Copy size={18} />}
+        <SwapIcon on={copied} off={<Copy size={18} />} onIcon={<Check size={18} className="text-success" />} />
         <span className="sr-only md:not-sr-only">{copied ? "Copied" : "Copy"}</span>
       </Button>
     </div>

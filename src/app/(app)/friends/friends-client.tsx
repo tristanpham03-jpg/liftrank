@@ -1,9 +1,11 @@
 "use client";
 
+import { menuContent, menuDanger, menuItem } from "@/components/ui/menu-styles";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { DropdownMenu } from "radix-ui";
-import { MoreHorizontal, Search } from "lucide-react";
+import { Check, MoreHorizontal, Search } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm";
 import {
   blockUser, cancelFriendRequest, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest, unblockUser,
 } from "@/app/(app)/social-actions";
@@ -69,24 +71,42 @@ export function FriendSearch() {
 
 export function AddFriendButton({ userId, initial }: { userId: string; initial: Relationship }) {
   const [rel, setRel] = useState(initial);
-  const [pending, start] = useTransition();
-  if (rel === "friends") return <span className="text-sm text-fg-3">Friends</span>;
-  if (rel === "outgoing") return <span className="text-sm text-fg-3">Requested</span>;
-  if (rel === "self" || rel === "blocked") return null;
+  const [shown, show] = useOptimistic(rel);
+  const [, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  // aria-busy until the server has the request (the label shows straight away).
+  if (shown === "friends") return <Settled label="Friends" busy={shown !== rel} />;
+  if (shown === "outgoing") return <Settled label="Requested" busy={shown !== rel} />;
+  if (shown === "self" || shown === "blocked") return null;
   return (
-    <Button
-      size="sm"
-      variant={rel === "incoming" ? "primary" : "secondary"}
-      disabled={pending}
-      onClick={() =>
-        start(async () => {
-          const res = await sendFriendRequest(userId);
-          if (res.ok) setRel(res.data === "friends" ? "friends" : "outgoing");
-        })
-      }
-    >
-      {rel === "incoming" ? "Accept" : "Add friend"}
-    </Button>
+    <span className="inline-flex flex-col items-end">
+      <Button
+        size="sm"
+        variant={shown === "incoming" ? "primary" : "secondary"}
+        onClick={() =>
+          start(async () => {
+            setError(null);
+            show(shown === "incoming" ? "friends" : "outgoing");
+            const res = await sendFriendRequest(userId);
+            if (res.ok) setRel(res.data === "friends" ? "friends" : "outgoing");
+            else setError(res.error);
+          })
+        }
+      >
+        {shown === "incoming" ? "Accept" : "Add friend"}
+      </Button>
+      {error ? <span className="mt-1 text-[12px] text-danger" role="alert">{error}</span> : null}
+    </span>
+  );
+}
+
+/** What a request turned into, shown the moment you tap (the list catches up a beat later). */
+function Settled({ label, done = true, busy = false }: { label: string; done?: boolean; busy?: boolean }) {
+  return (
+    <span className="inline-flex h-9 animate-rise items-center gap-1.5 text-sm text-fg-2" role="status" aria-busy={busy || undefined}>
+      {done ? <Check size={15} className="text-success" aria-hidden /> : null}
+      {label}
+    </span>
   );
 }
 
@@ -101,38 +121,60 @@ export function FriendRowActions({
   userId: string;
   username: string;
 }) {
-  const [pending, start] = useTransition();
-  const go = (fn: () => Promise<unknown>, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
-    start(async () => void (await fn()));
-  };
+  const [outcome, setOutcome] = useOptimistic<string | null>(null);
+  const [, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const go = (label: string, fn: () => Promise<{ ok: boolean; error?: string }>) =>
+    start(async () => {
+      setError(null);
+      setOutcome(label);
+      const res = await fn();
+      if (!res.ok) setError(res.error ?? "Something went wrong. Try again.");
+    });
 
+  if (outcome) return <Settled label={outcome} done={outcome === "Friends"} />;
+  const err = error ? <span className="basis-full text-right text-[12px] text-danger" role="alert">{error}</span> : null;
   if (kind === "incoming") {
     return (
-      <div className="flex gap-2">
-        <Button size="sm" disabled={pending} onClick={() => go(() => respondFriendRequest(friendshipId, true))}>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" onClick={() => go("Friends", () => respondFriendRequest(friendshipId, true))}>
           Accept
         </Button>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => go(() => respondFriendRequest(friendshipId, false))}>
+        <Button size="sm" variant="ghost" onClick={() => go("Declined", () => respondFriendRequest(friendshipId, false))}>
           Decline
         </Button>
+        {err}
       </div>
     );
   }
   if (kind === "outgoing") {
     return (
-      <Button size="sm" variant="ghost" disabled={pending} onClick={() => go(() => cancelFriendRequest(friendshipId))}>
-        Cancel
-      </Button>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={() => go("Canceled", () => cancelFriendRequest(friendshipId))}>
+          Cancel
+        </Button>
+        {err}
+      </div>
     );
   }
   return <FriendMenu userId={userId} username={username} isFriend />;
 }
 
 export function UnblockButton({ userId }: { userId: string }) {
-  const [pending, start] = useTransition();
+  const [done, setDone] = useOptimistic(false);
+  const [, start] = useTransition();
+  if (done) return <Settled label="Unblocked" />;
   return (
-    <Button size="sm" variant="ghost" disabled={pending} onClick={() => start(async () => void (await unblockUser(userId)))}>
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() =>
+        start(async () => {
+          setDone(true);
+          await unblockUser(userId);
+        })
+      }
+    >
       Unblock
     </Button>
   );
@@ -142,36 +184,37 @@ export function UnblockButton({ userId }: { userId: string }) {
 export function FriendMenu({ userId, username, isFriend }: { userId: string; username: string; isFriend: boolean }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const go = (fn: () => Promise<{ ok: boolean; error?: string }>, confirmText: string) => {
-    if (!window.confirm(confirmText)) return;
+  const [dialog, ask] = useConfirm();
+  const go = async (fn: () => Promise<{ ok: boolean; error?: string }>, confirm: { title: string; body: string; confirm: string }) => {
+    if (!(await ask({ ...confirm, danger: true }))) return;
     setError(null);
     start(async () => {
       const res = await fn();
       if (!res.ok) setError(res.error ?? "Something went wrong.");
     });
   };
-  const item = "rounded-[8px] px-3 py-2.5 text-sm outline-none cursor-pointer data-[highlighted]:bg-white/[0.06]";
   return (
     <>
+      {dialog}
       {error ? <span className="sr-only" role="alert">{error}</span> : null}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
           disabled={pending}
-          className="h-10 w-10 inline-flex shrink-0 items-center justify-center rounded-full text-fg-2 hover:text-fg hover:bg-white/[0.07]"
+          className="h-11 w-11 inline-flex shrink-0 items-center justify-center rounded-full text-fg-2 hover:text-fg hover:bg-white/[0.07]"
           aria-label={`More options for @${username}`}
         >
           <MoreHorizontal size={19} />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-44 rounded-[12px] border border-white/10 bg-menu/95 backdrop-blur-xl p-1 shadow-xl">
+          <DropdownMenu.Content align="end" sideOffset={6} className={menuContent}>
             {isFriend ? (
-              <DropdownMenu.Item className={item} onSelect={() => go(() => removeFriend(userId), `Remove @${username} as a friend?`)}>
+              <DropdownMenu.Item className={menuItem} onSelect={() => void go(() => removeFriend(userId), { title: `Remove @${username}?`, body: "You can send a friend request again later.", confirm: "Remove friend" })}>
                 Remove friend
               </DropdownMenu.Item>
             ) : null}
             <DropdownMenu.Item
-              className={`${item} text-danger`}
-              onSelect={() => go(() => blockUser(userId), `Block @${username}? You won’t see each other’s lifts, profiles or activity.`)}
+              className={menuDanger}
+              onSelect={() => void go(() => blockUser(userId), { title: `Block @${username}?`, body: "You won’t see each other’s lifts, profiles or activity. You can unblock them from Friends.", confirm: "Block" })}
             >
               Block
             </DropdownMenu.Item>

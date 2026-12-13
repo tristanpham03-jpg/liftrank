@@ -136,7 +136,7 @@ export function MyExercisesList({
         aria-label={`Favorite ${e.name}`}
         className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-2 hover:text-fg"
       >
-        <Star size={17} className={cn(favs.has(e.id) && "fill-current text-pearl")} aria-hidden />
+        <Star key={favs.has(e.id) ? "on" : "off"} size={17} className={cn(favs.has(e.id) && "pop-in fill-current text-pearl")} aria-hidden />
       </button>
       <button
         type="button"

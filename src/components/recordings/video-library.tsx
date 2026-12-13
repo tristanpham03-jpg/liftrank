@@ -6,6 +6,7 @@ import { Check, Download, Play, Trash2, Video, X } from "lucide-react";
 import { deleteRecordings, getPlaybackUrl, getSaveUrls, listLibrary } from "@/app/(app)/recordings/actions";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
+import { MORPH, morph, morphBack, SwapIcon } from "@/components/ui/motion";
 import { formatBytes, formatDuration } from "@/lib/recordings/limits";
 import { BROWSER_SAVE_MAX, groupLibrary, LIBRARY_BATCH, type LibraryPage, type LibraryRecording, type LibrarySession, type SaveItem } from "@/lib/recordings/library";
 import { downloadAll, fetchForShare, saveInApp, saveMode, shareFiles } from "@/lib/recordings/save";
@@ -80,9 +81,12 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
       }))
     )
       return;
-    setBusy(true);
+    // Gone from the screen at once (they come back if the server says no).
     setError(null);
     setNotice(null);
+    setItems((all) => all.filter((r) => !ids.includes(r.id)));
+    setWatching((w) => (w && ids.includes(w.id) ? null : w));
+    setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
     const gone: string[] = [];
     let failure: string | null = null;
     for (let i = 0; i < ids.length; i += LIBRARY_BATCH) {
@@ -93,13 +97,12 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
       }
       gone.push(...res.data.deleted);
     }
-    setBusy(false);
-    setItems((all) => all.filter((r) => !gone.includes(r.id)));
     for (const id of gone) emit({ type: "removed", id });
-    setWatching((w) => (w && gone.includes(w.id) ? null : w));
-    setSelected((prev) => new Set([...prev].filter((id) => !gone.includes(id))));
-    if (failure ?? gone.length < ids.length) setError(failure ?? `${ids.length - gone.length} couldn't be deleted. Try again.`);
-    else setNotice(gone.length === 1 ? "Video deleted." : `${gone.length} videos deleted.`);
+    const kept = list.filter((r) => !gone.includes(r.id));
+    if (kept.length) {
+      setItems((all) => [...all, ...kept.filter((r) => !all.some((x) => x.id === r.id))].sort((x, y) => y.created_at.localeCompare(x.created_at)));
+      setError(failure ?? `${kept.length} couldn't be deleted. Try again.`);
+    } else setNotice(gone.length === 1 ? "Video deleted." : `${gone.length} videos deleted.`);
   };
 
   const save = async (ids: string[]) => {
@@ -201,7 +204,7 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
                     r={r}
                     selecting={selecting}
                     selected={selected.has(r.id)}
-                    onPress={() => (selecting ? toggle([r.id], !selected.has(r.id)) : r.status === "ready" ? setWatching(r) : void remove([r.id]))}
+                    onPress={(el) => (selecting ? toggle([r.id], !selected.has(r.id)) : r.status === "ready" ? morph(el, () => setWatching(r)) : void remove([r.id]))}
                   />
                 ))}
               </ul>
@@ -216,14 +219,14 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
         </Button>
       ) : null}
       {!selecting && !share && error ? <p className="mt-3 text-sm text-danger" role="alert">{error}</p> : null}
-      {!selecting && !share && notice ? <p className="mt-3 text-sm text-fg-2" role="status">{notice}</p> : null}
+      {!selecting && !share && notice ? <Confirmed key={notice} text={notice} className="mt-3" /> : null}
 
       {selecting || share ? (
         <>
           <div className="h-28" aria-hidden />
           <div className="fixed inset-x-0 bottom-[calc(var(--nav-height)+12px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
             <div className="glass w-full max-w-[520px] rounded-[20px] p-2.5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.7)]" data-testid="library-actions">
-              {error ? <p className="px-2 pb-2 text-[13px] text-danger" role="alert">{error}</p> : notice ? <p className="px-2 pb-2 text-[13px] text-fg-2" role="status">{notice}</p> : null}
+              {error ? <p className="px-2 pb-2 text-[13px] text-danger" role="alert">{error}</p> : notice ? <Confirmed key={notice} text={notice} className="mx-auto mb-2" /> : null}
               {share ? (
                 share.files ? (
                   <Button block onClick={() => void openShare()} data-testid="library-share">
@@ -258,7 +261,7 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
       {watching ? (
         <Player
           r={watching}
-          onClose={() => setWatching(null)}
+          onClose={() => morphBack(document.querySelector<HTMLElement>(`[data-rec="${watching.id}"]`), () => setWatching(null))}
           onDelete={() => void remove([watching.id])}
           onSave={() => {
             setWatching(null);
@@ -270,14 +273,25 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
   );
 }
 
-function Tile({ r, selecting, selected, onPress }: { r: LibraryRecording; selecting: boolean; selected: boolean; onPress: () => void }) {
+/** A finished save or delete: a check that pulses once. */
+function Confirmed({ text, className }: { text: string; className?: string }) {
+  return (
+    <p className={cn("pulse-ok flex w-fit items-center gap-2 rounded-full bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-medium", className)} role="status">
+      <Check size={14} className="text-success" aria-hidden />
+      {text}
+    </p>
+  );
+}
+
+function Tile({ r, selecting, selected, onPress }: { r: LibraryRecording; selecting: boolean; selected: boolean; onPress: (el: HTMLElement) => void }) {
   const name = r.title ?? r.exercise?.name ?? "Recording";
   const detail = r.status !== "ready" ? "Upload interrupted" : r.set ? setLabel(r.set, false) : r.title && r.exercise ? r.exercise.name : r.draft_ref ? "Current workout" : null;
   return (
     <li>
       <button
         type="button"
-        onClick={onPress}
+        onClick={(e) => onPress(e.currentTarget)}
+        data-rec={r.id}
         aria-pressed={selecting ? selected : undefined}
         aria-label={selecting ? `${name}${detail ? `, ${detail}` : ""}` : r.status === "ready" ? `Play ${name}` : `Remove interrupted upload of ${name}`}
         data-testid="library-item"
@@ -288,20 +302,21 @@ function Tile({ r, selecting, selected, onPress }: { r: LibraryRecording; select
         )}
       >
         <div className="flex items-start justify-between">
-          <span className={cn("flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-fg-2", r.status !== "ready" && "text-warning")}>
-            {r.status === "ready" ? <Play size={15} aria-hidden className="translate-x-px" /> : <Video size={15} aria-hidden />}
+          {/* Play becomes a check when you select it: same place, blurring from one to the other. */}
+          <span
+            className={cn(
+              "flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200",
+              selecting && selected ? "bg-accent text-accent-ink" : selecting ? "bg-white/[0.08] text-fg-3 ring-1 ring-inset ring-white/25" : "bg-white/[0.08] text-fg-2",
+              r.status !== "ready" && !selecting && "text-warning",
+            )}
+          >
+            <SwapIcon
+              on={selecting}
+              off={r.status === "ready" ? <Play size={15} className="translate-x-px" /> : <Video size={15} />}
+              onIcon={<Check size={15} strokeWidth={3} className={cn("transition-opacity", !selected && "opacity-0")} />}
+            />
           </span>
-          {selecting ? (
-            <span
-              aria-hidden
-              className={cn(
-                "flex h-6 w-6 items-center justify-center rounded-full border",
-                selected ? "border-transparent bg-accent text-accent-ink" : "border-white/30 bg-black/20",
-              )}
-            >
-              {selected ? <Check size={14} strokeWidth={3} /> : null}
-            </span>
-          ) : r.duration_s && r.status === "ready" ? (
+          {r.duration_s && r.status === "ready" ? (
             <span className="num rounded-full bg-black/30 px-2 py-0.5 text-[12px] text-fg-2">{formatDuration(Number(r.duration_s))}</span>
           ) : null}
         </div>
@@ -334,6 +349,7 @@ function Player({ r, onClose, onDelete, onSave }: { r: LibraryRecording; onClose
           className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100%-24px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col rounded-[22px] border border-white/10 bg-sheet/95 p-4 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-2xl outline-none"
           aria-describedby={undefined}
           data-testid="library-player"
+          style={{ viewTransitionName: MORPH }}
         >
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="min-w-0">

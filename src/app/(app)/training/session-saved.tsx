@@ -19,9 +19,9 @@ export function SessionSaved({ summary }: { summary: SavedSummary }) {
   const [shown, setShown] = useState(summary.prs);
   const [, start] = useTransition();
   return (
-    <section className="glass-flat mb-4 overflow-hidden rounded-[16px]" role="status" aria-label="Session saved" data-testid="session-saved">
+    <section className="reveal-mask glass-flat mb-4 overflow-hidden rounded-[16px]" role="status" aria-label="Session saved" data-testid="session-saved">
       <p className="flex items-center gap-2 px-3.5 py-3 text-[15px]">
-        <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-success/90 text-on-success">
+        <span aria-hidden className="pulse-ok flex h-6 w-6 items-center justify-center rounded-full bg-success/90 text-on-success [animation-delay:260ms]">
           <Check size={14} strokeWidth={3} />
         </span>
         <span className="min-w-0 flex-1">
@@ -32,8 +32,8 @@ export function SessionSaved({ summary }: { summary: SavedSummary }) {
           View
         </Link>
       </p>
-      {shown.map((pr) => (
-        <div key={pr.setId} className="border-t border-white/[0.07] px-3.5 py-3" data-testid="pr-prompt">
+      {shown.map((pr, i) => (
+        <div key={pr.setId} className="animate-rise border-t border-white/[0.07] px-3.5 py-3" style={{ animationDelay: `${360 + i * 80}ms` }} data-testid="pr-prompt">
           <p className="text-sm font-semibold">New {pr.exerciseName} PR!</p>
           <p className="text-sm text-fg-2">Add this lift to your leaderboard?</p>
           <div className="mt-2 flex gap-2">

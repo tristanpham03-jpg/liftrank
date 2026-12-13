@@ -18,7 +18,7 @@ export function Reactions({ activityId, counts, mine }: { activityId: string; co
   });
 
   return (
-    <div className="mt-2 flex gap-1.5">
+    <div className="mt-2 flex gap-2">
       {EMOJI.map((e) => {
         const on = state.mine.includes(e);
         const n = state.counts[e] ?? 0;
@@ -35,11 +35,11 @@ export function Reactions({ activityId, counts, mine }: { activityId: string; co
               })
             }
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 h-7 text-sm transition-colors",
+              "inline-flex h-9 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-sm transition-colors active:scale-95",
               on ? "border-white/30 bg-white/[0.1] text-fg" : "border-white/10 hover:border-fg-3/60",
             )}
           >
-            <span aria-hidden>{e}</span>
+            <span aria-hidden key={on ? "on" : "off"} className={on ? "pop-in inline-block" : "inline-block"}>{e}</span>
             {n ? <span className="tabular text-xs text-fg-2">{n}</span> : null}
           </button>
         );
