@@ -37,3 +37,7 @@ export type RecordingUsage = { used_bytes: number; reserved_bytes: number; count
 
 export const RECORDING_COLUMNS =
   "id, exercise_id, status, bytes, reserved_bytes, duration_s, width, height, title, note, recorded_at, created_at, session_id, training_set_id, draft_ref, set:training_sets(id, local_date, set_number, side, entered_weight, entered_unit, reps, rir)";
+
+/** The library also needs the set's workout, for recordings attached only through a set. */
+export const LIBRARY_COLUMNS =
+  "id, exercise_id, status, bytes, reserved_bytes, duration_s, width, height, title, note, recorded_at, created_at, session_id, training_set_id, draft_ref, set:training_sets(id, local_date, set_number, side, entered_weight, entered_unit, reps, rir, session_id), exercise:exercises(name, slug)";
