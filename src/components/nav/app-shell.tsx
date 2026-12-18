@@ -13,9 +13,11 @@ import { NavSpeed } from "./nav-speed";
 import { NavHistory } from "./nav-history";
 import { NativeOpenHandler } from "./native-open-handler";
 import { OfflineBanner } from "./offline-banner";
+import { SessionPill } from "./session-pill";
+import { useCurrentSession, type CurrentSession } from "@/lib/current-session";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
-type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; children: React.ReactNode };
+type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; children: React.ReactNode };
 
 // Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
 // page) is the emphasized tab. Competition is one tab, Boards, which
@@ -35,8 +37,10 @@ function isActive(pathname: string, match: string[]) {
   return match.some((m) => pathname === m || pathname.startsWith(m.endsWith("/") ? m : `${m}/`));
 }
 
-export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, children }: Props) {
+export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, children }: Props) {
   const pathname = usePathname();
+  // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
+  const pill = Boolean(useCurrentSession()) && pathname !== "/training";
   // Straight to your profile page (/profile would redirect there: one extra round trip on every visit).
   const profileHref = `/u/${encodeURIComponent(username)}`;
 
@@ -98,10 +102,12 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
             </Link>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[600px] px-4 pb-nav md:pb-16 md:pt-10">
+        <main className={cn("mx-auto w-full max-w-[600px] px-4 md:pb-16 md:pt-10", pill ? "pb-[calc(var(--nav-height)+var(--safe-bottom)+100px)] md:pb-24" : "pb-nav")}>
           <UploadProvider enabled={recordings}>{children}</UploadProvider>
         </main>
       </div>
+
+      <SessionPill server={session} />
 
       {/* Mobile: floating frosted tab bar */}
       <nav

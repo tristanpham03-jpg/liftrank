@@ -2,6 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-17 Workout: improved-set arrow, floating current session: branch `ui-refresh`
+- A green ↑ pops into the reps field when a set beats the same set last time: higher estimated 1RM for loaded lifts (more weight, or more reps at the weight), more reps for bodyweight; equal is not better. `beatsPrevious` in `lib/training.ts`, unit-tested.
+- Floating "current session" pill above the tab bar on every page but the workout itself (bottom-right on desktop): day name, time since Start, sets done, Resume. Seeded by the app layout (one extra query, the active session), kept current by the workout screen (`lib/current-session.ts`), cleared on End/Discard and when the app returns to the foreground after the session ended elsewhere. Steps aside for the keyboard like the set timer. Pages get extra bottom padding while it shows.
+- Checked: typecheck, lint, 115 unit; new Playwright flow Z (arrow, pill on soft and hard navigation, tap to resume, gone after End), plus flows M, M2, N, P, T, W, X locally: 8 passed, 4 skipped (iOS/WebKit setups). Not on a real iPhone yet.
+- Palette experiments (`design-previews/palette-*.html`): the owner keeps the current colours.
+
 ## 2026-12-12 UI pass 2: branch `ui-refresh`
 - Segmented controls share one sliding pill (`Glider` in `components/ui/motion.tsx`, `.glide` in CSS): Settings tabs and choices, Boards scope and Submit-lift mode (`TabLinks`, now a client component that moves on tap before the page arrives), Progress week, chart metric/side/range, lb/kg. Reduced motion snaps.
 - Reactions: 44 px targets, emoji pops when added. Favorite star pops.

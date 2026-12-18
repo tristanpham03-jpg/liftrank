@@ -261,3 +261,15 @@ export function formatSet(
 
 /** Exercises that can be ranked on boards (training-only ones, like Bicep Supination, can't). */
 export const isRankable = (e: { ranking_method: string }) => e.ranking_method !== "none";
+
+/**
+ * Whether a set beats the same set last time: a higher estimated one-rep max for loaded lifts (more weight,
+ * or more reps at the same weight), more reps for bodyweight. Weights are in the same unit. Equal is not better.
+ */
+export function beatsPrevious(bodyweight: boolean, prev: { weight: number | null; reps: number } | null, cur: { weight: number | null; reps: number }): boolean {
+  if (!prev || !(cur.reps > 0)) return false;
+  if (bodyweight) return cur.reps > prev.reps;
+  if (prev.weight == null || cur.weight == null || !(cur.weight > 0)) return false;
+  const e1rm = (w: number, r: number) => (r === 1 ? w : (w * (30 + r)) / 30);
+  return e1rm(cur.weight, cur.reps) > e1rm(prev.weight, prev.reps) + 1e-6;
+}

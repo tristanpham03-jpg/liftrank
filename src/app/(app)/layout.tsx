@@ -9,13 +9,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // The freshness stamp describes what this render saw; the client compares it later to decide whether cached pages need a refresh.
   const supabase = await createClient();
   const userId = await getUserId();
-  const [profile, unread, stamp] = await Promise.all([
+  const [profile, unread, stamp, { data: active }] = await Promise.all([
     requireProfile(),
     rpc<number>(supabase, "unread_notification_count").catch(() => 0),
     userId ? freshnessStamp(supabase, userId).catch(() => "") : Promise.resolve(""),
+    // The workout in progress, for the floating pill on every other page.
+    userId
+      ? supabase.from("training_sessions").select("id, day_name, started_at").eq("user_id", userId).eq("status", "active").maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const session = active ? { id: active.id as string, name: active.day_name as string, startedAt: Date.parse(active.started_at as string) } : null;
   return (
-    <AppShell username={profile.username} userId={profile.id} displayName={profile.display_name} avatarPath={profile.avatar_path} unread={unread} stamp={stamp} recordings={recordingsEnabled()}>
+    <AppShell username={profile.username} userId={profile.id} displayName={profile.display_name} avatarPath={profile.avatar_path} unread={unread} stamp={stamp} recordings={recordingsEnabled()} session={session}>
       {children}
     </AppShell>
   );
