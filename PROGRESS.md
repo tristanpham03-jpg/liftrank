@@ -2,11 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## 2026-12-18 Saved workouts show the improved-set arrow
+## 2026-12-18 What improved, in words; pill steps aside for pinned buttons
 
-- `training/sessions/[id]`: each set that beat the same set (number and side) from the previous earlier day of that exercise gets the green ↑, using `previousFor(..., session.local_date)` and `beatsPrevious`, the same rule as the live logger.
-- Flow Z now opens the saved workout and checks exactly one arrow (185 × 6 over 185 × 5; 195 × 3 gets none). Passed on local dev; typecheck, lint, 115 unit tests clean.
-
+- The green ↑ is replaced by a change tag: a green "+10 lb" / "+1 rep" chip, with any drop in plain grey ("−2 reps"). `setImprovement` in `lib/training.ts` decides: shown when the set is heavier than the same set last time, or a better set overall (`beatsPrevious`); bodyweight: more reps. `components/training/change-tag.tsx` renders it.
+- Live logger: the tag sits on a line under the set row (the row grid has no spare width). Saved workout (`training/sessions/[id]`): after the set, compared with the previous earlier day via `previousFor(..., session.local_date)`.
+- Bug found by flow T (also on prod): the floating session pill covered pinned bottom buttons (Submit lift, Save settings, video selection bar). Those bars now carry `.bottom-action`, and `body:has(.bottom-action) .session-pill` hides the pill. Short forms without a pinned bar (New group) still need a scroll to bring their button above the pill; flow T now scrolls there.
+- Checks: typecheck, lint, 116 unit tests; flows Z, M, N, P, T, W, X, H on local dev: 9 passed.
 ## 2026-12-17 Workout: improved-set arrow, floating current session: branch `ui-refresh`
 - A green ↑ pops into the reps field when a set beats the same set last time: higher estimated 1RM for loaded lifts (more weight, or more reps at the weight), more reps for bodyweight; equal is not better. `beatsPrevious` in `lib/training.ts`, unit-tested.
 - Floating "current session" pill above the tab bar on every page but the workout itself (bottom-right on desktop): day name, time since Start, sets done, Resume. Seeded by the app layout (one extra query, the active session), kept current by the workout screen (`lib/current-session.ts`), cleared on End/Discard and when the app returns to the foreground after the session ended elsewhere. Steps aside for the keyboard like the set timer. Pages get extra bottom padding while it shows.

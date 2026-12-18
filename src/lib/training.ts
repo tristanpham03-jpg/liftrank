@@ -273,3 +273,19 @@ export function beatsPrevious(bodyweight: boolean, prev: { weight: number | null
   const e1rm = (w: number, r: number) => (r === 1 ? w : (w * (30 + r)) / 30);
   return e1rm(cur.weight, cur.reps) > e1rm(prev.weight, prev.reps) + 1e-6;
 }
+
+/** How a set changed against the same set last time, in the viewer's unit: `weight` and `reps` deltas (either may be negative). */
+export type SetChange = { weight: number; reps: number };
+
+/**
+ * The change to show on a set, or null when it didn't go up. Shown when it's heavier than last time, or a better set
+ * overall (beatsPrevious); a heavier set with fewer reps still shows (+10 lb, −2 reps). Bodyweight: more reps only.
+ */
+export function setImprovement(bodyweight: boolean, prev: { weight: number | null; reps: number } | null, cur: { weight: number | null; reps: number }): SetChange | null {
+  if (!prev || !(cur.reps > 0)) return null;
+  const reps = cur.reps - prev.reps;
+  if (bodyweight) return reps > 0 ? { weight: 0, reps } : null;
+  if (prev.weight == null || cur.weight == null || !(cur.weight > 0)) return null;
+  const weight = Math.round((cur.weight - prev.weight) * 100) / 100;
+  return weight > 0 || beatsPrevious(false, prev, cur) ? { weight, reps } : null;
+}

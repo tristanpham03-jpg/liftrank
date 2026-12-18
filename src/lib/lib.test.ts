@@ -1008,3 +1008,21 @@ describe("beatsPrevious (green arrow during a session)", () => {
     expect(beatsPrevious(true, { weight: null, reps: 8 }, { weight: null, reps: 8 })).toBe(false);
   });
 });
+
+describe("setImprovement (what went up since last time)", () => {
+  it("names the change when a set is heavier or better overall", async () => {
+    const { setImprovement } = await import("./training");
+    const prev = { weight: 185, reps: 5 };
+    expect(setImprovement(false, prev, { weight: 185, reps: 6 })).toEqual({ weight: 0, reps: 1 });
+    expect(setImprovement(false, prev, { weight: 195, reps: 5 })).toEqual({ weight: 10, reps: 0 });
+    expect(setImprovement(false, prev, { weight: 205, reps: 3 })).toEqual({ weight: 20, reps: -2 });
+    expect(setImprovement(false, prev, { weight: 195, reps: 3 })).toEqual({ weight: 10, reps: -2 }); // heavier still shows
+    expect(setImprovement(false, prev, { weight: 175, reps: 8 })).toEqual({ weight: -10, reps: 3 }); // lighter but better overall
+    expect(setImprovement(false, prev, { weight: 135, reps: 6 })).toBeNull(); // lighter and worse
+    expect(setImprovement(false, prev, { weight: 185, reps: 5 })).toBeNull(); // same
+    expect(setImprovement(false, null, { weight: 195, reps: 5 })).toBeNull();
+    expect(setImprovement(false, prev, { weight: 187.5, reps: 5 })).toEqual({ weight: 2.5, reps: 0 });
+    expect(setImprovement(true, { weight: null, reps: 8 }, { weight: null, reps: 10 })).toEqual({ weight: 0, reps: 2 });
+    expect(setImprovement(true, { weight: null, reps: 8 }, { weight: null, reps: 7 })).toBeNull();
+  });
+});

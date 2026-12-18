@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { ArrowUp, Check, ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
+import { Check, ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
 import { deleteRecording, listRecordings, updateRecording } from "@/app/(app)/recordings/actions";
 import { AddRecordingDialog, type TargetOption } from "@/components/recordings/add-recording";
 import { useUploads } from "@/components/recordings/upload-manager";
@@ -17,6 +17,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { cn } from "@/lib/cn";
 import { shortDay, todayLocal } from "@/lib/dates";
 import { formatNumber } from "@/lib/scoring";
+import { ChangeTag } from "@/components/training/change-tag";
 import {
   EMPTY_ROW,
   alsoOption,
@@ -40,7 +41,7 @@ import {
   type RoutineItem,
   type RowValues,
 } from "@/lib/session";
-import { beatsPrevious, formatSet, setWeight, type Side, type TrainingSet } from "@/lib/training";
+import { formatSet, setImprovement, setWeight, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
@@ -1116,10 +1117,10 @@ function SessionRow({
   const label = `Set ${n}${side ? ` ${side}` : ""}`;
   // Done = weight and reps in (reps alone for bodyweight): the set number turns into a filled badge.
   const done = Boolean(values.r.trim() && (bodyweight || values.w.trim()));
-  // Beats the same set last time: a green arrow in the reps field.
-  const improved =
-    done &&
-    beatsPrevious(bodyweight, previous ? { weight: prevWeight, reps: previous.reps } : null, { weight: values.w.trim() ? Number(values.w) : null, reps: Number(values.r) });
+  // Went up since the same set last time: "+10 lb" / "+1 rep" under the row.
+  const change = done
+    ? setImprovement(bodyweight, previous ? { weight: prevWeight, reps: previous.reps } : null, { weight: values.w.trim() ? Number(values.w) : null, reps: Number(values.r) })
+    : null;
   const focus = (key: string | null) => key && document.querySelector<HTMLInputElement>(`[data-focus="${key}"]`)?.focus();
   return (
     <li
@@ -1195,16 +1196,6 @@ function SessionRow({
             aria-invalid={Boolean(error) && !values.r}
             className={cn(input, !values.r && hollow)}
           />
-          {improved ? (
-            <span
-              className="pop-in pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-success"
-              role="img"
-              aria-label={`${label} beats last time`}
-              data-testid="set-improved"
-            >
-              <ArrowUp size={15} strokeWidth={2.8} aria-hidden />
-            </span>
-          ) : null}
         </div>
         {/* RIR: optional and secondary. Blank means "not recorded", which is not 0, so the hint is a dash, not a 0. */}
         <input
@@ -1224,6 +1215,7 @@ function SessionRow({
           className={cn(input, "text-base font-medium text-fg-2", !values.rir && hollow)}
         />
       </div>
+      {change ? <ChangeTag change={change} unit={unit} className="pop-in pb-1 pl-8 pt-0.5 @max-3xs:pl-0.5" /> : null}
       {error ? <p className="pb-1 pl-7 text-[13px] text-danger">{error}</p> : null}
     </li>
   );

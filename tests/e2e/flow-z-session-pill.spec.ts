@@ -30,17 +30,20 @@ test("Flow Z: improved-set arrow and the floating current-session pill", async (
   await page.getByRole("button", { name: "Start Upper" }).first().click();
   const card = page.locator("main section").filter({ has: page.getByRole("link", { name: "Barbell Bench Press", exact: true }) });
 
-  // 1. Green arrow: set 1 beats 185 × 5, set 2 only matches it; the arrow follows edits.
+  // 1. What went up, in words: follows edits; heavier with fewer reps shows both; lighter and worse shows nothing.
+  const setRow = (n: number) => card.locator("li").filter({ has: page.getByLabel(`Set ${n} reps`) });
   await card.getByLabel("Set 1 weight (lb)").fill("195");
   await card.getByLabel("Set 1 reps").fill("5");
   await card.getByLabel("Set 2 weight (lb)").fill("185");
   await card.getByLabel("Set 2 reps").fill("5");
-  await expect(card.getByRole("img", { name: "Set 1 beats last time" })).toBeVisible();
-  await expect(card.getByRole("img", { name: "Set 2 beats last time" })).toHaveCount(0);
+  await expect(setRow(1).getByTestId("set-improved")).toHaveText(/\+10 lb/);
+  await expect(setRow(2).getByTestId("set-improved")).toHaveCount(0); // matching isn't beating
   await card.getByLabel("Set 2 reps").fill("6");
-  await expect(card.getByRole("img", { name: "Set 2 beats last time" })).toBeVisible();
-  await card.getByLabel("Set 1 reps").fill("3"); // 195 × 3 estimates lower than 185 × 5
-  await expect(card.getByRole("img", { name: "Set 1 beats last time" })).toHaveCount(0);
+  await expect(setRow(2).getByTestId("set-improved")).toHaveText(/\+1 rep/);
+  await card.getByLabel("Set 1 reps").fill("3");
+  await expect(setRow(1).getByTestId("set-improved")).toHaveText(/\+10 lb.*−2 reps/);
+  await card.getByLabel("Set 1 weight (lb)").fill("135"); // lighter and worse
+  await expect(setRow(1).getByTestId("set-improved")).toHaveCount(0);
   await page.waitForTimeout(800); // autosave
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // keyboard down: the tab bar comes back
 
@@ -54,6 +57,10 @@ test("Flow Z: improved-set arrow and the floating current-session pill", async (
   await expect(pill).not.toContainText("0:00"); // elapsed since Start, not since the app loaded
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leaderboards" }).click();
   await expect(pill).toBeVisible();
+  // A page with its own pinned button (Submit lift) keeps that spot: no pill there.
+  await page.goto("/lift/new");
+  await expect(page.getByRole("button", { name: "Submit lift" })).toBeVisible();
+  await expect(pill).toBeHidden();
   // A full load (server-seeded) shows it too.
   await page.goto("/friends");
   await expect(pill).toContainText("Upper");
@@ -64,11 +71,11 @@ test("Flow Z: improved-set arrow and the floating current-session pill", async (
   // 3. Saved: the pill is gone everywhere.
   await page.getByRole("button", { name: "End and save session" }).click();
   await expect(page).toHaveURL(/saved=/);
-  // 4. The saved workout's page marks the same set (185 × 6 beat 185 × 5; 195 × 3 did not).
+  // 4. The saved workout's page tags the same set (185 × 6 is +1 rep on 185 × 5; 135 × 3 gets nothing).
   const savedId = new URL(page.url()).searchParams.get("saved");
   await page.goto(`/training/sessions/${savedId}`);
   await expect(page.getByTestId("set-improved")).toHaveCount(1);
-  await expect(page.getByRole("listitem").filter({ has: page.getByTestId("set-improved") })).toContainText("185");
+  await expect(page.getByRole("listitem").filter({ has: page.getByTestId("set-improved") })).toContainText(/185 lb × 6.*\+1 rep/);
   await page.goto("/training");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/progress$/);

@@ -65,6 +65,8 @@ test("Flow T: Back returns to the real previous page with its state", async ({ p
   await page.goto("/groups");
   await page.goto("/groups/new");
   await page.getByLabel("Group name").fill("Back Crew");
+  // An earlier step left a workout running: its floating pill sits over the bottom of this short form until you scroll.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole("button", { name: "Create group" }).click();
   await expect(page.getByRole("heading", { name: "Back Crew" })).toBeVisible();
   await back(page).click();

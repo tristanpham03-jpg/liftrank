@@ -193,7 +193,7 @@ export function TrainingDay(props: Props) {
             )}
             <FormMessage>{error}</FormMessage>
             {/* Always in reach on phones: floats above the tab bar while scrolling a long day. */}
-            <div className="sticky bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] z-20 -mx-4 mt-4 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px)] px-4 pt-3 pb-1 md:static md:mx-0 md:bg-none md:px-0 md:pt-0">
+            <div className="bottom-action sticky bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] z-20 -mx-4 mt-4 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px)] px-4 pt-3 pb-1 md:static md:mx-0 md:bg-none md:px-0 md:pt-0">
               <Button size="lg" block disabled={pending} onClick={begin}>
                 <Play size={17} aria-hidden /> {pending ? "Starting…" : `Start ${day.name}`}
               </Button>
@@ -442,7 +442,7 @@ function DayEditor({
       <p className="px-1 text-[13px] text-fg-3">Removing or replacing an exercise keeps all its logged sets in your history. Alternatives each keep their own history.</p>
       <FormMessage>{error}</FormMessage>
       {/* Save / Cancel stay in reach while editing a long day. */}
-      <div className="sticky bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] z-20 -mx-4 flex gap-2 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px)] px-4 pt-3 pb-1 md:bottom-4 md:mx-0 md:px-0">
+      <div className="bottom-action sticky bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] z-20 -mx-4 flex gap-2 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px)] px-4 pt-3 pb-1 md:bottom-4 md:mx-0 md:px-0">
         <Button
           className="flex-1"
           disabled={pending}

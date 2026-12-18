@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUp, ChevronRight, Clapperboard } from "lucide-react";
+import { ChevronRight, Clapperboard } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/misc";
 import { getCatalog, requireProfile } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { beatsPrevious, formatSet, setWeight, type TrainingSet } from "@/lib/training";
+import { formatSet, setImprovement, setWeight, type TrainingSet } from "@/lib/training";
+import { ChangeTag } from "@/components/training/change-tag";
 import { previousFor } from "@/lib/training-previous";
 import { SessionAddRecording } from "@/components/recordings/session-add-recording";
 import { recordingsEnabled } from "@/lib/recordings/r2";
@@ -65,9 +66,9 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           if (!ex) return null;
           const mine = sets.filter((s) => s.exercise_id === exId);
           const bodyweight = ex.ranking_method === "max_reps";
-          const improved = (s: TrainingSet) => {
+          const change = (s: TrainingSet) => {
             const prev = (previous[exId]?.[s.side ?? "both"] ?? []).find((p) => p.set_number === s.set_number);
-            return beatsPrevious(bodyweight, prev ? { weight: setWeight(prev, unit), reps: prev.reps } : null, { weight: setWeight(s, unit), reps: s.reps });
+            return setImprovement(bodyweight, prev ? { weight: setWeight(prev, unit), reps: prev.reps } : null, { weight: setWeight(s, unit), reps: s.reps });
           };
           return (
             <section key={exId} className="glass-flat overflow-hidden rounded-[18px]" aria-label={ex.name}>
@@ -93,13 +94,12 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                       {s.set_number}
                       {s.side ? <span className="ml-0.5 text-[11px] font-medium">{s.side === "left" ? "L" : "R"}</span> : null}
                     </span>
-                    <span className="num flex flex-1 items-center gap-1.5 text-[17px]">
+                    <span className="num flex flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[17px]">
                       {formatSet(s, ex.ranking_method, unit, { withUnit: true, convention: ex.weight_convention })}
-                      {improved(s) ? (
-                        <span className="text-success" role="img" aria-label="Beat the workout before" data-testid="set-improved">
-                          <ArrowUp size={15} strokeWidth={2.8} />
-                        </span>
-                      ) : null}
+                      {(() => {
+                        const c = change(s);
+                        return c ? <ChangeTag change={c} unit={unit} /> : null;
+                      })()}
                     </span>
                     {s.rir != null ? <span className="text-[13px] text-fg-2">{s.rir} RIR</span> : null}
                   </li>

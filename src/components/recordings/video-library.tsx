@@ -224,7 +224,7 @@ export function VideoLibrary({ initial }: { initial: LibraryPage }) {
       {selecting || share ? (
         <>
           <div className="h-28" aria-hidden />
-          <div className="fixed inset-x-0 bottom-[calc(var(--nav-height)+12px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
+          <div className="bottom-action fixed inset-x-0 bottom-[calc(var(--nav-height)+12px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
             <div className="glass w-full max-w-[520px] rounded-[20px] p-2.5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.7)]" data-testid="library-actions">
               {error ? <p className="px-2 pb-2 text-[13px] text-danger" role="alert">{error}</p> : notice ? <Confirmed key={notice} text={notice} className="mx-auto mb-2" /> : null}
               {share ? (

@@ -227,7 +227,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
 
       {/* Unsaved changes from any tab: one Save, floating above the tab bar. */}
       {dirty || msg ? (
-        <div className="sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+8px)] z-20 mt-8 space-y-3 md:bottom-4">
+        <div className="bottom-action sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+8px)] z-20 mt-8 space-y-3 md:bottom-4">
           {msg?.tone === "success" ? (
             <p key={msg.text + String(saved)} className="pulse-ok glass mx-auto mb-2 flex w-fit items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium" role="status">
               <Check size={16} className="text-success" aria-hidden />
