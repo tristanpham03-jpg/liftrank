@@ -441,7 +441,7 @@ select:focus-visible {
     transition-delay: 0s;
   }
   /* The set timer sits above the tab bar: it steps aside for the keyboard the same way. */
-  body:has(main :is(input:not([type="checkbox"], [type="radio"], [type="date"]), textarea):focus) .set-timer {
+  body:has(main :is(input:not([type="checkbox"], [type="radio"], [type="date"]), textarea):focus) :is(.set-timer, .session-pill) {
     visibility: hidden;
   }
 }
@@ -519,4 +519,16 @@ html[data-look="light"] .skeleton {
 }
 html[data-look="light"] .skeleton::after {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+}
+
+/* The floating current-session pill: a soft ring breathing out of its live dot. Still for reduced motion. */
+@keyframes session-live {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+.session-live {
+  animation: session-live 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-live { animation: none; opacity: 0; }
 }

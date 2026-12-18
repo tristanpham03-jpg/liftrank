@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { Check, ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, MoreHorizontal, Plus, Minus, Split, StickyNote, Timer, Video } from "lucide-react";
 import { deleteRecording, listRecordings, updateRecording } from "@/app/(app)/recordings/actions";
 import { AddRecordingDialog, type TargetOption } from "@/components/recordings/add-recording";
 import { useUploads } from "@/components/recordings/upload-manager";
@@ -40,11 +40,12 @@ import {
   type RoutineItem,
   type RowValues,
 } from "@/lib/session";
-import { formatSet, setWeight, type Side, type TrainingSet } from "@/lib/training";
+import { beatsPrevious, formatSet, setWeight, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
 import { liveActivityEnd, liveActivitySync, workoutProgress } from "@/lib/live-activity";
+import { setCurrentSession } from "@/lib/current-session";
 import { discardSession, dismissTip, finishSession, getPrevious, saveDay, saveDraft, setExerciseNote, setUnilateral } from "./actions";
 
 type Props = {
@@ -153,6 +154,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
     if (ended.current) return;
     const send = () => {
       if (ended.current) return;
+      setCurrentSession({ id: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), setsDone: laDone, setsTotal: laTotal });
       liveActivitySync({ sessionId: session.id, name: session.dayName, startedAt: Date.parse(session.startedAt), exercise: laExercise, setsDone: laDone, setsTotal: laTotal, lastSetAt: draft.lastSetAt ?? 0 });
     };
     send();
@@ -466,6 +468,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       }
       hapticSuccess();
       liveActivityEnd(session.id);
+      setCurrentSession(null);
       ended.current = true;
       try {
         localStorage.removeItem(storageKey);
@@ -483,6 +486,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       const res = await discardSession(session.id);
       if (!res.ok) return setFinishError(res.error);
       liveActivityEnd(session.id);
+      setCurrentSession(null);
       ended.current = true;
       if (timer.current) clearTimeout(timer.current);
       try {
@@ -1112,6 +1116,10 @@ function SessionRow({
   const label = `Set ${n}${side ? ` ${side}` : ""}`;
   // Done = weight and reps in (reps alone for bodyweight): the set number turns into a filled badge.
   const done = Boolean(values.r.trim() && (bodyweight || values.w.trim()));
+  // Beats the same set last time: a green arrow in the reps field.
+  const improved =
+    done &&
+    beatsPrevious(bodyweight, previous ? { weight: prevWeight, reps: previous.reps } : null, { weight: values.w.trim() ? Number(values.w) : null, reps: Number(values.r) });
   const focus = (key: string | null) => key && document.querySelector<HTMLInputElement>(`[data-focus="${key}"]`)?.focus();
   return (
     <li
@@ -1167,25 +1175,37 @@ function SessionRow({
             className={cn(input, !values.w && hollow)}
           />
         )}
-        <input
-          data-reps={focusKey}
-          data-focus={bodyweight ? focusKey : undefined}
-          inputMode="numeric"
-          enterKeyHint="next"
-          autoComplete="off"
-          aria-label={`${label} reps`}
-          placeholder={previous ? String(previous.reps) : ""}
-          value={values.r}
-          onChange={(e) => onValue("r", e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              focus(nextFocusKey);
-            }
-          }}
-          aria-invalid={Boolean(error) && !values.r}
-          className={cn(input, !values.r && hollow)}
-        />
+        <div className="relative min-w-0">
+          <input
+            data-reps={focusKey}
+            data-focus={bodyweight ? focusKey : undefined}
+            inputMode="numeric"
+            enterKeyHint="next"
+            autoComplete="off"
+            aria-label={`${label} reps`}
+            placeholder={previous ? String(previous.reps) : ""}
+            value={values.r}
+            onChange={(e) => onValue("r", e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                focus(nextFocusKey);
+              }
+            }}
+            aria-invalid={Boolean(error) && !values.r}
+            className={cn(input, !values.r && hollow)}
+          />
+          {improved ? (
+            <span
+              className="pop-in pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-success"
+              role="img"
+              aria-label={`${label} beats last time`}
+              data-testid="set-improved"
+            >
+              <ArrowUp size={15} strokeWidth={2.8} aria-hidden />
+            </span>
+          ) : null}
+        </div>
         {/* RIR: optional and secondary. Blank means "not recorded", which is not 0, so the hint is a dash, not a 0. */}
         <input
           inputMode="numeric"

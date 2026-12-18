@@ -991,3 +991,20 @@ describe("weekly muscle volume", () => {
     expect(weekStreak(new Set(["2026-12-08", "2026-12-02"]), "2026-12-08")).toBe(2);
   });
 });
+
+describe("beatsPrevious (green arrow during a session)", () => {
+  it("compares loaded sets by estimated 1RM and bodyweight sets by reps", async () => {
+    const { beatsPrevious } = await import("./training");
+    const prev = { weight: 185, reps: 5 };
+    expect(beatsPrevious(false, prev, { weight: 195, reps: 5 })).toBe(true); // more weight
+    expect(beatsPrevious(false, prev, { weight: 185, reps: 6 })).toBe(true); // more reps
+    expect(beatsPrevious(false, prev, { weight: 185, reps: 5 })).toBe(false); // equal isn't better
+    expect(beatsPrevious(false, prev, { weight: 195, reps: 3 })).toBe(false); // heavier but a lower estimate
+    expect(beatsPrevious(false, prev, { weight: 205, reps: 3 })).toBe(true);
+    expect(beatsPrevious(false, null, { weight: 195, reps: 5 })).toBe(false); // nothing to compare with
+    expect(beatsPrevious(false, prev, { weight: null, reps: 5 })).toBe(false);
+    expect(beatsPrevious(false, prev, { weight: 195, reps: 0 })).toBe(false);
+    expect(beatsPrevious(true, { weight: null, reps: 8 }, { weight: null, reps: 9 })).toBe(true);
+    expect(beatsPrevious(true, { weight: null, reps: 8 }, { weight: null, reps: 8 })).toBe(false);
+  });
+});
