@@ -64,6 +64,12 @@ test("Flow Z: improved-set arrow and the floating current-session pill", async (
   // 3. Saved: the pill is gone everywhere.
   await page.getByRole("button", { name: "End and save session" }).click();
   await expect(page).toHaveURL(/saved=/);
+  // 4. The saved workout's page marks the same set (185 × 6 beat 185 × 5; 195 × 3 did not).
+  const savedId = new URL(page.url()).searchParams.get("saved");
+  await page.goto(`/training/sessions/${savedId}`);
+  await expect(page.getByTestId("set-improved")).toHaveCount(1);
+  await expect(page.getByRole("listitem").filter({ has: page.getByTestId("set-improved") })).toContainText("185");
+  await page.goto("/training");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/progress$/);
   await expect(page.getByTestId("session-pill")).toHaveCount(0);

@@ -2,6 +2,11 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-18 Saved workouts show the improved-set arrow
+
+- `training/sessions/[id]`: each set that beat the same set (number and side) from the previous earlier day of that exercise gets the green ↑, using `previousFor(..., session.local_date)` and `beatsPrevious`, the same rule as the live logger.
+- Flow Z now opens the saved workout and checks exactly one arrow (185 × 6 over 185 × 5; 195 × 3 gets none). Passed on local dev; typecheck, lint, 115 unit tests clean.
+
 ## 2026-12-17 Workout: improved-set arrow, floating current session: branch `ui-refresh`
 - A green ↑ pops into the reps field when a set beats the same set last time: higher estimated 1RM for loaded lifts (more weight, or more reps at the weight), more reps for bodyweight; equal is not better. `beatsPrevious` in `lib/training.ts`, unit-tested.
 - Floating "current session" pill above the tab bar on every page but the workout itself (bottom-right on desktop): day name, time since Start, sets done, Resume. Seeded by the app layout (one extra query, the active session), kept current by the workout screen (`lib/current-session.ts`), cleared on End/Discard and when the app returns to the foreground after the session ended elsewhere. Steps aside for the keyboard like the set timer. Pages get extra bottom padding while it shows.
