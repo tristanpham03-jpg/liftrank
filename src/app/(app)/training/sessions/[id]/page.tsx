@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/ui/misc";
 import { getCatalog, requireProfile } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { formatSet, type TrainingSet } from "@/lib/training";
+import { formatSet, setImprovement, setWeight, type TrainingSet } from "@/lib/training";
+import { ChangeTag } from "@/components/training/change-tag";
+import { previousFor } from "@/lib/training-previous";
 import { SessionAddRecording } from "@/components/recordings/session-add-recording";
 import { recordingsEnabled } from "@/lib/recordings/r2";
 import { DeleteSession } from "./delete-session";
@@ -29,13 +31,15 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const sets = (data ?? []) as TrainingSet[];
   // For the delete confirmation: recordings linked to this workout (by session or set) and leaderboard entries made from it.
   const setIds = sets.map((s) => s.id);
-  const [{ data: recRows }, { data: liftRows }] = await Promise.all([
+  const order = [...new Set(sets.map((s) => s.exercise_id))];
+  const [{ data: recRows }, { data: liftRows }, previous] = await Promise.all([
     supabase.from("personal_recordings").select("id, session_id, training_set_id").eq("user_id", profile.id)
       .or(`session_id.eq.${session.id}${setIds.length ? `,training_set_id.in.(${setIds.join(",")})` : ""}`), // ids from the database, never the URL
     setIds.length ? supabase.from("lifts").select("id").eq("user_id", profile.id).is("deleted_at", null).in("training_set_id", setIds) : Promise.resolve({ data: [] }),
+    // The workout before this one, per exercise: same rule as the live session's green arrow.
+    previousFor(supabase, profile.id, order, session.local_date),
   ]);
   const byId = new Map(catalog.map((e) => [e.id, e]));
-  const order = [...new Set(sets.map((s) => s.exercise_id))];
   const notes = (session.exercise_notes ?? {}) as Record<string, string>;
   const unit = profile.preferred_unit;
   const minutes = session.ended_at ? Math.round((Date.parse(session.ended_at) - Date.parse(session.started_at)) / 60000) : null;
@@ -61,6 +65,11 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           const ex = byId.get(exId);
           if (!ex) return null;
           const mine = sets.filter((s) => s.exercise_id === exId);
+          const bodyweight = ex.ranking_method === "max_reps";
+          const change = (s: TrainingSet) => {
+            const prev = (previous[exId]?.[s.side ?? "both"] ?? []).find((p) => p.set_number === s.set_number);
+            return setImprovement(bodyweight, prev ? { weight: setWeight(prev, unit), reps: prev.reps } : null, { weight: setWeight(s, unit), reps: s.reps });
+          };
           return (
             <section key={exId} className="glass-flat overflow-hidden rounded-[18px]" aria-label={ex.name}>
               <div className="flex items-baseline justify-between px-3.5 pt-2.5 pb-1">
@@ -85,7 +94,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                       {s.set_number}
                       {s.side ? <span className="ml-0.5 text-[11px] font-medium">{s.side === "left" ? "L" : "R"}</span> : null}
                     </span>
-                    <span className="num flex-1 text-[17px]">{formatSet(s, ex.ranking_method, unit, { withUnit: true, convention: ex.weight_convention })}</span>
+                    <span className="num flex flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[17px]">
+                      {formatSet(s, ex.ranking_method, unit, { withUnit: true, convention: ex.weight_convention })}
+                      {(() => {
+                        const c = change(s);
+                        return c ? <ChangeTag change={c} unit={unit} /> : null;
+                      })()}
+                    </span>
                     {s.rir != null ? <span className="text-[13px] text-fg-2">{s.rir} RIR</span> : null}
                   </li>
                 ))}

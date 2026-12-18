@@ -483,7 +483,7 @@ export function AddLiftForm({
         scrolling underneath never show through. Focused fields scroll clear
         of it; see .lift-submit in globals.css.
       */}
-      <div className="lift-submit sticky z-20 bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] md:bottom-4 -mx-4 px-4 pt-3 pb-1 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px,var(--color-bg)_calc(100%-6px),transparent)] md:mx-0 md:px-0 md:bg-none">
+      <div className="lift-submit bottom-action sticky z-20 bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] md:bottom-4 -mx-4 px-4 pt-3 pb-1 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px,var(--color-bg)_calc(100%-6px),transparent)] md:mx-0 md:px-0 md:bg-none">
         <Button type="submit" size="xl" block disabled={pending || !online || !exercise}>
           {!online ? "Offline: can’t save" : pending ? "Saving…" : editing ? "Save changes" : "Submit lift"}
         </Button>
