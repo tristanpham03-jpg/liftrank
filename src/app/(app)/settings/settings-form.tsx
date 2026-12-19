@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { Glider } from "@/components/ui/motion";
 import type { Gym, LiftVisibility, MyProfile, ProfileVisibility, WeightUnit } from "@/lib/types";
 import { deleteAccount, saveProfile, saveSettings } from "./actions";
+import { ExportData } from "./export-data";
 import { TabPanel } from "./settings-tabs";
 
 type Msg = { tone: "error" | "success"; text: string } | null;
@@ -255,6 +256,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
             Moderation queue
           </Link>
         ) : null}
+        <ExportData />
         <form action="/auth/signout" method="post">
           <Button type="submit" variant="secondary" block>
             Sign out

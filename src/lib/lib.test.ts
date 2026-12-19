@@ -1026,3 +1026,32 @@ describe("setImprovement (what went up since last time)", () => {
     expect(setImprovement(true, { weight: null, reps: 8 }, { weight: null, reps: 7 })).toBeNull();
   });
 });
+
+describe("export CSV", () => {
+  it("quotes, escapes and neutralises formula-looking text", async () => {
+    const { csvCell, toCsv } = await import("./export-csv");
+    expect(csvCell(185)).toBe("185");
+    expect(csvCell(null)).toBe("");
+    expect(csvCell("plain")).toBe("plain");
+    expect(csvCell('said "go", then')).toBe('"said ""go"", then"');
+    expect(csvCell("line\nbreak")).toBe('"line\nbreak"');
+    expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvCell("- felt good")).toBe("'- felt good");
+    expect(csvCell("@me")).toBe("'@me");
+    expect(toCsv(["a", "b"], [[1, "x"]])).toBe("\uFEFFa,b\r\n1,x\r\n");
+  });
+  it("one row per set, with the workout's name and notes", async () => {
+    const { workoutRows } = await import("./export-csv");
+    const sessions = new Map([["s1", { id: "s1", day_name: "Upper", notes: "good day", exercise_notes: { e1: "elbow ok" } }]]);
+    const rows = workoutRows(
+      [
+        { local_date: "2026-12-18", session_id: "s1", exercise_id: "e1", set_number: 1, side: null, set_type: "warmup", entered_weight: 135, entered_unit: "lb", weight_kg: 61.234991, reps: 8, rir: null },
+        { local_date: "2026-12-18", session_id: null, exercise_id: "e2", set_number: 2, side: "left", entered_weight: null, entered_unit: null, weight_kg: null, reps: 12, rir: 2 },
+      ],
+      sessions,
+      (id) => (id === "e1" ? "Barbell Bench Press" : "Pull-up"),
+    );
+    expect(rows[0]).toEqual(["2026-12-18", "Upper", "Barbell Bench Press", 1, "Warm-up", "", 135, "lb", 61.23, 8, null, "good day", "elbow ok"]);
+    expect(rows[1]).toEqual(["2026-12-18", "", "Pull-up", 2, "Normal", "Left", null, "", null, 12, 2, "", ""]);
+  });
+});
