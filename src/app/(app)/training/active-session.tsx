@@ -554,7 +554,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           {confirmed}
         </p>
       ) : null}
-      {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro /> : null}
+      {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro rest={restSeconds != null} /> : null}
       {/* Changed the exercises? Saving them for next time is one tap, right here at the top, not hidden in a menu. */}
       {routine && changed ? (
         <div className="glass-flat mb-3 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5" data-testid="routine-changes">
@@ -678,14 +678,14 @@ function elapsed(ms: number) {
 }
 
 /** The one-time explainer, in the page (above the exercises) so it never covers a set or a button. */
-function SetTimerIntro() {
+function SetTimerIntro({ rest }: { rest: boolean }) {
   const [show, setShow] = useState(() => !setTimerTipSeen);
   if (!show) return null;
   return (
     <div className="glass-flat mb-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3 animate-rise" role="note" data-testid="set-timer-intro">
       <Timer size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
       <p className="min-w-0 flex-1 text-[13px] text-fg-2">
-        <span className="font-semibold text-fg">The timer at the bottom is time since your last set.</span> It restarts each time a set has its weight and reps.
+        <span className="font-semibold text-fg">{rest ? "The timer at the bottom counts down your rest." : "The timer at the bottom is time since your last set."}</span> It restarts each time a set has its weight and reps.
       </p>
       <button
         type="button"
