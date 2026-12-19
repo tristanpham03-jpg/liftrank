@@ -41,7 +41,7 @@ import {
   type RoutineItem,
   type RowValues,
 } from "@/lib/session";
-import { formatSet, setImprovement, setWeight, type Side, type TrainingSet } from "@/lib/training";
+import { SET_TYPE_NAME, SET_TYPES, formatSet, isWarmup, pairWithPrevious, setImprovement, setLabels, setWeight, type SetType, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
 import type { Exercise, WeightUnit } from "@/lib/types";
 import { hapticError, hapticSuccess, hapticTap } from "@/lib/native";
@@ -64,6 +64,8 @@ type Props = {
   addExerciseId?: string | null;
   /** One-time explainers this account has already dismissed (tip keys). */
   seenTips?: string[];
+  /** The optional rest timer (Settings → Training): seconds to count down after each set; null = off. */
+  restSeconds?: number | null;
 };
 
 const noSubscribe = () => () => {};
@@ -83,7 +85,7 @@ export function ActiveSession(props: Props) {
 type Sync = "saved" | "saving" | "device" | "conflict";
 type Stored = { draft: Draft; base: number; dirty: boolean };
 
-function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId, seenTips = [] }: Props) {
+function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId, seenTips = [], restSeconds = null }: Props) {
   const router = useRouter();
   // The saved routine as this session knows it: what the page came with, then what this session saved to it
   // (or a newer copy when the page re-renders). Building on the page's copy alone could save over an alternative
@@ -552,7 +554,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           {confirmed}
         </p>
       ) : null}
-      {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro /> : null}
+      {draft.lastSetAt && !seenTips.includes(SET_TIMER_TIP) ? <SetTimerIntro rest={restSeconds != null} /> : null}
       {/* Changed the exercises? Saving them for next time is one tap, right here at the top, not hidden in a menu. */}
       {routine && changed ? (
         <div className="glass-flat mb-3 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5" data-testid="routine-changes">
@@ -655,7 +657,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         <>
           {/* Room under the last button so the floating timer never covers it. */}
           <div aria-hidden className="h-14" />
-          <SetTimer since={draft.lastSetAt} />
+          <SetTimer since={draft.lastSetAt} rest={restSeconds} />
         </>
       ) : null}
     </>
@@ -676,14 +678,14 @@ function elapsed(ms: number) {
 }
 
 /** The one-time explainer, in the page (above the exercises) so it never covers a set or a button. */
-function SetTimerIntro() {
+function SetTimerIntro({ rest }: { rest: boolean }) {
   const [show, setShow] = useState(() => !setTimerTipSeen);
   if (!show) return null;
   return (
     <div className="glass-flat mb-3 flex items-start gap-3 rounded-[14px] px-3.5 py-3 animate-rise" role="note" data-testid="set-timer-intro">
       <Timer size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
       <p className="min-w-0 flex-1 text-[13px] text-fg-2">
-        <span className="font-semibold text-fg">The timer at the bottom is time since your last set.</span> It restarts each time a set has its weight and reps.
+        <span className="font-semibold text-fg">{rest ? "The timer at the bottom counts down your rest." : "The timer at the bottom is time since your last set."}</span> It restarts each time a set has its weight and reps.
       </p>
       <button
         type="button"
@@ -700,24 +702,72 @@ function SetTimerIntro() {
   );
 }
 
-function SetTimer({ since }: { since: number }) {
+function SetTimer({ since, rest }: { since: number; rest: number | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, []);
+  // Rest timer (optional): −15 / +15 / Skip adjust only this rest; a new set starts a fresh one.
+  const [adjust, setAdjust] = useState<{ since: number; ms: number; skipped: boolean }>({ since, ms: 0, skipped: false });
+  const own = adjust.since === since ? adjust : { since, ms: 0, skipped: false };
+  const endsAt = rest ? since + rest * 1000 + own.ms : null;
+  const left = endsAt != null && !own.skipped ? endsAt - now : -Infinity;
+  const resting = left > 0;
+  // One buzz when the rest runs out, only if it ran out just now (not on reopening the app long after).
+  const buzzed = useRef<number | null>(null);
+  const justDone = endsAt != null && !own.skipped && left <= 0 && left > -4000;
+  useEffect(() => {
+    if (justDone && buzzed.current !== since) {
+      buzzed.current = since;
+      hapticSuccess();
+    }
+  }, [justDone, since]);
+  const bump = (ms: number) => {
+    hapticTap();
+    setAdjust({ since, ms: own.ms + ms, skipped: false });
+  };
+
+  const shell = "pointer-events-auto flex h-11 items-center rounded-full border border-white/10 bg-menu/95 text-[15px] font-semibold tabular text-fg shadow-lg backdrop-blur-xl";
   return (
     // Floats above the tab bar, centred, out of the way of the set fields. Hidden while typing (the tab bar rule hides it too).
     <div className="set-timer pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+14px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
-      <p
-        className="pointer-events-auto flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-menu/95 pl-3 pr-3.5 text-[15px] font-semibold tabular text-fg shadow-lg backdrop-blur-xl"
-        data-testid="set-timer"
-        aria-label={`${elapsed(now - since)} since your last set`}
-      >
-        <Timer size={15} aria-hidden className="text-accent" />
-        {elapsed(now - since)}
-        <span className="text-[12px] font-medium text-fg-3">since last set</span>
-      </p>
+      {resting ? (
+        <div className={cn(shell, "gap-0.5 px-1")} data-testid="rest-timer" role="timer" aria-label={`Rest: ${elapsed(left + 999)} left`}>
+          <button type="button" onClick={() => bump(-15000)} className="h-9 rounded-full px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-white/[0.07]" aria-label="15 seconds less rest">
+            −15
+          </button>
+          <span className="flex min-w-[5.5rem] items-center justify-center gap-1.5">
+            <Timer size={15} aria-hidden className="text-accent" />
+            <span className="text-[12px] font-medium text-fg-3">Rest</span>
+            {elapsed(left + 999)}
+          </span>
+          <button type="button" onClick={() => bump(15000)} className="h-9 rounded-full px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-white/[0.07]" aria-label="15 seconds more rest">
+            +15
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              buzzed.current = since;
+              setAdjust({ since, ms: own.ms, skipped: true });
+            }}
+            className="h-9 rounded-full bg-accent px-3 text-[13px] font-semibold text-accent-ink"
+          >
+            Skip
+          </button>
+        </div>
+      ) : justDone ? (
+        <p className={cn(shell, "pop-in gap-1.5 bg-accent pl-3 pr-3.5 text-accent-ink")} data-testid="rest-done" role="status">
+          <Timer size={15} aria-hidden />
+          Rest’s up — next set
+        </p>
+      ) : (
+        <p className={cn(shell, "gap-1.5 pl-3 pr-3.5")} data-testid="set-timer" aria-label={`${elapsed(now - since)} since your last set`}>
+          <Timer size={15} aria-hidden className="text-accent" />
+          {elapsed(now - since)}
+          <span className="text-[12px] font-medium text-fg-3">since last set</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -803,8 +853,32 @@ function SessionBlock({
       ? ([["", previous.best.both]] as const)
       : [];
 
-  const setValue = (key: string, field: keyof RowValues, value: string) =>
+  const setValue = (key: string, field: "w" | "r" | "rir", value: string) =>
     onChange((b) => ({ ...b, values: { ...b.values, [key]: { ...(b.values[key] ?? EMPTY_ROW), [field]: value } } }));
+
+  // Set types: a set's type lives on its row (both rows in left/right mode). Warm-ups are "W"; other sets are
+  // numbered among themselves, and each pairs with the same kind of set last time.
+  const setType = (n: number, type: SetType) =>
+    onChange((b) => {
+      const values = { ...b.values };
+      for (const r of blockRows(b).filter((x) => x.n === n)) {
+        const { t: _old, ...rest } = values[r.key] ?? EMPTY_ROW;
+        void _old;
+        values[r.key] = type === "normal" ? rest : { ...rest, t: type };
+      }
+      return { ...b, values };
+    });
+  const rowInfo = new Map<string, { label: string; name: string; type: SetType; prev: TrainingSet | null }>();
+  for (const side of block.unilateral ? (["left", "right"] as const) : [null]) {
+    const sideRows = rows.filter((r) => r.side === side);
+    const types = sideRows.map((r) => (block.values[r.key]?.t ?? "normal") as SetType);
+    const labels = setLabels(types);
+    const prev = pairWithPrevious(types, previous?.[side ?? "both"] ?? []);
+    let warm = 0;
+    sideRows.forEach((r, i) =>
+      rowInfo.set(r.key, { label: labels[i], name: isWarmup(types[i]) ? `Warm-up ${++warm}` : `Set ${labels[i]}`, type: types[i], prev: prev[i] }),
+    );
+  }
 
   const toggleSides = async () => {
     const next = !block.unilateral;
@@ -1033,12 +1107,15 @@ function SessionBlock({
           <SessionRow
             key={r.key}
             exercise={exercise}
-            n={r.n}
+            label={rowInfo.get(r.key)!.label}
+            name={rowInfo.get(r.key)!.name}
+            setType={rowInfo.get(r.key)!.type}
+            onSetType={(t) => setType(r.n, t)}
             side={r.side}
             grid={grid}
             unit={unit}
             values={block.values[r.key] ?? EMPTY_ROW}
-            previous={(previous?.[r.side ?? "both"] ?? []).find((s) => s.set_number === r.n) ?? null}
+            previous={rowInfo.get(r.key)!.prev}
             error={errors.get(r.key) ?? null}
             focusKey={`${block.key}-${r.key}`}
             nextFocusKey={rows[idx + 1] ? `${block.key}-${rows[idx + 1].key}` : null}
@@ -1074,6 +1151,39 @@ function SessionBlock({
   );
 }
 
+// ───── Set type: tap a set's number to mark it a warm-up, drop set or to-failure set ─────
+
+function SetTypeMenu({ type, name, onChange, disabled, children }: { type: SetType; name: string; onChange: (t: SetType) => void; disabled: boolean; children: React.ReactNode }) {
+  if (disabled) return <>{children}</>;
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        className="-my-1 flex min-h-11 items-center justify-center rounded-[10px] outline-none hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-accent @max-3xs:hidden"
+        aria-label={`${name}: ${SET_TYPE_NAME[type]}. Change set type`}
+        data-testid="set-type"
+      >
+        {children}
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="start" sideOffset={4} className={menuContent}>
+          <DropdownMenu.RadioGroup value={type} onValueChange={(v) => { hapticTap(); onChange(v as SetType); }}>
+            {SET_TYPES.map((t) => (
+              <DropdownMenu.RadioItem key={t} value={t} className={cn(menuItem, "justify-between gap-6")}>
+                {SET_TYPE_NAME[t]}
+                <DropdownMenu.ItemIndicator>
+                  <Check size={16} aria-hidden className="text-accent" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className={menuSeparator} />
+          <p className="px-3 pb-2 pt-1 text-[12px] text-fg-3 max-w-60">Warm-ups don’t count toward records, boards or weekly volume.</p>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
 // ───── One set row: previous · weight · reps · RIR ─────
 
 const input =
@@ -1083,7 +1193,10 @@ const hollow = "border-dashed border-white/20 bg-transparent";
 
 function SessionRow({
   exercise,
-  n,
+  label: shown,
+  name,
+  setType,
+  onSetType,
   side,
   grid,
   unit,
@@ -1097,7 +1210,12 @@ function SessionRow({
   next = false,
 }: {
   exercise: Exercise;
-  n: number;
+  /** What the set is called on screen: "W" for a warm-up, else its number among the working sets. */
+  label: string;
+  /** For screen readers and field labels: "Set 2", "Warm-up 1". */
+  name: string;
+  setType: SetType;
+  onSetType: (type: SetType) => void;
   side: Side | null;
   grid: string;
   unit: WeightUnit;
@@ -1106,7 +1224,7 @@ function SessionRow({
   error: string | null;
   focusKey: string;
   nextFocusKey: string | null;
-  onValue: (field: keyof RowValues, value: string) => void;
+  onValue: (field: "w" | "r" | "rir", value: string) => void;
   /** A recording is attached to this row (a small camera mark; no thumbnails in the logger). */
   recorded?: boolean;
   /** The row to do next in the session: tinted so it can be found at a glance. */
@@ -1114,11 +1232,11 @@ function SessionRow({
 }) {
   const bodyweight = exercise.ranking_method === "max_reps";
   const prevWeight = previous ? setWeight(previous, unit) : null;
-  const label = `Set ${n}${side ? ` ${side}` : ""}`;
+  const label = `${name}${side ? ` ${side}` : ""}`;
   // Done = weight and reps in (reps alone for bodyweight): the set number turns into a filled badge.
   const done = Boolean(values.r.trim() && (bodyweight || values.w.trim()));
   // Went up since the same set last time: "+10 lb" / "+1 rep" under the row.
-  const change = done
+  const change = done && !isWarmup(setType)
     ? setImprovement(bodyweight, previous ? { weight: prevWeight, reps: previous.reps } : null, { weight: values.w.trim() ? Number(values.w) : null, reps: Number(values.r) })
     : null;
   const focus = (key: string | null) => key && document.querySelector<HTMLInputElement>(`[data-focus="${key}"]`)?.focus();
@@ -1132,28 +1250,38 @@ function SessionRow({
     >
       {/* Very narrow card only: the set label sits above the row instead of in its own column. */}
       <span className="hidden px-0.5 pb-0.5 text-[11px] font-semibold text-fg-3 @max-3xs:block" aria-hidden>
-        Set {n}
+        {name}
         {side ? ` · ${side === "left" ? "L" : "R"}` : ""}
       </span>
       <div className={cn("grid items-center gap-x-1.5 @max-3xs:gap-x-1", grid)}>
-        <span className={cn("text-center text-sm font-semibold tabular @max-3xs:hidden", next ? "text-accent" : "text-fg-2")}>
-          {done ? (
-            <span
-              key="done"
-              className="set-done inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-success px-1 text-[12px] font-bold text-on-success"
-              aria-label={`${label} done`}
-              data-testid="set-done"
-            >
-              {side === "right" ? "R" : side === "left" ? `${n}L` : n}
-            </span>
-          ) : (
-            <>
-              {side === "right" ? "" : n}
-              {side ? <span className="ml-0.5 text-[11px] font-medium text-fg-3">{side === "left" ? "L" : "R"}</span> : null}
-            </>
-          )}
-          {recorded ? <Video size={10} aria-label={`${label} has a recording`} className="mx-auto block text-fg-3" data-testid="row-recorded" /> : null}
-        </span>
+        <SetTypeMenu type={setType} name={label} onChange={onSetType} disabled={side === "right"}>
+          <span className={cn("flex flex-col items-center text-center text-sm font-semibold tabular @max-3xs:hidden", next ? "text-accent" : "text-fg-2")}>
+            {done ? (
+              <span
+                key="done"
+                className={cn(
+                  "set-done inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12px] font-bold",
+                  isWarmup(setType) ? "bg-fg-3 text-bg" : "bg-success text-on-success",
+                )}
+                aria-label={`${label} done`}
+                data-testid="set-done"
+              >
+                {side === "right" ? "R" : side === "left" ? `${shown}L` : shown}
+              </span>
+            ) : (
+              <span className={cn(isWarmup(setType) && "text-warning")}>
+                {side === "right" ? "" : shown}
+                {side ? <span className="ml-0.5 text-[11px] font-medium text-fg-3">{side === "left" ? "L" : "R"}</span> : null}
+              </span>
+            )}
+            {setType === "drop" || setType === "failure" ? (
+              <span className="text-[9px] font-bold uppercase leading-none text-accent" aria-hidden>
+                {setType === "drop" ? "Drop" : "Fail"}
+              </span>
+            ) : null}
+            {recorded ? <Video size={10} aria-label={`${label} has a recording`} className="mx-auto block text-fg-3" data-testid="row-recorded" /> : null}
+          </span>
+        </SetTypeMenu>
         {bodyweight ? (
           <span className="text-center text-sm text-fg-3">BW</span>
         ) : (

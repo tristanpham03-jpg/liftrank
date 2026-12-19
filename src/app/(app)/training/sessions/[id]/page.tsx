@@ -3,10 +3,11 @@ import Link from "next/link";
 import { ChevronRight, Clapperboard } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/misc";
+import { cn } from "@/lib/cn";
 import { getCatalog, requireProfile } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { formatSet, setImprovement, setWeight, type TrainingSet } from "@/lib/training";
+import { formatSet, isWarmup, pairWithPrevious, setImprovement, setLabels, setWeight, type TrainingSet } from "@/lib/training";
 import { ChangeTag } from "@/components/training/change-tag";
 import { previousFor } from "@/lib/training-previous";
 import { SessionAddRecording } from "@/components/recordings/session-add-recording";
@@ -66,8 +67,18 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           if (!ex) return null;
           const mine = sets.filter((s) => s.exercise_id === exId);
           const bodyweight = ex.ranking_method === "max_reps";
+          // Per side: "W" for warm-ups, working sets numbered among themselves, each paired with the same kind of set last time.
+          const label = new Map<string, string>();
+          const prevOf = new Map<string, TrainingSet | null>();
+          for (const side of [null, "left", "right"] as const) {
+            const list = mine.filter((s) => (s.side ?? null) === side);
+            const types = list.map((s) => s.set_type);
+            setLabels(types).forEach((l, i) => label.set(list[i].id, l));
+            pairWithPrevious(types, previous[exId]?.[side ?? "both"] ?? []).forEach((p, i) => prevOf.set(list[i].id, p));
+          }
           const change = (s: TrainingSet) => {
-            const prev = (previous[exId]?.[s.side ?? "both"] ?? []).find((p) => p.set_number === s.set_number);
+            if (isWarmup(s.set_type)) return null;
+            const prev = prevOf.get(s.id) ?? null;
             return setImprovement(bodyweight, prev ? { weight: setWeight(prev, unit), reps: prev.reps } : null, { weight: setWeight(s, unit), reps: s.reps });
           };
           return (
@@ -90,8 +101,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               <ol className="divide-y divide-white/[0.05]">
                 {mine.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 px-3.5 py-2">
-                    <span className="w-7 text-sm font-semibold tabular text-fg-3">
-                      {s.set_number}
+                    <span className={cn("w-7 text-sm font-semibold tabular text-fg-3", isWarmup(s.set_type) && "text-warning")} title={isWarmup(s.set_type) ? "Warm-up" : undefined}>
+                      {label.get(s.id) ?? s.set_number}
                       {s.side ? <span className="ml-0.5 text-[11px] font-medium">{s.side === "left" ? "L" : "R"}</span> : null}
                     </span>
                     <span className="num flex flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 text-[17px]">
@@ -101,6 +112,9 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                         return c ? <ChangeTag change={c} unit={unit} /> : null;
                       })()}
                     </span>
+                    {s.set_type === "drop" || s.set_type === "failure" ? (
+                      <span className="text-[12px] font-semibold text-accent">{s.set_type === "drop" ? "Drop set" : "To failure"}</span>
+                    ) : null}
                     {s.rir != null ? <span className="text-[13px] text-fg-2">{s.rir} RIR</span> : null}
                   </li>
                 ))}

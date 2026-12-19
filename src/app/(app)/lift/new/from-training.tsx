@@ -65,8 +65,8 @@ export async function FromTraining({
     supabase.from("lifts").select("training_set_id").eq("user_id", userId).is("deleted_at", null).not("training_set_id", "is", null),
   ]);
   const submitted = new Set((linked ?? []).map((l) => l.training_set_id as string));
-  // One-side sets aren't eligible for boards (no approved unilateral scoring yet).
-  const bilateral = (rows: unknown[] | null) => ((rows ?? []) as TrainingSet[]).filter((s) => !s.side);
+  // One-side sets aren't eligible for boards (no approved unilateral scoring yet), and warm-ups never are.
+  const bilateral = (rows: unknown[] | null) => ((rows ?? []) as TrainingSet[]).filter((s) => !s.side && s.set_type !== "warmup");
   const recent = bilateral(recentRows);
   // Best set per exercise; featured competitive lifts first, then by how often you train them.
   const counts = new Map<string, number>();

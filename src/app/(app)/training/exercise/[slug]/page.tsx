@@ -8,7 +8,7 @@ import { getCatalog, requireProfile } from "@/lib/data";
 import { formatDate } from "@/lib/dates";
 import { estimatedMax, formatEstimatedMax, formatNumber } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
-import { formatSet, type TrainingSet } from "@/lib/training";
+import { formatSet, setLabels, type TrainingSet } from "@/lib/training";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { similarTo } from "@/lib/exercise-relations";
 import { techniqueVideoFor } from "@/lib/technique-videos";
@@ -73,6 +73,14 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
     })
     .filter((g) => g.count > 0);
   const sided = groups.some((g) => g.key !== "both");
+  // What each set is called: "W" for warm-ups, else its number among that day's working sets (per side).
+  const setLabel = new Map<string, string>();
+  for (const date of new Set(sets.map((s) => s.local_date))) {
+    for (const side of [null, "left", "right"]) {
+      const day = sets.filter((s) => s.local_date === date && (s.side ?? null) === side).sort((x, y) => x.set_number - y.set_number);
+      setLabels(day.map((s) => s.set_type)).forEach((l, i) => setLabel.set(day[i].id, l));
+    }
+  }
   const bestIds = new Set(groups.map((g) => g.best?.id).filter(Boolean));
   const byDate = new Map<string, TrainingSet[]>();
   for (const s of sets) byDate.set(s.local_date, [...(byDate.get(s.local_date) ?? []), s]);
@@ -131,7 +139,7 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
               <h2 className="mb-2 px-1 text-sm font-semibold text-accent">{dayLabel(date)}</h2>
               <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
                 {list.map((s) => (
-                  <HistoryRow key={s.id} set={s} exercise={exercise} unit={unit} isBest={bestIds.has(s.id)} boardLiftId={boardLift.get(s.id) ?? null} recordingIds={recordingsBySet.get(s.id)} />
+                  <HistoryRow key={s.id} set={s} label={setLabel.get(s.id)} exercise={exercise} unit={unit} isBest={bestIds.has(s.id)} boardLiftId={boardLift.get(s.id) ?? null} recordingIds={recordingsBySet.get(s.id)} />
                 ))}
               </ul>
             </section>

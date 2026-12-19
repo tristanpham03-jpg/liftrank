@@ -1026,3 +1026,63 @@ describe("setImprovement (what went up since last time)", () => {
     expect(setImprovement(true, { weight: null, reps: 8 }, { weight: null, reps: 7 })).toBeNull();
   });
 });
+
+describe("export CSV", () => {
+  it("quotes, escapes and neutralises formula-looking text", async () => {
+    const { csvCell, toCsv } = await import("./export-csv");
+    expect(csvCell(185)).toBe("185");
+    expect(csvCell(null)).toBe("");
+    expect(csvCell("plain")).toBe("plain");
+    expect(csvCell('said "go", then')).toBe('"said ""go"", then"');
+    expect(csvCell("line\nbreak")).toBe('"line\nbreak"');
+    expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvCell("- felt good")).toBe("'- felt good");
+    expect(csvCell("@me")).toBe("'@me");
+    expect(toCsv(["a", "b"], [[1, "x"]])).toBe("\uFEFFa,b\r\n1,x\r\n");
+  });
+  it("one row per set, with the workout's name and notes", async () => {
+    const { workoutRows } = await import("./export-csv");
+    const sessions = new Map([["s1", { id: "s1", day_name: "Upper", notes: "good day", exercise_notes: { e1: "elbow ok" } }]]);
+    const rows = workoutRows(
+      [
+        { local_date: "2026-12-18", session_id: "s1", exercise_id: "e1", set_number: 1, side: null, set_type: "warmup", entered_weight: 135, entered_unit: "lb", weight_kg: 61.234991, reps: 8, rir: null },
+        { local_date: "2026-12-18", session_id: null, exercise_id: "e2", set_number: 2, side: "left", entered_weight: null, entered_unit: null, weight_kg: null, reps: 12, rir: 2 },
+      ],
+      sessions,
+      (id) => (id === "e1" ? "Barbell Bench Press" : "Pull-up"),
+    );
+    expect(rows[0]).toEqual(["2026-12-18", "Upper", "Barbell Bench Press", 1, "Warm-up", "", 135, "lb", 61.23, 8, null, "good day", "elbow ok"]);
+    expect(rows[1]).toEqual(["2026-12-18", "", "Pull-up", 2, "Normal", "Left", null, "", null, 12, 2, "", ""]);
+  });
+});
+
+describe("set types", () => {
+  it("labels warm-ups W and numbers working sets among themselves", async () => {
+    const { setLabels } = await import("./training");
+    expect(setLabels(["warmup", "warmup", "normal", "drop", "failure"])).toEqual(["W", "W", "1", "2", "3"]);
+    expect(setLabels([undefined, null, "normal"])).toEqual(["1", "2", "3"]);
+  });
+  it("pairs warm-ups with warm-ups and working sets with working sets", async () => {
+    const { pairWithPrevious } = await import("./training");
+    const prev = [
+      { set_number: 3, set_type: "normal" as const, reps: 5 },
+      { set_number: 1, set_type: "warmup" as const, reps: 10 },
+      { set_number: 2, set_type: undefined, reps: 6 },
+    ];
+    // Today: no warm-up, then two sets → set 1 pairs with last time's first working set (set_number 2), not its warm-up.
+    expect(pairWithPrevious(["normal", "normal"], prev).map((p) => p?.reps)).toEqual([6, 5]);
+    expect(pairWithPrevious(["warmup", "normal", "normal", "normal"], prev).map((p) => p?.reps ?? null)).toEqual([10, 6, 5, null]);
+    expect(pairWithPrevious(["warmup", "warmup"], []).every((p) => p === null)).toBe(true);
+  });
+  it("keeps a row's type through a draft round trip and sends it with the set", async () => {
+    const { parseDraft, draftToSets } = await import("./session");
+    const draft = parseDraft({
+      v: 1,
+      blocks: [{ key: "b", exerciseId: "e", unilateral: false, setCount: 2, note: "", values: { "1": { w: "95", r: "10", rir: "", t: "warmup" }, "2": { w: "185", r: "5", rir: "", t: "bogus" } } }],
+    })!;
+    expect(draft.blocks[0].values["1"].t).toBe("warmup");
+    expect(draft.blocks[0].values["2"].t).toBeUndefined();
+    const { sets } = draftToSets(draft, new Map([["e", { id: "e", ranking_method: "estimated_1rm" as never }]]), "lb");
+    expect(sets.map((s) => s.type ?? "normal")).toEqual(["warmup", "normal"]);
+  });
+});

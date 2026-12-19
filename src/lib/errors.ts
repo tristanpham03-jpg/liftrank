@@ -90,6 +90,7 @@ const MESSAGES: Record<string, string> = {
   invalid_side: "Pick left or right.",
   unilateral_not_supported: "This exercise is logged with both sides together.",
   unilateral_not_on_boards: "One-side sets stay in your training log; they can't go on a leaderboard yet.",
+  warmup_not_on_boards: "Warm-ups stay in your training log; they can't go on a leaderboard.",
   session_not_active: "This session has already ended or was discarded.",
   session_not_completed: "Only a finished workout can be deleted. End or discard it first.",
   recordings_choice_required: "Choose what to do with this workout's recordings.",

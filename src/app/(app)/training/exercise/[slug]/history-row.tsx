@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -20,6 +21,7 @@ const field = "h-11 w-full min-w-0 rounded-[10px] border border-white/10 bg-whit
 /** One logged set: correct it, move its date, delete it, or put it on the boards. */
 export function HistoryRow({
   set,
+  label,
   exercise,
   unit,
   isBest,
@@ -27,6 +29,8 @@ export function HistoryRow({
   recordingIds: initialRecordingIds = [],
 }: {
   set: TrainingSet;
+  /** "W" for a warm-up, else its number among the day's working sets. Defaults to the saved set number. */
+  label?: string;
   exercise: Exercise;
   unit: WeightUnit;
   isBest: boolean;
@@ -78,8 +82,8 @@ export function HistoryRow({
   if (!editing) {
     return (
       <li className="flex items-center gap-3 px-4 py-2.5">
-        <span className="w-7 text-sm font-semibold tabular text-fg-3">
-          {set.set_number}
+        <span className={cn("w-7 text-sm font-semibold tabular text-fg-3", set.set_type === "warmup" && "text-warning")} title={set.set_type === "warmup" ? "Warm-up" : undefined}>
+          {label ?? set.set_number}
           {set.side ? <span className="ml-0.5 text-[11px] font-medium">{set.side === "left" ? "L" : "R"}</span> : null}
         </span>
         <span className="min-w-0 flex-1">
@@ -90,11 +94,15 @@ export function HistoryRow({
           ) : null}
           <span className="num block text-lg leading-tight">{formatSet(set, exercise.ranking_method, unit, { withUnit: true, convention: exercise.weight_convention })}</span>
           <span className="text-[13px] text-fg-2">
-            {[e1rm && set.is_ranked ? `est. 1RM ${e1rm}` : null, set.rir != null ? `${set.rir} RIR` : null].filter(Boolean).join(" · ")}
+            {[
+              set.set_type === "warmup" ? "Warm-up" : set.set_type === "drop" ? "Drop set" : set.set_type === "failure" ? "To failure" : null,
+              e1rm && set.is_ranked ? `est. 1RM ${e1rm}` : null,
+              set.rir != null ? `${set.rir} RIR` : null,
+            ].filter(Boolean).join(" · ")}
           </span>
         </span>
         {isBest ? <Badge tone="accent">Best</Badge> : null}
-        {set.side ? null : boardLiftId ? (
+        {set.side || set.set_type === "warmup" ? null : boardLiftId ? (
           <Link href={`/lifts/${boardLiftId}`} className="tap text-[13px] font-medium text-fg-2 underline underline-offset-4">
             On board
           </Link>

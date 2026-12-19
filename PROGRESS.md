@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-19 Data export, set types, optional rest timer
+
+- Researched what popular lifting apps share that SBLift lacks; the owner picked set types, data export, and an optional rest timer.
+- Export (no schema change): Settings → Account → Your data. `settings/export/route.ts` (`?kind=workouts|lifts`) reads your own rows through RLS in 1,000-row pages (PostgREST's cap), formats with `lib/export-csv.ts` (formula-looking text gets a leading apostrophe; UTF-8 BOM; CRLF). In the iPhone app the file goes to the share sheet (`nativeShareFile`), in a browser it downloads. Flow AA passed on local dev.
+- Set types + rest timer need migration 0028 (`20261219000100_set_types_rest_timer.sql`, applied to hosted 2026-12-19 with the owner's OK): `training_sets.set_type` (normal/warmup/drop/failure), a trigger that keeps warm-ups unranked on every write, `finish_training_session` reads an optional `type`, `submit_training_set` refuses warm-ups, `user_settings.rest_timer_seconds` (null = off).
+  - Logger: tap a set's number → Normal / Warm-up / Drop set / To failure. Warm-ups show "W"; other sets are numbered among themselves and pair with the same kind of set last time (`setLabels`, `pairWithPrevious`). Warm-ups get no change tag and are left out of Progress, weekly volume, Training Buddy tips and the submit-from-training list. Drop and failure are labels and count normally.
+  - Rest timer: Settings → Training (Off by default). After each set: countdown with −15 / +15 / Skip, a haptic and "Rest's up" when it ends; off = the old "since last set" clock. Not on the Lock Screen yet (Live Activity still shows time since last set), and no alert while the app is in the background.
+  - Code that reads `set_type` must deploy after the migration (now applied). Flows AB, Z, AA, M, N, P, T, U, W, X, H, Q passed on local dev against hosted (15 tests), AB and M again after the intro-text fix.
+
 ## 2026-12-18 What improved, in words; pill steps aside for pinned buttons
 
 - The green ↑ is replaced by a change tag: a green "+10 lb" / "+1 rep" chip, with any drop in plain grey ("−2 reps"). `setImprovement` in `lib/training.ts` decides: shown when the set is heavier than the same set last time, or a better set overall (`beatsPrevious`); bodyweight: more reps. `components/training/change-tag.tsx` renders it.

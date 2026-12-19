@@ -50,7 +50,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       supabase.from("training_sessions").select("id, day_id, local_date, result").eq("user_id", profile.id).eq("status", "completed").order("ended_at", { ascending: false }).limit(60),
       supabase.from("training_sets").select("day_id").eq("user_id", profile.id).not("day_id", "is", null).order("performed_at", { ascending: false }).limit(1),
       supabase.from("training_tip_dismissals").select("tip_key").eq("user_id", profile.id),
-      supabase.from("training_sets").select("exercise_id, local_date, score, is_ranked, side").eq("user_id", profile.id).gte("local_date", since).limit(3000),
+      supabase.from("training_sets").select("exercise_id, local_date, score, is_ranked, side").eq("user_id", profile.id).neq("set_type", "warmup").gte("local_date", since).limit(3000),
     ]);
 
   const prefsFor = async (ids: string[]) => {
@@ -92,6 +92,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         addExerciseId={add && byId.has(add) ? add : null}
         notes={Object.fromEntries([...prefs].filter(([, p]) => p.note).map(([id, p]) => [id, p.note!]))}
         seenTips={(dismissed ?? []).map((d) => d.tip_key as string).filter((k) => k.startsWith("intro:"))}
+        restSeconds={(settings as { rest_timer_seconds?: number | null } | null)?.rest_timer_seconds ?? null}
       />
     );
   }
