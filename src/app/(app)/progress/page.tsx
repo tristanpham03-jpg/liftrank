@@ -35,7 +35,7 @@ export default async function ProgressPage() {
   const since = shiftDate(today, -29); // last 30 days, today included
 
   const [{ data: setRows }, { data: sessionRows }, feed, { data: activeSession }, { data: split }, { data: lastSet }] = await Promise.all([
-    supabase.from("training_sets").select(PSET_COLUMNS).eq("user_id", profile.id).order("local_date", { ascending: false }).limit(5000),
+    supabase.from("training_sets").select(PSET_COLUMNS).eq("user_id", profile.id).neq("set_type", "warmup").order("local_date", { ascending: false }).limit(5000),
     supabase
       .from("training_sessions")
       .select("id, day_id, day_name, local_date, result")

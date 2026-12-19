@@ -13,6 +13,7 @@ export async function getProgressSets(exerciseId: string): Promise<PSet[] | null
     .from("training_sets")
     .select(PSET_COLUMNS)
     .eq("user_id", userId)
+    .neq("set_type", "warmup") // warm-ups never count toward progress, records or weekly volume
     .eq("exercise_id", exerciseId)
     .order("local_date", { ascending: true })
     .limit(3000);

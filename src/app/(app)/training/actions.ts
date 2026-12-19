@@ -302,6 +302,19 @@ export async function dismissTip(key: string): Promise<ActionResult> {
   return res.ok ? { ok: true, data: undefined } : res;
 }
 
+/** The optional rest timer: null = off; otherwise count down this many seconds after each set (15–600). */
+export async function setRestTimer(seconds: number | null): Promise<ActionResult> {
+  if (seconds !== null && (!Number.isInteger(seconds) || seconds < 15 || seconds > 600)) return { ok: false, error: GENERIC_ERROR };
+  const userId = await getUserId();
+  if (!userId) return signedOut;
+  const supabase = await createClient();
+  const { error } = await supabase.from("user_settings").update({ rest_timer_seconds: seconds }).eq("user_id", userId);
+  if (error) return { ok: false, error: GENERIC_ERROR };
+  revalidatePath("/training");
+  revalidatePath("/settings");
+  return { ok: true, data: undefined };
+}
+
 export async function setTrainingTips(on: boolean): Promise<ActionResult> {
   const userId = await getUserId();
   if (!userId) return signedOut;

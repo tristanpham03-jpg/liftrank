@@ -1055,3 +1055,34 @@ describe("export CSV", () => {
     expect(rows[1]).toEqual(["2026-12-18", "", "Pull-up", 2, "Normal", "Left", null, "", null, 12, 2, "", ""]);
   });
 });
+
+describe("set types", () => {
+  it("labels warm-ups W and numbers working sets among themselves", async () => {
+    const { setLabels } = await import("./training");
+    expect(setLabels(["warmup", "warmup", "normal", "drop", "failure"])).toEqual(["W", "W", "1", "2", "3"]);
+    expect(setLabels([undefined, null, "normal"])).toEqual(["1", "2", "3"]);
+  });
+  it("pairs warm-ups with warm-ups and working sets with working sets", async () => {
+    const { pairWithPrevious } = await import("./training");
+    const prev = [
+      { set_number: 3, set_type: "normal" as const, reps: 5 },
+      { set_number: 1, set_type: "warmup" as const, reps: 10 },
+      { set_number: 2, set_type: undefined, reps: 6 },
+    ];
+    // Today: no warm-up, then two sets → set 1 pairs with last time's first working set (set_number 2), not its warm-up.
+    expect(pairWithPrevious(["normal", "normal"], prev).map((p) => p?.reps)).toEqual([6, 5]);
+    expect(pairWithPrevious(["warmup", "normal", "normal", "normal"], prev).map((p) => p?.reps ?? null)).toEqual([10, 6, 5, null]);
+    expect(pairWithPrevious(["warmup", "warmup"], []).every((p) => p === null)).toBe(true);
+  });
+  it("keeps a row's type through a draft round trip and sends it with the set", async () => {
+    const { parseDraft, draftToSets } = await import("./session");
+    const draft = parseDraft({
+      v: 1,
+      blocks: [{ key: "b", exerciseId: "e", unilateral: false, setCount: 2, note: "", values: { "1": { w: "95", r: "10", rir: "", t: "warmup" }, "2": { w: "185", r: "5", rir: "", t: "bogus" } } }],
+    })!;
+    expect(draft.blocks[0].values["1"].t).toBe("warmup");
+    expect(draft.blocks[0].values["2"].t).toBeUndefined();
+    const { sets } = draftToSets(draft, new Map([["e", { id: "e", ranking_method: "estimated_1rm" as never }]]), "lb");
+    expect(sets.map((s) => s.type ?? "normal")).toEqual(["warmup", "normal"]);
+  });
+});

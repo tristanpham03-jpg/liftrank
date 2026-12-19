@@ -6,6 +6,7 @@ import type { PersonalRecord } from "@/lib/types";
 import { AvatarField } from "./avatar-field";
 import { SettingsForm } from "./settings-form";
 import { TrainingTipsToggle } from "./training-tips-toggle";
+import { RestTimerSetting } from "./rest-timer-setting";
 import { LookPicker } from "./look-picker";
 import { SettingsTabs, TabPanel } from "./settings-tabs";
 import { isSettingsTab } from "./tabs";
@@ -39,6 +40,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <SettingsForm profile={profile} prExercises={prs.map((p) => ({ id: p.exercise_id, name: p.exercise_name }))} />
         <TabPanel tab="training" className="mt-6">
           <TrainingTipsToggle initial={(settings as { training_tips?: boolean } | null)?.training_tips !== false} />
+          <RestTimerSetting initial={(settings as { rest_timer_seconds?: number | null } | null)?.rest_timer_seconds ?? null} />
         </TabPanel>
         <TabPanel tab="app">
           <LookPicker />

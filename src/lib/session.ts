@@ -1,12 +1,19 @@
 import type { Exercise, WeightUnit } from "./types";
-import type { Side } from "./training";
+import type { SetType, Side } from "./training";
 
 /**
  * A training session's draft: everything typed since Start. It lives in the
  * session row on the server (autosaved) and in localStorage on the device, so
  * nothing depends on React memory. Values are kept as typed (strings).
  */
-export type RowValues = { w: string; r: string; rir: string };
+export type RowValues = {
+  w: string;
+  r: string;
+  rir: string;
+  /** Warm-up / drop set / to failure; absent = a normal set. In left/right mode both rows of a set carry it. */
+  t?: Exclude<SetType, "normal">;
+};
+const ROW_TYPES = new Set(["warmup", "drop", "failure"]);
 
 export type DraftBlock = {
   /** Stable within the session (a routine exercise id, or a fresh id for added ones). */
@@ -51,6 +58,8 @@ export type SessionSet = {
   rir: number | null;
   /** "<block key>/<row key>": lets End attach a recording made during the workout to this saved set. */
   ref?: string;
+  /** Absent = normal. */
+  type?: Exclude<SetType, "normal">;
 };
 
 export type RowError = { blockKey: string; rowKey: string; message: string };
@@ -100,7 +109,12 @@ export function parseDraft(raw: unknown): Draft | null {
       values: Object.fromEntries(
         Object.entries(b.values && typeof b.values === "object" ? b.values : {}).map(([k, v]) => [
           k,
-          { w: String((v as RowValues)?.w ?? ""), r: String((v as RowValues)?.r ?? ""), rir: String((v as RowValues)?.rir ?? "") },
+          {
+            w: String((v as RowValues)?.w ?? ""),
+            r: String((v as RowValues)?.r ?? ""),
+            rir: String((v as RowValues)?.rir ?? ""),
+            ...(ROW_TYPES.has(String((v as RowValues)?.t)) ? { t: (v as RowValues).t } : {}),
+          },
         ]),
       ),
       note: typeof b.note === "string" ? b.note : "",
@@ -155,7 +169,10 @@ export function draftToSets(
         err(`RIR is a whole number from 0 to ${MAX_RIR}.`);
         continue;
       }
-      sets.push({ exercise_id: block.exerciseId, side: row.side, weight, unit: bodyweight ? null : unit, reps, rir, ref: draftRowRef(block.key, row.key) });
+      sets.push({
+        exercise_id: block.exerciseId, side: row.side, weight, unit: bodyweight ? null : unit, reps, rir, ref: draftRowRef(block.key, row.key),
+        ...(v!.t ? { type: v!.t } : {}),
+      });
     }
   }
   return { sets, errors };

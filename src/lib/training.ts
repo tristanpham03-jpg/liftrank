@@ -233,7 +233,36 @@ export type TrainingSet = {
   rir?: number | null;
   /** The session it was saved in; null for sets logged before sessions. Migration 0018. */
   session_id?: string | null;
+  /** Warm-up / drop set / to failure; absent or "normal" otherwise. Migration 0028. A warm-up is never ranked. */
+  set_type?: SetType | null;
 };
+
+export type SetType = "normal" | "warmup" | "drop" | "failure";
+export const SET_TYPES: SetType[] = ["normal", "warmup", "drop", "failure"];
+export const SET_TYPE_NAME: Record<SetType, string> = { normal: "Normal set", warmup: "Warm-up", drop: "Drop set", failure: "To failure" };
+export const isWarmup = (t: SetType | null | undefined) => t === "warmup";
+
+/**
+ * What each set is called, in order: warm-ups are "W", every other set is numbered 1, 2, 3… among the
+ * non-warm-up sets (so marking a warm-up never shifts what "set 1" means).
+ */
+export function setLabels(types: (SetType | null | undefined)[]): string[] {
+  let n = 0;
+  return types.map((t) => (isWarmup(t) ? "W" : String(++n)));
+}
+
+/**
+ * "The same set last time" for each of today's sets: warm-ups pair with last time's warm-ups and working sets
+ * with working sets, each in order. `previous` is one side's sets from one earlier day.
+ */
+export function pairWithPrevious<P extends Pick<TrainingSet, "set_number" | "set_type">>(types: (SetType | null | undefined)[], previous: P[]): (P | null)[] {
+  const sorted = [...previous].sort((a, b) => a.set_number - b.set_number);
+  const warm = sorted.filter((s) => isWarmup(s.set_type));
+  const work = sorted.filter((s) => !isWarmup(s.set_type));
+  let w = 0;
+  let k = 0;
+  return types.map((t) => (isWarmup(t) ? (warm[w++] ?? null) : (work[k++] ?? null)));
+}
 
 export type Side = "left" | "right";
 export const SIDE_LABEL: Record<Side, string> = { left: "Left", right: "Right" };
