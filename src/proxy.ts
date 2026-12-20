@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/env";
+import { isAppUserAgent } from "@/lib/auth-links";
 import { isDocumentRequest, resourceVisible } from "@/lib/route-guard";
 
 const PROTECTED = [
@@ -56,7 +57,7 @@ export async function proxy(request: NextRequest) {
     !signedIn &&
     pathname === "/" &&
     !request.nextUrl.searchParams.has("deleted") &&
-    request.headers.get("user-agent")?.includes("SBLiftApp/")
+    isAppUserAgent(request.headers.get("user-agent"))
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

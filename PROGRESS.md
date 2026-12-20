@@ -2,6 +2,22 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-19 Onboarding reliability: emailed links, resend, reset (committed on `ui-refresh`; not pushed or deployed)
+
+**App code, done locally:**
+- `/auth/confirm` explains failed links (`lib/auth-links.ts`): expired or used → sign-in with "send a new link"; a sign-up link opened in another browser or app → "your email should now be confirmed: sign in", plus resend; reset links → Forgot password with the reason.
+- "Send a new confirmation link" (`resendConfirmation`) on the sign-up success screen, after a sign-in refused for an unconfirmed email, and on failed-link pages. Same answer whether or not the email has an account; counts toward the per-IP sign-up limit (5/hour).
+- `/reset-password` without a reset session explains itself and links to a new request.
+- iPhone app (user agent `SBLiftApp/`): messages say links open in the browser, then come back and sign in; Google is never offered or accepted.
+- Checks: typecheck, lint, 124 unit tests; Flow AC (failed links, creates no accounts) on local dev: 2 passed.
+
+**Production configuration (checked read-only, or still needing approval):**
+- Verified: Confirm email on; Google off in Supabase and in the env flag; the redirect allow-list accepts `/auth/confirm` (the October `/?code=` fallback is fixed); expired links arrive as `?error_code=otp_expired`; the live site gave one "expired or already used" message for every failure.
+- Unverified: the live email templates (the code requests PKCE links, which only finish in the browser that asked; whether the token-hash template from SUPABASE_SETUP.md was ever pasted in is unknown), OTP expiry, email rate limits, SMTP deliverability.
+- Needs approval: token-hash templates (`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding` for Confirm signup; `…&type=recovery&next=/reset-password` for Reset password); Universal Links (paid Apple team + `APPLE_TEAM_ID`); email provider; a higher per-IP sign-up limit (migration); enabling Google (web only).
+
+**Untested (each writes to production or sends email):** real sign-up and confirmation, resend, password reset, sign-in of an unconfirmed account, all on web and in the app. Expected but unproven: a PKCE sign-up link opened in another browser still confirms the email.
+
 ## 2026-12-19 Data export, set types, optional rest timer
 
 - Researched what popular lifting apps share that SBLift lacks; the owner picked set types, data export, and an optional rest timer.
