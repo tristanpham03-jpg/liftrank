@@ -2,6 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-19 Community v1: design and schema draft (planning only; nothing built, migrated or deployed)
+
+- `docs/community-v1/design.md`: owner's decisions, release-1 scope, access rules, deletion behaviour, media and video costs, sequence, launch dependencies, uncertainties. `docs/community-v1/schema-draft.sql`: follows, posts, attachments (lift references through `_can_view_lift`; workout snapshots), comments, profile context, post media on R2 with the shared quota, Find people; **not a migration, never executed**. It's kept out of `supabase/migrations/` so `db push` can't apply it.
+- Follows go dormant, not deleted, when a profile stops being public. Anyone may browse Find people by gym or area; being listed is a separate opt-in. The video quota is undecided; iPhone-video playback checks are required before video counts as ready. Unfinished SQL is marked `UNFINISHED`; performance assumptions are marked `UNVERIFIED(perf)`.
+- Next: staging Supabase project plus a Vercel branch preview (owner; R2 isn't needed until photos), then Milestone 1, text posts end to end, behind `COMMUNITY_ENABLED`. The repo's Supabase CLI is linked to production: staging is applied with `--db-url` only.
+
 ## 2026-12-19 Onboarding reliability: emailed links, resend, reset (committed on `ui-refresh`; not pushed or deployed)
 
 **App code, done locally:**
