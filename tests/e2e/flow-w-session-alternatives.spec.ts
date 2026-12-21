@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { hostedAdmin, signUp, username, useTestRoutine } from "./helpers";
+import { hostedAdmin, signUp, username, useTestRoutine as pickTestRoutine } from "./helpers";
 
 /**
  * Flow W: "Add alternative to routine…" during a workout shows the new choice in that workout straight away,
@@ -24,7 +24,7 @@ test("Flow W: alternatives added during a workout show up in it right away", asy
   test.setTimeout(120_000);
   const me = username("altw");
   await signUp(page, me);
-  await useTestRoutine(page, "ul");
+  await pickTestRoutine(page, "ul");
   await page.getByRole("button", { name: "Start Upper" }).click();
   await expect(page.getByTestId("active-session")).toBeVisible();
 
@@ -56,4 +56,56 @@ test("Flow W: alternatives added during a workout show up in it right away", asy
   await page.reload();
   await expect(choices(page, "T-Bar Row").getByRole("radio", { name: "Seated Cable Row" })).toBeVisible();
   await expect(choices(page, "Lat Pulldown").getByRole("radio", { name: "Pull-Up" })).toBeVisible();
+});
+
+/**
+ * Starts Upper, types 8 reps and lets that autosave reach the server without its response reaching the page
+ * (a slow connection), then types 9: the server is one save ahead of what the page knows, and 9 is only on the device.
+ */
+const editDuringSave = async (page: Page, me: string) => {
+  await signUp(page, me);
+  await pickTestRoutine(page, "ul");
+  await page.getByRole("button", { name: "Start Upper" }).click();
+  await expect(page.getByTestId("active-session")).toBeVisible();
+  let landed = () => {};
+  let held = false;
+  const saved = new Promise<void>((resolve) => (landed = resolve));
+  await page.route("**/training", async (route) => {
+    const req = route.request();
+    if (held || req.method() !== "POST" || !req.postData()?.includes('"blocks"')) return route.fallback();
+    held = true;
+    await route.fetch();
+    landed(); // Never answered. (Unrouting would send the request to the server a second time.)
+  });
+  const reps = block(page, "Lat Pulldown").getByLabel("Set 1 reps");
+  await reps.fill("8");
+  await saved;
+  await reps.fill("9");
+  const db = hostedAdmin()!;
+  const uid = (await db.from("profiles").select("id").eq("username", me).single()).data!.id as string;
+  const row = async () => (await db.from("training_sessions").select("id, draft, draft_version").eq("user_id", uid).eq("status", "active").single()).data!;
+  expect(JSON.stringify((await row()).draft)).toContain('"r":"8"');
+  return { reps, row, db };
+};
+
+test("Flow W2: an edit made while a save is on its way survives a reload", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { reps, row } = await editDuringSave(page, username("altr"));
+  await page.reload();
+  await expect(reps).toHaveValue("9");
+  // It then reaches the server, without being mistaken for another device's change.
+  await expect(page.getByTestId("sync-status")).toHaveText("Saved");
+  await expect.poll(async () => JSON.stringify((await row()).draft)).toContain('"r":"9"');
+});
+
+test("Flow W3: another device's newer save isn't overwritten by an unsynced edit on reload", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { reps, row, db } = await editDuringSave(page, username("alto"));
+  const s = await row();
+  const other = JSON.parse(JSON.stringify(s.draft).replace('"r":"8"', '"r":"12"'));
+  const { error } = await db.from("training_sessions").update({ draft: { ...other, edit: { by: "another-device", n: 1 } }, draft_version: s.draft_version + 1 }).eq("id", s.id);
+  expect(error).toBeNull();
+  await page.reload();
+  await expect(reps).toHaveValue("12");
+  expect(JSON.stringify((await row()).draft)).toContain('"r":"12"');
 });

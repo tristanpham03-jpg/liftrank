@@ -32,7 +32,9 @@ import {
   newBlock,
   newDraft,
   parseDraft,
+  restoreLocal,
   rowHasInput,
+  stampEdit,
   switchOption,
   withSlotOptions,
   type Draft,
@@ -40,6 +42,7 @@ import {
   type RowError,
   type RoutineItem,
   type RowValues,
+  type StoredDraft,
 } from "@/lib/session";
 import { SET_TYPE_NAME, SET_TYPES, formatSet, isWarmup, pairWithPrevious, setImprovement, setLabels, setWeight, type SetType, type Side, type TrainingSet } from "@/lib/training";
 import type { Previous } from "@/lib/training-previous";
@@ -83,7 +86,6 @@ export function ActiveSession(props: Props) {
 }
 
 type Sync = "saved" | "saving" | "device" | "conflict";
-type Stored = { draft: Draft; base: number; dirty: boolean };
 
 function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId, seenTips = [], restSeconds = null }: Props) {
   const router = useRouter();
@@ -100,22 +102,17 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const byId = useMemo(() => new Map(catalog.map((e) => [e.id, e])), [catalog]);
   const [dialog, ask] = useConfirm();
 
-  // Server draft, unless this device has newer unsynced changes based on the same server version.
-  const [initial] = useState<Stored>(() => {
-    const server = parseDraft(session.draft) ?? newDraft([]);
+  // Server draft, unless this device has a newer copy (see restoreLocal).
+  const [initial] = useState<StoredDraft & { by: string }>(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const local = JSON.parse(raw) as Stored;
-        const d = parseDraft(local.draft);
-        // This device's copy wins when it has unsynced changes on top of the server's version, or when
-        // it's newer than the page it came with (a page shown from the client cache can be a few saves behind).
-        if (d && ((local.dirty && local.base === session.version) || local.base > session.version)) return { draft: d, base: local.base, dirty: local.dirty };
-      }
+      const local = raw ? restoreLocal(JSON.parse(raw), session) : null;
+      // Carrying on from this device's copy keeps its editor id, so a second reload still recognises its saves.
+      if (local) return { ...local, by: local.draft.edit?.by ?? crypto.randomUUID() };
     } catch {
       // Private mode or corrupted storage: the server copy is used.
     }
-    return { draft: server, base: session.version, dirty: false };
+    return { draft: parseDraft(session.draft) ?? newDraft([]), base: session.version, dirty: false, by: crypto.randomUUID() };
   });
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const draftRef = useRef(initial.draft);
@@ -233,7 +230,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
 
   const store = (d: Draft, dirty: boolean) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ draft: d, base: base.current, dirty } satisfies Stored));
+      localStorage.setItem(storageKey, JSON.stringify({ draft: d, base: base.current, dirty } satisfies StoredDraft));
     } catch {
       // Storage full or blocked: the server autosave still runs.
     }
@@ -286,6 +283,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
     let next = fn(draftRef.current);
     const before = doneRows(draftRef.current, isBodyweight);
     if ([...doneRows(next, isBodyweight)].some((k) => !before.has(k))) next = { ...next, lastSetAt: stampNow() };
+    next = stampEdit(next, initial.by);
     draftRef.current = next;
     seq.current++;
     setDraft(next);
