@@ -66,7 +66,7 @@ export function ProgressChart({
     cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
 
   return (
-    <div className="glass-flat rounded-[18px] p-3.5" data-testid="progress-chart">
+    <div className="flush glass-flat rounded-[18px] p-3.5 flat:border-t-0 flat:px-4 flat:pt-0" data-testid="progress-chart">
       <div className="flex items-center gap-2">
         <ExercisePicker
           catalog={exercises}

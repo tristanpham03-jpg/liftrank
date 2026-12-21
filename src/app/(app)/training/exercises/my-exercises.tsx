@@ -163,7 +163,7 @@ export function MyExercisesList({
           className="h-full min-w-0 flex-1 bg-transparent text-base outline-none"
         />
       </label>
-      <p className="px-1 text-[13px] text-fg-3">
+      <p className="px-1 flat:px-0 text-[13px] text-fg-3">
         {hasActiveSession ? "Adding an exercise puts it in your current session only. Your routine doesn't change." : "Log now starts a session with just that exercise. Your routine doesn't change."}
       </p>
       <FormMessage>{error}</FormMessage>
@@ -204,7 +204,7 @@ export function MyExercisesList({
             {sections.map((g) => {
               const isOpen = open.has(g.id);
               return (
-                <section key={g.id} className="glass-flat overflow-hidden rounded-[18px]" aria-label={g.label}>
+                <section key={g.id} className="flush glass-flat overflow-hidden rounded-[18px] flat:not-first:border-t-0" aria-label={g.label}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -251,7 +251,7 @@ type RowFn = (x: { m: MyExercise; note?: string }) => React.ReactNode;
 
 function List({ label, items, row }: { label: string; items: { m: MyExercise; note?: string }[]; row: RowFn }) {
   return (
-    <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={label}>
+    <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={label}>
       {items.map(row)}
     </ul>
   );
@@ -260,7 +260,7 @@ function List({ label, items, row }: { label: string; items: { m: MyExercise; no
 function Section({ title, items, row }: { title: string; items: MyExercise[]; row: RowFn }) {
   return (
     <section aria-label={title}>
-      <h2 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-wide text-fg-3">{title}</h2>
+      <h2 className="mb-1.5 px-1 flat:px-0 text-[12px] font-semibold uppercase tracking-wide text-fg-3">{title}</h2>
       <List label={title} items={items.map((m) => ({ m }))} row={row} />
     </section>
   );

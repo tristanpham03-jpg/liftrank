@@ -34,7 +34,7 @@ export default async function SessionsPage() {
     <>
       <PageHeader back="/training" title="Sessions" subtitle="Completed training sessions · only you can see this" />
       {sessions.length ? (
-        <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+        <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
           {sessions.map((s) => {
             const sets = (s.result as { sets?: number } | null)?.sets ?? 0;
             const hasNotes = Boolean(s.notes) || Object.keys((s.exercise_notes as object) ?? {}).length > 0;

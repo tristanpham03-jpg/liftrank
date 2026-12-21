@@ -93,7 +93,9 @@ export function applyAppearance(look: string, accentHex: string): string {
     root.style.colorScheme = "dark";
   }
   root.setAttribute("data-look", look);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+  // Community on (html[data-community]), phones: the page is the cards' colour (globals.css), so the browser bar is too.
+  const sheet = root.hasAttribute("data-community") && matchMedia("(max-width: 767px)").matches;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", sheet ? root.style.getPropertyValue("--color-surface") || "#1b2131" : bg);
   return bg;
 }
 

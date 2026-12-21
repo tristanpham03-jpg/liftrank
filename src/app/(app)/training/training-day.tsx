@@ -111,9 +111,9 @@ export function TrainingDay(props: Props) {
             <span className="sr-only">: {rotationText(days.map((d) => d.name), split.rotation, split.template)}</span>
           </p>
         </div>
-        <div className="-ml-0.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:ml-0 sm:gap-x-3 sm:pt-2">
+        <div className="-ml-0.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:ml-0 sm:gap-x-3 sm:pt-2 flat:ml-0 flat:gap-x-6 flat:text-[15px] flat:font-medium">
           <Link href="/training/sessions" className="tap inline-flex items-center gap-1 text-fg-2 hover:text-fg">
-            <History size={15} aria-hidden /> Sessions
+            <History size={15} aria-hidden className="flat:hidden" /> Sessions
           </Link>
           <Link href="/training/exercises" className="tap text-fg-2 hover:text-fg">
             Exercises
@@ -127,7 +127,7 @@ export function TrainingDay(props: Props) {
       {props.saved ? <SessionSaved summary={props.saved} /> : null}
       {props.tip && !props.saved ? <BuddyTip tip={props.tip} /> : null}
 
-      <nav aria-label="Training days" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Training days" className="day-tabs -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {days.map((d) => {
           const on = d.id === day?.id;
           return (
@@ -160,15 +160,15 @@ export function TrainingDay(props: Props) {
           <DayEditor key={day.id} dayId={day.id} dayName={day.name} canDelete={days.length > 1} initial={exercises} {...props} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <div className="mb-2 flex items-center justify-between px-1">
+            <div className="mb-2 flex items-center justify-between px-1 flat:px-0">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{day.name}</h2>
               {/* One Start: the full-width button below, always in thumb reach. */}
-              <button type="button" onClick={() => setEditing(true)} className="tap inline-flex h-11 items-center gap-1.5 px-2 text-sm text-fg-2 hover:text-fg">
+              <button type="button" onClick={() => setEditing(true)} className="tap inline-flex h-11 items-center gap-1.5 px-2 text-sm text-fg-2 hover:text-fg flat:pr-0">
                 <Pencil size={14} aria-hidden /> Edit day
               </button>
             </div>
             {exercises.length ? (
-              <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={`${day.name} exercises`}>
+              <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={`${day.name} exercises`}>
                 {slots(exercises).map((group) =>
                   group.length > 1 ? (
                     <li key={group[0].key} className="py-1" aria-label={`Choose one: ${group.map((e) => e.exercise.name).join(" or ")}`}>
@@ -187,7 +187,7 @@ export function TrainingDay(props: Props) {
                 )}
               </ul>
             ) : (
-              <div className="glass-flat rounded-[18px] px-4 py-6 text-center" data-day-empty={day.name}>
+              <div className="flush glass-flat rounded-[18px] px-4 py-6 text-center" data-day-empty={day.name}>
                 <p className="text-fg-2">No exercises on this day yet. You can still start and add them as you go.</p>
               </div>
             )}
@@ -198,7 +198,7 @@ export function TrainingDay(props: Props) {
                 <Play size={17} aria-hidden /> {pending ? "Starting…" : `Start ${day.name}`}
               </Button>
             </div>
-            <p className="mt-3 px-1 text-[13px] text-fg-3">
+            <p className="mt-3 px-1 text-[13px] text-fg-3 flat:px-0">
               Your numbers save as you type and stay private. End saves the session to your history. Nothing reaches a leaderboard unless you submit it.
             </p>
           </>
@@ -340,7 +340,7 @@ function DayEditor({
         />
       </label>
       {addButton}
-      <ol className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+      <ol className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
         {items.map((it, i) => (
           <li key={it.key} className={cn("px-3.5 pt-2.5 pb-1.5", it.group != null && "border-l-2 border-l-accent/50", it.group != null && items[i - 1]?.group === it.group && "!border-t-0")}>
             {it.group != null && items[i - 1]?.group === it.group ? (

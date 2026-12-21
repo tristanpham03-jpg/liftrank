@@ -10,7 +10,7 @@ export function ActivityBox({ items, unit, meId, since }: { items: FeedItem[]; u
   // Nothing new: one quiet line, not a box.
   if (!recent.length)
     return (
-      <section aria-labelledby="home-activity-heading" className="mt-3 flex items-center justify-between px-1 text-[13px]">
+      <section aria-labelledby="home-activity-heading" className="mt-3 flex items-center justify-between px-1 text-[13px] flat:px-0">
         <h2 id="home-activity-heading" className="sr-only">
           Activity
         </h2>
@@ -21,7 +21,7 @@ export function ActivityBox({ items, unit, meId, since }: { items: FeedItem[]; u
       </section>
     );
   return (
-    <section aria-labelledby="home-activity-heading" className="glass-flat mt-3 rounded-[16px] px-4 py-3">
+    <section aria-labelledby="home-activity-heading" className="flush glass-flat mt-3 rounded-[16px] flat:-mt-px px-4 py-3">
       <div className="flex items-center justify-between">
         <h2 id="home-activity-heading" className="text-[15px] font-semibold">
           Activity

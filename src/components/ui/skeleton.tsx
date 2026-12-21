@@ -30,9 +30,9 @@ function Card({ className, children }: { className?: string; children: React.Rea
 }
 
 /** A list in a card: rows of a name and a detail line, an optional avatar, and a chevron or value. */
-function Rows({ n, avatar = false, trailing = "chevron" }: { n: number; avatar?: boolean; trailing?: "chevron" | "value" | "none" }) {
+function Rows({ n, avatar = false, trailing = "chevron", flush = false }: { n: number; avatar?: boolean; flush?: boolean; trailing?: "chevron" | "value" | "none" }) {
   return (
-    <Card className="divide-y divide-white/[0.05]">
+    <Card className={cn("divide-y divide-white/[0.05]", flush && "flush")}>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3.5">
           {avatar ? <Bone className="h-9 w-9 shrink-0 rounded-full" /> : null}
@@ -76,7 +76,7 @@ export function TrainingSkeleton() {
         <Bone className="h-5 w-20" />
         <Bone className="h-9 w-20 rounded-[12px]" />
       </div>
-      <Rows n={6} />
+      <Rows n={6} flush />
       <Bone className="mt-4 h-14 w-full rounded-[16px]" />
     </>
   );
@@ -87,7 +87,7 @@ export function ProgressSkeleton() {
     <>
       <Title sub={false} w="w-44" />
       {/* Next workout */}
-      <Card className="-mt-4 flex items-center gap-3 px-4 py-3">
+      <Card className="flush -mt-4 flex items-center gap-3 px-4 py-3">
         <Bone className="size-10 rounded-full" />
         <div className="flex-1">
           <Bone className="h-3 w-16" />
@@ -111,7 +111,7 @@ export function ProgressSkeleton() {
           <Bone className={cn("mt-3 w-full rounded-[10px]", h)} />
         </div>
       ))}
-      <Card className="mt-7 p-4">
+      <Card className="flush mt-7 p-4">
         <Bone className="h-5 w-32" />
         <Bone className="mt-3 h-[200px] w-full rounded-[10px]" />
       </Card>
@@ -162,7 +162,7 @@ export function FriendsSkeleton() {
 export function ProfileSkeleton() {
   return (
     <>
-      <Card className="flex items-center gap-4 p-5">
+      <Card className="flush flex items-center gap-4 p-5 flat:border-0! flat:px-4 flat:pt-2">
         <Bone className="h-[72px] w-[72px] shrink-0 rounded-full" />
         <div className="flex-1">
           <Bone className="h-7 w-40" />
@@ -171,7 +171,7 @@ export function ProfileSkeleton() {
         </div>
       </Card>
       <Section>
-        <Rows n={3} trailing="value" />
+        <Rows n={3} trailing="value" flush />
       </Section>
     </>
   );
@@ -269,10 +269,9 @@ const TAB_ICONS = [
 
 /** Startup (app/loading.tsx): the app shell (header, tab bar, desktop sidebar) around the coming page's shape. */
 export function ShellSkeleton({ pathname }: { pathname: string }) {
-  const inCommunity = pathname === "/community" || pathname.startsWith("/community/");
   return (
-    <div aria-busy="true" aria-label="Loading SBLift" className={cn("relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]", inCommunity && "max-md:bg-surface")}>
-      {inCommunity ? null : <AmbientBackground />}
+    <div aria-busy="true" aria-label="Loading SBLift" className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
+      <AmbientBackground />
       {/* Desktop sidebar */}
       <aside aria-hidden className="hidden md:flex sticky top-0 h-dvh flex-col gap-2 border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
         <div className="mb-6 pl-2">

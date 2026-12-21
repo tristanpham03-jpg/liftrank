@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Train, Progress and Profile join the new look (staging only, behind COMMUNITY_ENABLED)
+
+- **How it's gated:** `flat:` (a Tailwind variant in `globals.css`: phones with `html[data-community]`) and `.flush` (a list or section that runs to both edges). With Community off neither applies, so production looks as before.
+- **All phones, Community on:** the page takes the cards' colour and the coloured background glow is off in both looks.
+- **Train:** days are underlined words instead of pills; lists and workout blocks run edge to edge. A workout shows a bar with one plate per set, loaded as sets are done (`LoadBar`).
+- **Progress:** the four numbers sit in one band; next workout, volume, chart, improvements and history are full-width sections.
+- **Profile:** `profile-head.tsx`: picture beside records / followers / friends, then name, bio, Posts and Share. Records are a grid joined by hairlines. Someone else's profile no longer lights up your own Profile tab.
+- **Tests:** on staging, Flows AD, D, H with Community on; AA, AB, D, M–Q, T, U, W, X, Z with it off. No sideways scroll at 320 px on the three tabs.
+
 ## 2026-12-21 Community redesign and photos (staging only, behind COMMUNITY_ENABLED)
 
 - **Layout:** phones get one plain sheet, edge to edge: posts divided by hairlines, photos full width, no cards or background glow. The feed switch is the page title (Community / Following); Friends, Groups and Boards are text links under it. The disabled "Find people" tile is gone until that exists. Post, composer and person pages share a compact title bar.

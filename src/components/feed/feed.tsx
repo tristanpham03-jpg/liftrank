@@ -78,7 +78,7 @@ export function ActivitySentence({ item, unit, meId }: { item: FeedItem; unit: W
 
 export function Feed({ items, unit, meId }: { items: FeedItem[]; unit: WeightUnit; meId?: string }) {
   return (
-    <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+    <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
       {items.map((item) => (
         <li key={item.id} className="flex gap-3 px-4 py-3.5">
           <Avatar name={item.actor.display_name || item.actor.username} seed={item.actor.id} path={item.actor.avatar_path} size={34} />

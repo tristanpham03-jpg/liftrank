@@ -29,7 +29,7 @@ export function ConsistencyCalendar({ days, today, streak }: { days: string[]; t
 
   return (
     <section aria-labelledby="consistency-heading">
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex items-center justify-between gap-2 px-1 flat:px-0">
         <h2 id="consistency-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
           Consistency
         </h2>
@@ -43,7 +43,7 @@ export function ConsistencyCalendar({ days, today, streak }: { days: string[]; t
           </button>
         </div>
       </div>
-      <p className="px-1 text-[13px] text-fg-2">
+      <p className="px-1 flat:px-0 text-[13px] text-fg-2">
         <span className="num font-semibold text-fg">{n}</span> training {n === 1 ? "day" : "days"} {back === 0 ? "this month" : `in ${label}`}
         {streak > 1 ? (
           <>

@@ -97,7 +97,7 @@ export default async function ExerciseHistoryPage({ params }: { params: Promise<
             <h2 id="sets-heading" className="mb-2 px-1 text-[17px] font-semibold tracking-[-0.01em]">
               Every set
             </h2>
-            <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+            <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
               {lifts.map((l) => {
                 const e1rm = formatEstimatedMax(l.score, method, unit);
                 return (

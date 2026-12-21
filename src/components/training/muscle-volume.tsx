@@ -26,7 +26,7 @@ export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[];
   const max = Math.ceil(Math.max(20, ...week.regions.map((r) => r.sets), ...week.regions.flatMap((r) => r.muscles.map((m) => m.sets))));
 
   return (
-    <section className={cn("glass-flat rounded-[18px] px-4 pt-3.5 pb-2", className)} aria-labelledby="volume-heading">
+    <section className={cn("flush glass-flat rounded-[18px] px-4 pt-3.5 pb-2", className)} aria-labelledby="volume-heading">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="volume-heading" className="text-[17px] font-semibold tracking-[-0.01em]">

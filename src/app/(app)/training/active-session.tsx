@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadBar } from "@/components/community/plate-bar";
 import { menuContent, menuDanger, menuItem, menuSeparator } from "@/components/ui/menu-styles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -547,6 +548,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           </DropdownMenu.Root>
         </div>
       </header>
+      <LoadBar done={progress.setsDone} total={progress.setsTotal} className="mb-4 hidden flat:flex" />
       {notice ? <p className="mb-2 px-1 text-[13px] text-fg-2" role="status">{notice}</p> : null}
       {confirmed ? (
         <p key={confirmed} className="pulse-ok glass-flat mb-3 flex items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium" role="status" data-testid="session-confirmed">
@@ -565,7 +567,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         </div>
       ) : null}
 
-      <div className="space-y-3">
+      <div className="space-y-3 flat:space-y-0">
         {draft.blocks.map((block, i) => {
           const exercise = byId.get(block.exerciseId);
           if (!exercise) return null;
@@ -917,7 +919,7 @@ function SessionBlock({
     });
 
   return (
-    <section className="@container glass-flat relative overflow-hidden rounded-[18px]" aria-labelledby={`ex-${block.key}`} data-exercise={exercise.slug}>
+    <section className="@container flush glass-flat relative flat:not-first:border-t-0 overflow-hidden rounded-[18px]" aria-labelledby={`ex-${block.key}`} data-exercise={exercise.slug}>
       {/* The name is how you know which exercise this is: full name on up to two lines, never cut to "Behin…".
           If the controls don't fit beside it (very narrow or zoomed), they move to their own line. */}
       <div className="flex flex-wrap items-start gap-x-2 pl-3.5 pr-1.5 pt-1 pb-0.5">

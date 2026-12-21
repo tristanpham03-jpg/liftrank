@@ -33,3 +33,19 @@ export function PlateIcon({ size = 13 }: { size?: number }) {
     </svg>
   );
 }
+
+/** A workout's bar: one plate per set, standing up as each set is done. The words beside it say the same thing. */
+export function LoadBar({ done, total, className }: { done: number; total: number; className?: string }) {
+  if (total < 1) return null;
+  return (
+    <div aria-hidden className={cn("relative h-6 items-center gap-[3px] px-2.5", className)} data-testid="load-bar">
+      <span className="absolute inset-x-0 h-[3px] rounded-full bg-fg/15" />
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={cn("relative max-w-6 flex-1 rounded-[2px] transition-[height,background-color] duration-200", i < done ? "h-full bg-accent" : "h-2.5 bg-line")}
+        />
+      ))}
+    </div>
+  );
+}

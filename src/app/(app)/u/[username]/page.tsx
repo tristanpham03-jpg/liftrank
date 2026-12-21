@@ -18,6 +18,8 @@ import { SITE_URL } from "@/lib/env";
 import { formatEstimatedMax, formatLift } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedItem, HomeBoard, HomeData, PublicProfile } from "@/lib/types";
+import { ProfileHead } from "./profile-head";
+import { communitySource } from "@/lib/community/source";
 import { ProfileActions } from "./profile-actions";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -47,7 +49,7 @@ export default async function ProfilePage({
   if (!profile) notFound();
   const isMe = profile.relationship === "self";
 
-  const [feed, home] = await Promise.all([
+  const [feed, home, follow] = await Promise.all([
     profile.can_see_details
       ? rpc<FeedItem[]>(supabase, "get_feed", {
           p_limit: 3,
@@ -55,6 +57,10 @@ export default async function ProfilePage({
         })
       : Promise.resolve([]),
     isMe ? rpc<HomeData>(supabase, "get_home") : Promise.resolve(null),
+    // Community on: the header shows followers. Never worth failing the profile over.
+    communityEnabled() && profile.relationship !== "blocked"
+      ? communitySource().then((c) => c.followState(profile.username)).catch(() => null)
+      : null,
   ]);
 
   const featured = new Set(profile.featured_exercise_ids);
@@ -86,6 +92,9 @@ export default async function ProfilePage({
   return (
     <>
       {isMe ? null : <BackButton fallback="/friends" />}
+      {communityEnabled() ? (
+        <ProfileHead profile={profile} name={name} isMe={isMe} followers={follow?.followers ?? null} />
+      ) : (
       <GlassCard glow="lavender" as="div" className="mb-8 animate-rise">
         <div className="p-5">
           <header className="flex items-start gap-4">
@@ -156,12 +165,6 @@ export default async function ProfilePage({
 
           {profile.bio ? <p className="mt-4 text-fg-2">{profile.bio}</p> : null}
 
-          {communityEnabled() && profile.relationship !== "blocked" ? (
-            <Link href={`/community/u/${profile.username}`} className="mt-3 inline-block text-sm text-fg-2 underline underline-offset-4 hover:text-fg">
-              Posts
-            </Link>
-          ) : null}
-
           {!isMe ? (
             <div className="mt-5">
               <ProfileActions
@@ -174,11 +177,12 @@ export default async function ProfilePage({
           ) : null}
         </div>
       </GlassCard>
+      )}
 
       {profile.titles?.length ? (
         <section className="mb-8" aria-label="Titles">
           <SectionTitle>Titles</SectionTitle>
-          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {profile.titles.map((t) => (
               <li key={t.board_key} className="flex items-center gap-3 px-4 py-3">
                 <Crown size={18} className="shrink-0 text-silver" aria-hidden />
@@ -231,7 +235,7 @@ export default async function ProfilePage({
           Records
         </SectionTitle>
         {isMe && topRecord ? (
-          <p className="-mt-1 mb-2.5 px-1 text-[13px] text-fg-3">Tap a record to see your history for that exercise.</p>
+          <p className="-mt-1 mb-2.5 px-1 flat:px-0 text-[13px] text-fg-3">Tap a record to see your history for that exercise.</p>
         ) : null}
         {!profile.can_see_details ? (
           <EmptyState
@@ -241,8 +245,8 @@ export default async function ProfilePage({
         ) : topRecord ? (
           <>
             {/* The best record, big; the rest as a case of tiles. Your own show where each one stands among friends. */}
-            <GlassCard glow="ice" as="article" className="animate-rise">
-              <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5">
+            <GlassCard glow="ice" as="article" className="flush animate-rise">
+              <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5 flat:px-4">
                 <RecordMark className="pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
                 <div className="relative flex items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
@@ -263,18 +267,18 @@ export default async function ProfilePage({
               </Link>
             </GlassCard>
             {otherRecords.length ? (
-              <ul className="mt-2.5 grid grid-cols-2 gap-2.5" data-testid="record-tiles">
+              <ul className="mt-2.5 grid grid-cols-2 gap-2.5 flat:-mx-4 flat:mt-0 flat:gap-0" data-testid="record-tiles">
                 {otherRecords.map((pr, i) => {
                   const e1rm = formatEstimatedMax(pr.score, pr.ranking_method, unit);
                   const board = standing.get(pr.exercise_id);
                   return (
-                    <li key={pr.exercise_id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 40 + 60}ms` }}>
+                    <li key={pr.exercise_id} className="animate-rise flat:border-b flat:border-line flat:odd:border-r flat:last:odd:col-span-2 flat:last:odd:border-r-0" style={{ animationDelay: `${Math.min(i, 8) * 40 + 60}ms` }}>
                       <Link
                         href={recordHref(pr)}
-                        className="glass-flat relative flex h-full min-h-[128px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-colors hover:bg-white/[0.04]"
+                        className="glass-flat relative flex h-full min-h-[128px] flex-col overflow-hidden rounded-[18px] p-3.5 flat:rounded-none flat:border-0 flat:p-4 transition-colors hover:bg-white/[0.04]"
                       >
                         {/* A thin plate-colored edge: records read as a set, not a list. */}
-                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40" />
+                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40 flat:hidden" />
                         <span className="flex items-start gap-1.5">
                           <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-fg-2">{pr.exercise_name}</span>
                           {pr.verification_status === "verified" ? <BadgeCheck size={15} className="mt-0.5 shrink-0 text-silver" aria-label="Verified" /> : null}
@@ -312,7 +316,7 @@ export default async function ProfilePage({
       {isMe && highlights.length ? (
         <section className="mb-8">
           <SectionTitle>Rankings</SectionTitle>
-          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {highlights.map((b) => (
               <li
                 key={`${b.exercise_id}${b.group_id}`}

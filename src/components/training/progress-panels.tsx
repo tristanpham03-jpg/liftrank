@@ -13,7 +13,7 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
   const avg = done.length ? done.reduce((n, w) => n + w.total, 0) / done.length : 0;
   return (
     <section aria-labelledby="trend-heading">
-      <div className="flex items-baseline justify-between gap-3 px-1">
+      <div className="flex items-baseline justify-between gap-3 px-1 flat:px-0">
         <h2 id="trend-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
           Sets per week
         </h2>

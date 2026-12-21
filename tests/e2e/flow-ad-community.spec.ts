@@ -63,6 +63,14 @@ test("posts, follows, comments and reports respect audiences", async ({ browser 
   await b.page.goto("/community?feed=following");
   await expect(b.page.getByText(`Followers only ${a.name}`)).toBeVisible();
 
+  // The Profile tab is your own page, not anyone's.
+  const profileTab = b.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" });
+  await b.page.goto(`/u/${a.name}`);
+  await expect(b.page.getByRole("heading", { level: 1, name: a.name })).toBeVisible();
+  await expect(profileTab).not.toHaveAttribute("aria-current", "page");
+  await b.page.goto(`/u/${b.name}`);
+  await expect(profileTab).toHaveAttribute("aria-current", "page");
+
   // B comments; A replies and marks it helpful; B reports the post.
   await b.page.goto(communityUrl);
   await b.page.getByLabel("Add a comment").fill("Nice work");

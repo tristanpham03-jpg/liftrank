@@ -86,7 +86,7 @@ export default async function ProgressPage() {
     return (
       <>
         {welcome}
-        <section className="glass-flat mt-4 rounded-[20px] p-5">
+        <section className="flush glass-flat mt-4 rounded-[20px] p-5">
           <h2 className="text-lg font-semibold">Your progress starts with your first workout.</h2>
           <p className="mt-1.5 text-[15px] text-fg-2">
             Log your sets in Training. Your workouts, training days, personal records and a chart for every exercise will show up here.
@@ -119,10 +119,10 @@ export default async function ProgressPage() {
       {welcome}
 
       {/* A. Overview */}
-      <h2 className="mt-7 flex items-baseline justify-between px-1 text-[17px] font-semibold">
+      <h2 className="mt-7 flex items-baseline justify-between px-1 text-[17px] font-semibold flat:px-0">
         Your progress <span className="text-[13px] font-normal text-fg-3">Last 30 days</span>
       </h2>
-      <dl className="mt-2 grid grid-cols-4 gap-2 px-1" aria-label="Last 30 days">
+      <dl className="mt-2 grid grid-cols-4 gap-2 px-1 flat:-mx-4 flat:mt-3 flat:gap-0 flat:border-y flat:border-line flat:px-2 flat:py-4" aria-label="Last 30 days">
         {(
           [
             ["Workouts", o.workouts, "Completed sessions"],
@@ -131,13 +131,13 @@ export default async function ProgressPage() {
             ["PRs", o.prs, "Personal records set in completed sessions"],
           ] as const
         ).map(([label, n, hint]) => (
-          <div key={label} title={hint} className="flex flex-col">
-            <dt className="mb-1 text-[12px] leading-tight text-fg-3">{label}</dt>
+          <div key={label} title={hint} className="flex flex-col flat:flex-col-reverse flat:items-center">
+            <dt className="mb-1 flat:mb-0 flat:mt-1.5 text-[12px] leading-tight text-fg-3">{label}</dt>
             <dd className="num text-[26px] font-semibold leading-none tracking-[-0.02em]">{formatSets(n)}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 px-1 text-[12px] text-fg-3">Workouts and PRs count finished sessions. A left + right pair is one set.</p>
+      <p className="mt-2 px-1 text-[12px] text-fg-3 flat:px-0">Workouts and PRs count finished sessions. A left + right pair is one set.</p>
 
       {/* Sets per muscle group lead (the number a lifter plans the next session from), then weekly sets, then consistency */}
       <div className="mt-7 grid gap-7">
@@ -149,7 +149,7 @@ export default async function ProgressPage() {
       {/* B. Exercise progression */}
       {first ? (
         <section className="mt-6" aria-labelledby="progression-heading">
-          <h2 id="progression-heading" className="mb-2 px-1 text-[17px] font-semibold">
+          <h2 id="progression-heading" className="mb-2 px-1 text-[17px] font-semibold flat:px-0">
             Exercise progression
           </h2>
           <ProgressChart exercises={logged} initial={{ exerciseId: first.id, sets: initial }} unit={unit} today={today} />
@@ -158,17 +158,17 @@ export default async function ProgressPage() {
 
       {/* C. Recent improvements */}
       <section className="mt-6" aria-labelledby="improvements-heading">
-        <h2 id="improvements-heading" className="mb-2 px-1 text-[17px] font-semibold">
+        <h2 id="improvements-heading" className="mb-2 px-1 text-[17px] font-semibold flat:px-0">
           Recent improvements
         </h2>
         {wins.length ? (
-          <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+          <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
             {wins.map((w) => (
               <ImprovementRow key={`${w.exerciseId}-${w.side}`} w={w} exercise={byId.get(w.exerciseId)!} unit={unit} />
             ))}
           </ul>
         ) : (
-          <p className="px-1 text-[14px] text-fg-2">
+          <p className="px-1 text-[14px] text-fg-2 flat:px-0">
             No clear improvements to show yet. They appear when you beat an earlier set like for like: more weight for the same reps, or more reps at the same
             weight, with the same RIR.
           </p>
@@ -177,7 +177,7 @@ export default async function ProgressPage() {
 
       {/* D. Workout history */}
       <section className="mt-6" aria-labelledby="history-heading">
-        <div className="mb-2 flex items-center justify-between px-1">
+        <div className="mb-2 flex items-center justify-between px-1 flat:px-0">
           <h2 id="history-heading" className="text-[17px] font-semibold">
             Recent workouts
           </h2>
@@ -191,7 +191,7 @@ export default async function ProgressPage() {
           </span>
         </div>
         {sessions.length ? (
-          <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label="Recent workouts">
+          <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label="Recent workouts">
             {sessions.slice(0, 5).map((s) => (
               <li key={s.id}>
                 <Link href={`/training/sessions/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03]">
@@ -208,7 +208,7 @@ export default async function ProgressPage() {
             ))}
           </ul>
         ) : (
-          <p className="px-1 text-[14px] text-fg-2">
+          <p className="px-1 text-[14px] text-fg-2 flat:px-0">
             No completed sessions yet. Your sets logged outside a session are in each exercise’s history.
           </p>
         )}

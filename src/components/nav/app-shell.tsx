@@ -40,7 +40,7 @@ function communityTabs(profileHref: string): Tab[] {
     { href: "/training", label: "Train", icon: Dumbbell, match: ["/training"] },
     { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, match: ["/progress", "/home"] },
     { href: "/community", label: "Community", icon: MessagesSquare, match: ["/community", "/friends", "/groups", "/leaderboards", "/lift"] },
-    { href: profileHref, label: "Profile", icon: User, match: PROFILE.match },
+    { href: profileHref, label: "Profile", icon: User, match: [profileHref, "/profile", "/settings", "/lifts"] }, // yours only, not every /u/…
   ];
 }
 
@@ -50,7 +50,6 @@ function isActive(pathname: string, match: string[]) {
 
 export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, children }: Props) {
   const pathname = usePathname();
-  const inCommunity = pathname === "/community" || pathname.startsWith("/community/");
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
   // Straight to your profile page (/profile would redirect there: one extra round trip on every visit).
@@ -59,9 +58,8 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
   const sidebar: Tab[] = community ? tabs : [...TABS, PROFILE];
 
   return (
-    // Community pages are one plain sheet on phones: no background glow, same colour as the posts.
-    <div className={cn("relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]", inCommunity && "max-md:bg-surface")}>
-      {inCommunity ? null : <AmbientBackground />}
+    <div className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
+      <AmbientBackground />
       <KeyboardFix />
       <NavHistory />
       <LiveActivityKeeper />

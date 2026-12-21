@@ -50,7 +50,7 @@ export default async function LiftHistoryPage({ searchParams }: { searchParams: 
           {[...groups.entries()].map(([day, items]) => (
             <section key={day}>
               <h2 className="mb-2 text-sm font-medium text-fg-3">{day}</h2>
-              <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+              <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
                 {items.map((l) => {
                   const ex = byId.get(l.exercise_id);
                   return (
