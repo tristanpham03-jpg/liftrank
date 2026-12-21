@@ -9,6 +9,14 @@ export function communityEnabled(env: Record<string, string | undefined> = proce
   return env.COMMUNITY_ENABLED === "1";
 }
 
+/**
+ * The redesign (icy header, raised cards, docked tab bar). Always on with Community; NEW_LOOK=1 turns it on without
+ * it, so the look can be live while Community (which needs its database tables) isn't.
+ */
+export function newLook(env: Record<string, string | undefined> = process.env): boolean {
+  return communityEnabled(env) || env.NEW_LOOK === "1";
+}
+
 export function communityFixtures(env: Record<string, string | undefined> = process.env): boolean {
   return communityEnabled(env) && env.COMMUNITY_FIXTURES === "1" && env.VERCEL_ENV !== "production";
 }

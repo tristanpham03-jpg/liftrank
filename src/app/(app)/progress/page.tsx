@@ -1,4 +1,4 @@
-import { communityEnabled } from "@/lib/community/flag";
+import { newLook } from "@/lib/community/flag";
 import { WelcomeName } from "@/components/welcome-name";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -69,7 +69,7 @@ export default async function ProgressPage() {
       ? { kind: "next", name: nextDay.name, exercises: nextDay.training_day_exercises.length, dayId: nextDay.id, doneToday: (doneToday?.day_name as string | undefined) ?? null }
       : { kind: "none" };
 
-  const community = communityEnabled();
+  const community = newLook();
   const upNext = (
     <>
       <NextWorkout next={next} />

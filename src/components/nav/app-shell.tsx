@@ -17,7 +17,7 @@ import { SessionPill } from "./session-pill";
 import { useCurrentSession, type CurrentSession } from "@/lib/current-session";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
-type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; children: React.ReactNode };
+type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; look?: boolean; children: React.ReactNode };
 
 // Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
 // page) is the emphasized tab. Competition is one tab, Boards, which
@@ -44,18 +44,30 @@ function communityTabs(profileHref: string): Tab[] {
   ];
 }
 
+// The redesign without Community: the same bar, with Boards and Friends in Community's place.
+function lookTabs(profileHref: string): Tab[] {
+  const [train, progress, , profile] = communityTabs(profileHref);
+  return [
+    train,
+    progress,
+    { href: "/leaderboards", label: "Boards", icon: Trophy, match: ["/leaderboards", "/groups", "/lift"] },
+    { href: "/friends", label: "Friends", icon: Users, match: ["/friends"] },
+    profile,
+  ];
+}
+
 function isActive(pathname: string, match: string[]) {
   return match.some((m) => pathname === m || pathname.startsWith(m.endsWith("/") ? m : `${m}/`));
 }
 
-export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, children }: Props) {
+export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, look = community, children }: Props) {
   const pathname = usePathname();
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
   // Straight to your profile page (/profile would redirect there: one extra round trip on every visit).
   const profileHref = `/u/${encodeURIComponent(username)}`;
-  const tabs: Tab[] = community ? communityTabs(profileHref) : TABS;
-  const sidebar: Tab[] = community ? tabs : [...TABS, PROFILE];
+  const tabs: Tab[] = community ? communityTabs(profileHref) : look ? lookTabs(profileHref) : TABS;
+  const sidebar: Tab[] = look ? tabs : [...TABS, PROFILE];
 
   return (
     <div className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
@@ -105,8 +117,8 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
           </Link>
           <div className="flex items-center gap-1">
             <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
-            {/* With Community on, your picture is the Profile tab instead. */}
-            {community ? null : <Link
+            {/* With the redesign on, your picture is the Profile tab instead. */}
+            {look ? null : <Link
               href={profileHref}
               aria-label="Your profile"
               aria-current={isActive(pathname, PROFILE.match) ? "page" : undefined}
@@ -123,10 +135,10 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
 
       <SessionPill server={session} />
 
-      {community ? (
-        // Mobile, Community on: a docked bar. The current tab's icon sits on an icy pill.
+      {look ? (
+        // Mobile, redesign on: a docked bar. The current tab's icon sits on an icy pill.
         <nav aria-label="Main" className="mobile-tabs fixed inset-x-0 bottom-0 z-40 bg-surface pb-[var(--safe-bottom)] shadow-[0_-12px_28px_-16px_rgba(8,62,94,0.45)] md:hidden">
-          <ul className="mx-auto grid h-[60px] max-w-[600px] grid-cols-4">
+          <ul className="mx-auto grid h-[60px] max-w-[600px] auto-cols-fr grid-flow-col">
             {tabs.map((t) => {
               const active = isActive(pathname, t.match);
               return (

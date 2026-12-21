@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Clapperboard, Crown, MapPin, Settings } from "lucide-react";
 import { recordingsEnabled } from "@/lib/recordings/r2";
-import { communityEnabled } from "@/lib/community/flag";
+import { communityEnabled, newLook } from "@/lib/community/flag";
 import { Feed } from "@/components/feed/feed";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report-button";
@@ -87,7 +87,7 @@ export default async function ProfilePage({
   const tz = await getTimeZone();
   // Community on, your own profile: how the top record got there (best estimate per day, the numbers its history page draws).
   let topTrend: number[] = [];
-  if (communityEnabled() && isMe && topRecord) {
+  if (newLook() && isMe && topRecord) {
     const method = topRecord.ranking_method;
     const { data } = await supabase
       .from("lifts")
@@ -114,7 +114,7 @@ export default async function ProfilePage({
   return (
     <>
       {isMe ? null : <BackButton fallback="/friends" />}
-      {communityEnabled() ? (
+      {newLook() ? (
         <ProfileHead profile={profile} name={name} isMe={isMe} followers={follow?.followers ?? null} />
       ) : (
       <GlassCard glow as="div" className="mb-8 animate-rise">

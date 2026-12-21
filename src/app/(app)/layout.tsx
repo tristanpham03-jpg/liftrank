@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/nav/app-shell";
-import { communityEnabled } from "@/lib/community/flag";
+import { communityEnabled, newLook } from "@/lib/community/flag";
 import { getUserId, rpc, requireProfile } from "@/lib/data";
 import { freshnessStamp } from "@/lib/freshness";
 import { recordingsEnabled } from "@/lib/recordings/r2";
@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const session = active ? { id: active.id as string, name: active.day_name as string, startedAt: Date.parse(active.started_at as string) } : null;
   return (
-    <AppShell username={profile.username} userId={profile.id} displayName={profile.display_name} avatarPath={profile.avatar_path} unread={unread} stamp={stamp} recordings={recordingsEnabled()} session={session} community={communityEnabled()}>
+    <AppShell username={profile.username} userId={profile.id} displayName={profile.display_name} avatarPath={profile.avatar_path} unread={unread} stamp={stamp} recordings={recordingsEnabled()} session={session} community={communityEnabled()} look={newLook()}>
       {children}
     </AppShell>
   );

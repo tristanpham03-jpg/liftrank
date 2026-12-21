@@ -9,7 +9,7 @@ import { FEATURED_SLUGS, nextDayIndex, type Rotation, type TemplateId } from "@/
 import { previousFor, type Previous } from "@/lib/training-previous";
 import { trainingTips } from "@/lib/training-tips";
 import type { LiftDefaults } from "@/lib/types";
-import { communityEnabled } from "@/lib/community/flag";
+import { newLook } from "@/lib/community/flag";
 import { ActiveSession } from "./active-session";
 import type { SavedSummary } from "./session-saved";
 import { SplitChooser } from "./split-chooser";
@@ -204,7 +204,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       saved={savedSummary}
       // Community on: the last seven days, today last, with the ones you trained marked.
       week={
-        communityEnabled()
+        newLook()
           ? Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).map((date) => ({
               date,
               trained: (recentSessions ?? []).some((r) => r.local_date === date) || (tipSets ?? []).some((r) => r.local_date === date),

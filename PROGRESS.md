@@ -2,6 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Redesign goes live without Community (owner asked for it live)
+
+- **`NEW_LOOK=1`** (server-only, read at build time too) turns on the redesign without Community; `newLook()` in `lib/community/flag.ts`. Community on always includes it. Where notes below say the layout is "behind COMMUNITY_ENABLED", it's now behind `newLook()`.
+- **Tabs without Community:** Train · Progress · Boards · Friends · Profile. No Posts button or follower count on profiles.
+- **Tests on staging with NEW_LOOK=1, Community off:** AB, B, D, H, M, M2, N, W, plus a run through every tab and a workout from Start to saved.
+- **Community needs its database step first:** apply `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` and redeploy. A dry run lists exactly those two.
+
 ## 2026-12-21 Depth: icy header on Train and Progress, raised cards elsewhere (staging only, behind COMMUNITY_ENABLED)
 
 - **Owner's pick from two mock-ups:** Train and Progress use the solid icy header with a white sheet over it; the workout screen and Profile use raised cards. The raised icy button is used on both. Community, Friends, Groups, Boards and Settings were never drawn; they got the raised cards too.

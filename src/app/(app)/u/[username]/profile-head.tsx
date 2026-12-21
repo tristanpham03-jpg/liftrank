@@ -3,6 +3,7 @@ import { Clapperboard, MapPin, Settings } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { communityEnabled } from "@/lib/community/flag";
 import { SITE_URL } from "@/lib/env";
 import { recordingsEnabled } from "@/lib/recordings/r2";
 import type { PublicProfile } from "@/lib/types";
@@ -68,7 +69,7 @@ export function ProfileHead({ profile, name, isMe, followers }: { profile: Publi
       ) : null}
       <div className={isMe ? "mt-4 flex gap-2 [&>*]:flex-1 [&>button]:h-11 [&>button]:rounded-[var(--radius-control)] [&>button]:text-[15px]" : "mt-4 flex flex-wrap items-start gap-2"}>
         {isMe ? null : <ProfileActions userId={profile.id} username={profile.username} relationship={profile.relationship} friendshipId={profile.friendship_id} />}
-        {profile.relationship === "blocked" ? null : (
+        {profile.relationship === "blocked" || !communityEnabled() ? null : (
           <Button asChild variant="secondary">
             <Link href={`/community/u/${profile.username}`}>Posts</Link>
           </Button>

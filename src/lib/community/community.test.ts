@@ -135,3 +135,12 @@ describe("development fixtures follow the same rules", () => {
     expect(() => s.follow("fixture_rio")).toThrow("not_found"); // not public: no new follows
   });
 });
+
+describe("newLook", () => {
+  it("comes with Community, or on its own with NEW_LOOK=1, and is off otherwise", async () => {
+    const { newLook } = await import("./flag");
+    expect(newLook({})).toBe(false);
+    expect(newLook({ NEW_LOOK: "1" })).toBe(true);
+    expect(newLook({ COMMUNITY_ENABLED: "1" })).toBe(true);
+  });
+});
