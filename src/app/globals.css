@@ -1,10 +1,16 @@
 @import "tailwindcss";
 
+/* Community on (html[data-community]) has two kinds of page, both below under "Depth":
+     cards   raised cards on a soft blue page: everything except the two pages that follow
+     .field  a solid icy header with a white .sheet over it: Train between sessions, and Progress
+   comm: applies with Community on; flat: inside a .sheet, where lists run edge to edge (.flush) instead of sitting
+   in cards. With Community off none of it applies. */
+@custom-variant comm (html[data-community] &);
+@custom-variant flat (html[data-community] .sheet &);
+
 /*
- * SBLift: ambient glass.
- * Midnight slate base, pearl as the only solid accent, and lavender / peach /
- * pink / icy blue used as reflected light (low-opacity radial glows), never as
- * solid UI color.
+ * SBLift: one colour, an icy blue (lib/looks.ts explains accent vs accent-fill). These are the dark look's
+ * values on a midnight base; the light look sets its own on <html>. Glows are the same blue at low opacity.
  */
 @theme {
   --color-bg: #0f131d;
@@ -18,17 +24,13 @@
   --color-sheet: #161b28;
   --color-menu: #1a2030;
 
-  /* Pearl is the accent: primary buttons, the current user, focus. */
-  --color-accent: #f3f4f8;
-  --color-accent-ink: #11141c;
+  /* accent: text, lines, bars. accent-fill: buttons, chips, badges, always with accent-ink on top. */
+  --color-accent: #9bd8f9;
+  --color-accent-fill: #9bd8f9;
+  --color-accent-ink: #0b2638;
+  /* Featured numbers and focus rings; quieter marks (crowns, verified ticks). */
   --color-pearl: #f3f4f8;
   --color-silver: #d6dce8;
-
-  /* Ambient light. Use at low opacity only. */
-  --color-lavender: #b5a0ff;
-  --color-peach: #ffb59a;
-  --color-pink: #f5a6c8;
-  --color-ice: #a9d7ff;
 
   --color-success: #79dcaa;
   --color-warning: #ffc98a;
@@ -39,6 +41,7 @@
   --color-scrim: #05070c;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
   --radius-panel: 22px;
   --radius-control: 14px;
@@ -136,16 +139,10 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Pearlescent fill for primary actions and the featured badge. */
+/* The icy fill for primary actions, selected chips and the featured badge. */
 @utility pearl {
   color: var(--color-accent-ink);
-  background:
-    radial-gradient(120% 140% at 15% 0%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 55%),
-    linear-gradient(135deg, #ffffff 0%, #eef0f6 35%, #e3e6f0 60%, #f2eef8 80%, #e9f1fb 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(150, 160, 190, 0.35),
-    0 8px 24px -10px rgba(214, 220, 232, 0.35);
+  background: var(--color-accent-fill);
 }
 
 /* Featured numbers: solid pearl; weight and size carry the emphasis, not a gradient fill. */
@@ -159,7 +156,7 @@ body {
 }
 
 ::selection {
-  background: rgba(181, 160, 255, 0.35);
+  background: color-mix(in srgb, var(--color-accent-fill) 45%, transparent);
   color: var(--color-fg);
 }
 
@@ -478,7 +475,7 @@ select:focus-visible {
 
 /*
  * Light look (lib/looks.ts). <html data-look="light"> is set before first paint, and the colour tokens
- * (tinted from the person's accent) are set inline on <html> by applyAppearance. Here: the glass is
+ * are set inline on <html> by applyAppearance. Here: the glass is
  * flattened into solid tinted cards and the ambient light is turned off. The dark look uses
  * everything above unchanged.
  */
@@ -503,11 +500,6 @@ html[data-look="light"] .glass {
 html[data-look="light"] .glass-flat {
   background: var(--color-surface);
   border-color: var(--color-line);
-}
-html[data-look="light"] .pearl {
-  color: var(--color-accent-ink);
-  background: var(--color-accent);
-  box-shadow: none;
 }
 html[data-look="light"] .pearl-text {
   background: none;
@@ -536,4 +528,200 @@ body:has(.bottom-action) .session-pill {
 }
 @media (prefers-reduced-motion: reduce) {
   .session-live { animation: none; opacity: 0; }
+}
+
+/* The docked tab bar is 60px tall and flush with the edge; what floats above it (timer, session pill, save bars)
+   adds 8–18px to --nav-height for the floating bar's gap, so count that in. */
+html[data-community] {
+  --nav-height: 52px;
+}
+/* Community on (html[data-community], app/layout.tsx): the startup placeholder matches the docked tab bar, whose
+   tabs differ, so it holds the space without icons. */
+html[data-community] .startup-tabs {
+  inset-inline: 0;
+  bottom: 0 !important;
+  height: calc(60px + var(--safe-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+}
+html[data-community] .startup-tabs > * {
+  display: none;
+}
+
+/* ───── Depth (Community on) ───── */
+html[data-community] {
+  --page: linear-gradient(180deg, #18212f 0, #0f131d 280px);
+  --raised: linear-gradient(180deg, #232b3e, #1c2233);
+  --raised-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 30px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --inset-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.38);
+  --track: #141926;
+  --thumb: linear-gradient(180deg, #333c53, #2a3246);
+  --field-top: #1f5270;
+  --field-end: #12374e;
+  --field-fg: #f5fafd;
+  --field-fg-2: #c3ddeb;
+  --field-fill: #9bd8f9;
+  --field-fill-ink: #0b2638;
+  --field-good: #a5efc8;
+  --field-bad: #ffc0c6;
+  --field-area: linear-gradient(180deg, rgba(155, 216, 249, 0.5), rgba(155, 216, 249, 0.12));
+  --sheet-bg: #1b2131;
+}
+html[data-community][data-look="light"] {
+  --page: linear-gradient(180deg, #cfe8f6 0, #e3f0f7 260px, #e8f1f6 520px);
+  --raised: linear-gradient(180deg, #ffffff, #f8fcfe);
+  --raised-shadow: 0 1px 2px rgba(15, 62, 92, 0.08), 0 18px 30px -18px rgba(15, 62, 92, 0.38), inset 0 1px 0 #fff;
+  --inset-shadow: inset 0 2px 4px rgba(15, 62, 92, 0.13);
+  --track: #d6e7f1;
+  --thumb: linear-gradient(180deg, #ffffff, #f3fafe);
+  --field-top: #b4e3fc;
+  --field-end: #8fd2f7;
+  --field-fg: #0b2638;
+  --field-fg-2: #1b4862;
+  --field-fill: #0b2638;
+  --field-fill-ink: #ffffff;
+  --field-good: #0d4f31;
+  --field-bad: #7d1420;
+  --field-area: linear-gradient(180deg, #2f86b3, #5fb4dc);
+  --sheet-bg: #ffffff;
+}
+/* No coloured glow behind anything, in either look. */
+html[data-community] .ambient {
+  display: none;
+}
+html[data-community] body {
+  background: var(--page) no-repeat, var(--color-bg) !important;
+}
+html[data-community] :is(.glass, .glass-flat) {
+  background: var(--raised);
+  border-color: transparent;
+  box-shadow: var(--raised-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Inside a card, a smaller box is only outlined. */
+html[data-community] :is(.glass, .glass-flat) :is(.glass, .glass-flat) {
+  background: transparent;
+  border-color: var(--color-line);
+  box-shadow: none;
+}
+/* The one loud control: a button that looks pressable. */
+html[data-community] .btn-raised {
+  background: linear-gradient(180deg, #bce7fd, #8ccff5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 0 rgba(23, 100, 140, 0.24), 0 10px 18px -9px rgba(29, 112, 153, 0.65);
+}
+html[data-community]:not([data-look="light"]) .btn-raised {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(10, 60, 90, 0.35), 0 12px 20px -10px rgba(0, 0, 0, 0.8);
+}
+html[data-community] .btn-soft {
+  background: var(--thumb);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(15, 62, 92, 0.12), 0 9px 14px -9px rgba(8, 40, 62, 0.5), inset 0 1px 0 color-mix(in srgb, #fff var(--edge, 9%), transparent);
+}
+html[data-community][data-look="light"] .btn-soft {
+  --edge: 100%;
+}
+/* Where you type, and the grooves switches slide in, are pressed in. */
+html[data-community] .inset-field:not(.border-dashed) {
+  box-shadow: var(--inset-shadow);
+}
+html[data-community] .glide:is(.glass-flat, .groove) {
+  background: var(--track);
+  border-color: transparent;
+  box-shadow: var(--inset-shadow);
+}
+
+/* The icy header. It carries its own colours, so anything put on it (pills, icons, charts) stays readable. */
+html[data-community] .field,
+html[data-community]:has(.field) .shell-header {
+  --color-fg: var(--field-fg);
+  --color-fg-2: var(--field-fg-2);
+  --color-fg-3: var(--field-fg-2);
+  --color-accent: var(--field-fg);
+  --color-accent-fill: var(--field-fill);
+  --color-accent-ink: var(--field-fill-ink);
+  --color-success: var(--field-good);
+  --color-danger: var(--field-bad);
+  --color-white: #fff;
+  color: var(--field-fg);
+}
+html[data-community] .field {
+  position: relative;
+  display: flow-root;
+  margin-inline: -16px;
+  padding: 0 16px 46px;
+  background: linear-gradient(180deg, var(--field-top), var(--field-end));
+}
+/* The chart runs down behind the sheet's rounded corners. */
+html[data-community] .field-chart {
+  padding-bottom: 0;
+}
+html[data-community] .sheet {
+  --color-bg: var(--sheet-bg);
+  position: relative;
+  margin: -24px -16px 0;
+  padding: 20px 16px 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--sheet-bg);
+  box-shadow: 0 -14px 30px -16px rgba(8, 62, 94, 0.4);
+}
+@media (max-width: 767px) {
+  /* The blue runs up behind the logo and the clock; below the sheet the page is the sheet's colour. */
+  html[data-community]:has(.field) .shell-header {
+    max-width: none;
+    background: var(--field-top);
+  }
+  html[data-community]:has(.field) body {
+    background: var(--sheet-bg) !important;
+  }
+}
+@media (min-width: 768px) {
+  html[data-community] .field {
+    margin-inline: 0;
+    padding-top: 24px;
+    border-radius: 26px 26px 0 0;
+  }
+  html[data-community] .sheet {
+    margin-inline: 0;
+    padding-bottom: 24px;
+    border-radius: 26px;
+  }
+}
+html[data-community] .sheet :is(.glass, .glass-flat) {
+  background: transparent;
+  border-color: var(--color-line);
+  box-shadow: none;
+}
+html[data-community] .sheet .flush {
+  margin-inline: -16px;
+  border-inline-width: 0;
+  border-radius: 0;
+}
+html[data-community] .sheet .flush :is(.pl-3\.5, .px-3\.5),
+html[data-community] .sheet .flush:is(.px-3\.5) {
+  padding-left: 16px;
+}
+
+/* The big words and numbers on the icy header. */
+@utility display {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rest timer: a solid dark bar in both looks. */
+html[data-community] .timer-bar {
+  --color-fg: #fff;
+  --color-fg-2: #d5e6f0;
+  --color-fg-3: #b3ccda;
+  --color-accent: #9bd8f9;
+  --color-white: #fff;
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, #1c4b67, #0b2638);
+  box-shadow: 0 20px 32px -12px rgba(6, 42, 64, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }

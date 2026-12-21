@@ -1,3 +1,4 @@
+import { newLook } from "@/lib/community/flag";
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     title: "SBLift",
     statusBarStyle: "black-translucent",
     startupImage: STARTUP_SIZES.map(([w, h, r]) => ({
-      url: `/splash/${w * r}x${h * r}`,
+      url: `/splash/${w * r}x${h * r}?v=2`, // cached for a year: raise v when the picture changes
       media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
     })),
   },
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // The dark background is inline (not only in globals.css) so the very first paint, before any
     // stylesheet arrives, is navy instead of white.
-    <html lang="en" className={`${GeistSans.variable} ${lookFontVariables} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }} suppressHydrationWarning>
+    <html lang="en" data-community={newLook() ? "1" : undefined} className={`${GeistSans.variable} ${lookFontVariables} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }} suppressHydrationWarning>
       <head>
         {/* The look (lib/looks.ts) is set before first paint; data-look is why hydration warnings are suppressed on <html>. */}
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />

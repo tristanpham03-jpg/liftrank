@@ -25,8 +25,8 @@ export const pearlPill = {
   borderRadius: 999,
   fontSize: 38,
   fontWeight: 700,
-  color: "#11141c",
-  backgroundImage: "linear-gradient(135deg, #ffffff 0%, #eef0f6 35%, #e3e6f0 60%, #f2eef8 80%, #e9f1fb 100%)",
+  color: "#0b2638",
+  backgroundColor: "#9bd8f9",
 } as const;
 
 export const glassPanel = {
@@ -60,9 +60,8 @@ export async function renderCard(opts: { body: React.ReactNode; name: string; de
           fontFamily: "Geist",
           backgroundColor: "#0f131d",
           backgroundImage: [
-            "radial-gradient(70% 38% at 100% 0%, rgba(181,160,255,0.42) 0%, rgba(181,160,255,0) 100%)",
-            "radial-gradient(80% 40% at 0% 100%, rgba(255,170,140,0.36) 0%, rgba(245,150,190,0.14) 50%, rgba(245,166,200,0) 100%)",
-            "radial-gradient(60% 30% at 80% 55%, rgba(169,215,255,0.12) 0%, rgba(169,215,255,0) 100%)",
+            "radial-gradient(70% 38% at 100% 0%, rgba(155,216,249,0.34) 0%, rgba(155,216,249,0) 100%)",
+            "radial-gradient(80% 40% at 0% 100%, rgba(155,216,249,0.18) 0%, rgba(155,216,249,0) 100%)",
           ].join(", "),
         }}
       >
@@ -70,7 +69,7 @@ export async function renderCard(opts: { body: React.ReactNode; name: string; de
           <div style={{ display: "flex", alignItems: "flex-end", gap: 7, height: 52 }}>
             <div style={{ width: 13, height: 26, borderRadius: 4, background: "#7d8598" }} />
             <div style={{ width: 13, height: 52, borderRadius: 4, background: "#f3f4f8" }} />
-            <div style={{ width: 13, height: 38, borderRadius: 4, background: "#b5a0ff" }} />
+            <div style={{ width: 13, height: 38, borderRadius: 4, background: "#9bd8f9" }} />
           </div>
           <div style={{ fontSize: 50, fontWeight: 700, letterSpacing: -1.5 }}>SBLift</div>
         </div>

@@ -6,6 +6,7 @@ import { submitReport, type ReportCategory } from "@/app/(app)/profile-actions";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Label, Textarea } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
+import type { ActionResult } from "@/lib/types";
 
 const CATEGORIES: { value: ReportCategory; label: string }[] = [
   { value: "spam", label: "Spam" },
@@ -15,7 +16,13 @@ const CATEGORIES: { value: ReportCategory; label: string }[] = [
 ];
 
 /** A quiet "Report" link that opens a short form. Moderators see reports at /moderation. */
-export function ReportButton({ targetType, targetId, what }: { targetType: "profile" | "lift" | "group"; targetId: string; what: string }) {
+/** `send`: an alternative server action (Community posts and comments); defaults to submitReport. */
+export function ReportButton({ targetType, targetId, what, send }: {
+  targetType: "profile" | "lift" | "group" | "post" | "comment";
+  targetId: string;
+  what: string;
+  send?: (category: ReportCategory, details: string) => Promise<ActionResult<unknown>>;
+}) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [details, setDetails] = useState("");
@@ -65,7 +72,11 @@ export function ReportButton({ targetType, targetId, what }: { targetType: "prof
           onClick={() =>
             start(async () => {
               if (!category) return;
-              const res = await submitReport({ targetType, targetId, category, details });
+              const res = send
+                ? await send(category, details)
+                : targetType === "post" || targetType === "comment"
+                  ? ({ ok: false, error: "Can't report this here." } as const)
+                  : await submitReport({ targetType, targetId, category, details });
               if (!res.ok) return setError(res.error);
               setSent(true);
             })

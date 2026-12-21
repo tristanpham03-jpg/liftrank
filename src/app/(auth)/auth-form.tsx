@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError, FormMessage, Input, Label } from "@/components/ui/form";
 import type { AuthState } from "./actions";
+import { ResendConfirmation } from "./resend-confirmation";
 
 type Mode = "signin" | "signup";
 
@@ -26,6 +27,7 @@ export function AuthForm({
     return (
       <div className="space-y-4">
         <FormMessage tone="success">{state.message}</FormMessage>
+        {signup ? <ResendConfirmation email={state.email} label="Didn’t get it? Send it again" /> : null}
         <p className="text-sm text-fg-2">
           Wrong address?{" "}
           <Link href="/signup" className="text-fg underline underline-offset-4">
@@ -84,6 +86,8 @@ export function AuthForm({
           {pending ? (signup ? "Creating account…" : "Signing in…") : signup ? "Create account" : "Sign in"}
         </Button>
       </form>
+
+      {state.unconfirmed && state.email ? <ResendConfirmation key={state.email} email={state.email} /> : null}
 
       {googleAction ? (
         <form action={googleAction}>

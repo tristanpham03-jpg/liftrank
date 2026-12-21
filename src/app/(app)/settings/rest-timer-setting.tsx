@@ -48,7 +48,7 @@ export function RestTimerSetting({ initial }: { initial: number | null }) {
             }}
             className={cn(
               "h-11 min-w-16 rounded-full border px-4 text-[15px] font-semibold tabular transition-colors",
-              value === o.value ? "border-accent bg-accent text-accent-ink" : "border-white/10 bg-white/[0.05] text-fg-2 hover:text-fg",
+              value === o.value ? "border-transparent bg-accent-fill text-accent-ink" : "border-white/10 bg-white/[0.05] text-fg-2 hover:text-fg",
             )}
           >
             {o.label}

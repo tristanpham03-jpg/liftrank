@@ -68,7 +68,7 @@ test("Flow I: edit a lift (rescored, notes-only keeps it) → invite link → fr
   // Deliberate consent.
   await b.getByRole("button", { name: `Add ${owner} as a friend` }).click();
   await expect(b).toHaveURL(new RegExp(`/u/${owner}$`));
-  await expect(b.getByRole("main").getByText("1 friend")).toBeVisible();
+  await expect(b.getByRole("main")).toContainText(/1\s*friend/i);
 
   // The owner sees the new friend; Remove and Block live in the ⋯ menu.
   await a.goto("/friends");

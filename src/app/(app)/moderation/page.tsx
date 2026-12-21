@@ -17,9 +17,17 @@ export default async function ModerationPage() {
     rpc<OpenReport[]>(supabase, "mod_reports"),
   ]);
 
+  // Photos on reported posts: readable by a moderator only while the report is open (post_photos policy).
+  const postIds = reports.filter((r) => r.target_type === "post").map((r) => r.target_id);
+  const photos = new Map<string, string[]>();
+  if (postIds.length) {
+    const { data } = await supabase.from("post_photos").select("post_id, path").in("post_id", postIds).order("position");
+    for (const f of data ?? []) photos.set(f.post_id, [...(photos.get(f.post_id) ?? []), `/community/photo/${f.path}`]);
+  }
+
   return (
     <>
-      <PageHeader back="/settings" title="Moderation" subtitle="Approve only what you can confirm is real. Nothing here is ever made up." />
+      <PageHeader back="/settings" title="Moderation" />
 
       <section className="mb-10">
         <SectionTitle>Reports ({reports.length})</SectionTitle>
@@ -30,7 +38,7 @@ export default async function ModerationPage() {
           <ul className="space-y-3">
             {reports.map((r) => (
               <li key={`${r.target_type}:${r.target_id}`}>
-                <ReportReview report={r} />
+                <ReportReview report={r} photos={photos.get(r.target_id)} />
               </li>
             ))}
           </ul>

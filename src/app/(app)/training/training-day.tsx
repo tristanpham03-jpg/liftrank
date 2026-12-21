@@ -48,6 +48,8 @@ type Props = {
   favoriteIds: string[];
   tip: Tip | null;
   saved: SavedSummary | null;
+  /** Community on: the last seven days, today last. Null keeps the original layout. */
+  week: { date: string; trained: boolean }[] | null;
 };
 
 /**
@@ -99,6 +101,112 @@ export function TrainingDay(props: Props) {
       router.refresh();
     });
 
+  const onDayClick = (e: React.MouseEvent, id: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // new tab etc.: normal link
+    e.preventDefault();
+    selectDay(id);
+  };
+
+  const exerciseList = exercises.length ? (
+      <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={`${day.name} exercises`}>
+        {slots(exercises).map((group) =>
+          group.length > 1 ? (
+            <li key={group[0].key} className="py-1" aria-label={`Choose one: ${group.map((e) => e.exercise.name).join(" or ")}`}>
+              <span className="flex items-center gap-1.5 px-3.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3">
+                <Split size={12} aria-hidden /> Choose one
+              </span>
+              <ul className="ml-3.5 border-l border-white/10">
+                {group.map((e) => (
+                  <PreviewRow key={e.key} e={e} unit={props.unit} />
+                ))}
+              </ul>
+            </li>
+          ) : (
+            <PreviewRow key={group[0].key} e={group[0]} unit={props.unit} />
+          ),
+        )}
+      </ul>
+    ) : (
+      <div className="glass-flat rounded-[18px] px-4 py-6 text-center" data-day-empty={day.name}>
+        <p className="text-fg-2">No exercises on this day yet. You can still start and add them as you go.</p>
+      </div>
+    );
+
+  const editor = day ? (
+    <DayEditor key={day.id} dayId={day.id} dayName={day.name} canDelete={days.length > 1} initial={exercises} {...props} onDone={() => setEditing(false)} />
+  ) : null;
+
+  if (props.week)
+    return (
+      <>
+        <div className="field" data-testid="training-header">
+          <nav aria-label="Training days" className="-mx-4 flex gap-5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {days.map((d) => (
+              <Link
+                key={d.id}
+                href={`/training?day=${d.id}`}
+                scroll={false}
+                prefetch={false}
+                onClick={(e) => onDayClick(e, d.id)}
+                aria-current={d.id === day?.id ? "page" : undefined}
+                className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[16px]", d.id === day?.id ? "font-bold text-fg" : "font-medium text-fg-2")}
+              >
+                {d.name}
+                {d.id === nextDayId ? <span className="rounded-full bg-white/40 px-2 py-0.5 text-[11px] font-semibold text-fg">Next</span> : null}
+              </Link>
+            ))}
+            {editing ? <AddDayButton splitId={split.id} /> : null}
+          </nav>
+          <h1 className="display break-words pt-1" style={{ fontSize: titleSize(day?.name ?? "Training") }}>
+            {(day?.name ?? "Training").replace(" /", "\u00a0/")}
+          </h1>
+          <WeekStrip week={props.week} />
+        </div>
+        <div className="sheet">
+          {props.saved ? <SessionSaved summary={props.saved} /> : null}
+          {editing ? (
+            editor
+          ) : (
+            <>
+              {day ? (
+                <>
+                  <Button size="xl" block disabled={pending} onClick={begin}>
+                    <Play size={18} aria-hidden /> {pending ? "Starting…" : `Start ${day.name}`}
+                  </Button>
+                  <FormMessage>{error}</FormMessage>
+                  <div className="mb-1 mt-3 flex items-center justify-between">
+                    <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Exercises</h2>
+                    <button type="button" onClick={() => setEditing(true)} className="tap inline-flex h-11 items-center gap-1.5 text-sm font-medium text-fg-2 hover:text-fg">
+                      <Pencil size={14} aria-hidden /> Edit day
+                    </button>
+                  </div>
+                  {exerciseList}
+                </>
+              ) : null}
+              {props.tip && !props.saved ? <BuddyTip tip={props.tip} /> : null}
+              <ul className="flush mt-6 divide-y divide-line border-y border-line" aria-label="More training">
+                {[
+                  { href: "/training/sessions", label: "Sessions", value: null },
+                  { href: "/training/exercises", label: "My exercises", value: null },
+                  { href: "/training?change=1", label: "Change split", value: `${split.name} · ${ROTATION_LABEL[split.rotation]}` },
+                ].map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="flex min-h-[52px] items-center gap-3 px-4 py-2.5 hover:bg-white/[0.03]">
+                      <span className="shrink-0 font-medium">{l.label}</span>
+                      <span className="min-w-0 flex-1 break-words text-right text-sm text-fg-3" data-testid={l.value ? "split-name" : undefined}>
+                        {l.value}
+                      </span>
+                      <ChevronRight size={17} className="shrink-0 text-fg-3" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </>
+    );
+
   return (
     <>
       {/* Phones: title and split name get the full width (the name wraps, up to 40 characters, never cut
@@ -111,7 +219,7 @@ export function TrainingDay(props: Props) {
             <span className="sr-only">: {rotationText(days.map((d) => d.name), split.rotation, split.template)}</span>
           </p>
         </div>
-        <div className="-ml-0.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:ml-0 sm:gap-x-3 sm:pt-2">
+        <div className="-ml-0.5 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:ml-0 sm:gap-x-3 sm:pt-2 flat:text-[15px]">
           <Link href="/training/sessions" className="tap inline-flex items-center gap-1 text-fg-2 hover:text-fg">
             <History size={15} aria-hidden /> Sessions
           </Link>
@@ -136,11 +244,7 @@ export function TrainingDay(props: Props) {
               href={`/training?day=${d.id}`}
               scroll={false}
               prefetch={false}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; // new tab etc.: normal link
-                e.preventDefault();
-                selectDay(d.id);
-              }}
+              onClick={(e) => onDayClick(e, d.id)}
               aria-current={on ? "page" : undefined}
               className={cn(
                 "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold",
@@ -148,7 +252,7 @@ export function TrainingDay(props: Props) {
               )}
             >
               {d.name}
-              {d.id === nextDayId ? <span className={cn("text-[11px] font-medium", on ? "text-accent-ink/70" : "text-ice")}>Next</span> : null}
+              {d.id === nextDayId ? <span className={cn("text-[11px] font-medium", on ? "text-accent-ink/70" : "text-accent")}>Next</span> : null}
             </Link>
           );
         })}
@@ -157,7 +261,7 @@ export function TrainingDay(props: Props) {
 
       {day ? (
         editing ? (
-          <DayEditor key={day.id} dayId={day.id} dayName={day.name} canDelete={days.length > 1} initial={exercises} {...props} onDone={() => setEditing(false)} />
+          editor
         ) : (
           <>
             <div className="mb-2 flex items-center justify-between px-1">
@@ -167,30 +271,7 @@ export function TrainingDay(props: Props) {
                 <Pencil size={14} aria-hidden /> Edit day
               </button>
             </div>
-            {exercises.length ? (
-              <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label={`${day.name} exercises`}>
-                {slots(exercises).map((group) =>
-                  group.length > 1 ? (
-                    <li key={group[0].key} className="py-1" aria-label={`Choose one: ${group.map((e) => e.exercise.name).join(" or ")}`}>
-                      <span className="flex items-center gap-1.5 px-3.5 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3">
-                        <Split size={12} aria-hidden /> Choose one
-                      </span>
-                      <ul className="ml-3.5 border-l border-white/10">
-                        {group.map((e) => (
-                          <PreviewRow key={e.key} e={e} unit={props.unit} />
-                        ))}
-                      </ul>
-                    </li>
-                  ) : (
-                    <PreviewRow key={group[0].key} e={group[0]} unit={props.unit} />
-                  ),
-                )}
-              </ul>
-            ) : (
-              <div className="glass-flat rounded-[18px] px-4 py-6 text-center" data-day-empty={day.name}>
-                <p className="text-fg-2">No exercises on this day yet. You can still start and add them as you go.</p>
-              </div>
-            )}
+            {exerciseList}
             <FormMessage>{error}</FormMessage>
             {/* Always in reach on phones: floats above the tab bar while scrolling a long day. */}
             <div className="bottom-action sticky bottom-[calc(var(--nav-height)+10px+var(--safe-bottom))] z-20 -mx-4 mt-4 bg-[linear-gradient(to_bottom,transparent,var(--color-bg)_14px)] px-4 pt-3 pb-1 md:static md:mx-0 md:bg-none md:px-0 md:pt-0">
@@ -205,6 +286,45 @@ export function TrainingDay(props: Props) {
         )
       ) : null}
     </>
+  );
+}
+
+/** Day names run from "Push" to 30 characters: short ones fill the width, long ones wrap at a smaller size. */
+function titleSize(name: string) {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  if (name.length <= 6) return "clamp(56px, 20vw, 84px)";
+  if (longest <= 7 && name.length <= 12) return "clamp(42px, 14vw, 60px)";
+  if (longest <= 10) return "clamp(34px, 10.5vw, 44px)";
+  return "clamp(26px, 8vw, 34px)";
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "narrow", timeZone: "UTC" });
+
+/** The last seven days, today last: raised if you trained. */
+function WeekStrip({ week }: { week: { date: string; trained: boolean }[] }) {
+  return (
+    <ol className="mt-6 grid grid-cols-7 gap-[7px] text-center" aria-label="Last seven days">
+      {week.map(({ date, trained }, i) => {
+        const today = i === week.length - 1;
+        return (
+          <li key={date} aria-label={`${shortDay(date)}: ${trained ? "trained" : today ? "today" : "rest"}`}>
+            <span aria-hidden className="block pb-1.5 text-[13px] font-semibold text-fg-2">
+              {WEEKDAY.format(new Date(`${date}T12:00:00Z`))}
+            </span>
+            <span
+              aria-hidden
+              className={cn(
+                "grid h-11 place-items-center rounded-[15px] text-[17px] font-bold tabular",
+                trained ? "bg-[#fff] text-[#0b2638] shadow-[0_10px_16px_-9px_rgba(6,62,94,0.7)]" : today ? "" : "bg-white/20 [[data-look=light]_&]:bg-white/35",
+                today && "ring-[2.5px] ring-inset ring-fg",
+              )}
+            >
+              {Number(date.slice(8))}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -239,7 +359,7 @@ function PreviewRow({ e, unit }: { e: DayExercise; unit: WeightUnit }) {
             <>
               {" · last "}
               {/* Past performance reads in lavender everywhere (here, and Best / ghost values in the logger). */}
-              <span className="text-lavender">{formatSet(top, e.exercise.ranking_method, unit, { withUnit: true, convention: e.exercise.weight_convention })}</span>
+              <span className="text-accent">{formatSet(top, e.exercise.ranking_method, unit, { withUnit: true, convention: e.exercise.weight_convention })}</span>
               {` on ${shortDay(e.previous.date)}`}
             </>
           ) : (
@@ -340,7 +460,7 @@ function DayEditor({
         />
       </label>
       {addButton}
-      <ol className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+      <ol className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
         {items.map((it, i) => (
           <li key={it.key} className={cn("px-3.5 pt-2.5 pb-1.5", it.group != null && "border-l-2 border-l-accent/50", it.group != null && items[i - 1]?.group === it.group && "!border-t-0")}>
             {it.group != null && items[i - 1]?.group === it.group ? (

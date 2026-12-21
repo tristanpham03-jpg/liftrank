@@ -2,6 +2,107 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Redesign goes live without Community (owner asked for it live)
+
+- **`NEW_LOOK=1`** (server-only, read at build time too) turns on the redesign without Community; `newLook()` in `lib/community/flag.ts`. Community on always includes it. Where notes below say the layout is "behind COMMUNITY_ENABLED", it's now behind `newLook()`.
+- **Tabs without Community:** Train · Progress · Boards · Friends · Profile. No Posts button or follower count on profiles.
+- **Tests on staging with NEW_LOOK=1, Community off:** AB, B, D, H, M, M2, N, W, plus a run through every tab and a workout from Start to saved.
+- **Community needs its database step first:** apply `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` and redeploy. A dry run lists exactly those two.
+
+## 2026-12-21 Depth: icy header on Train and Progress, raised cards elsewhere (staging only, behind COMMUNITY_ENABLED)
+
+- **Owner's pick from two mock-ups:** Train and Progress use the solid icy header with a white sheet over it; the workout screen and Profile use raised cards. The raised icy button is used on both. Community, Friends, Groups, Boards and Settings were never drawn; they got the raised cards too.
+- **How it works (`globals.css`, "Depth"):** `.field` (header, with its own colours so anything on it stays readable) and `.sheet`. `comm:` = Community on. `flat:` and `.flush` now only apply inside `.sheet`; every other page is back to cards. This replaces the edge-to-edge lists described below.
+- **Train:** day name in Archivo (wide), last seven days with the trained ones raised, Start first on the sheet. Sessions, My exercises and Change split are rows at the end.
+- **Progress:** the exercise chart is the header (same picker, metrics, sides, ranges, scrubbing). "Welcome" only shows before the first workout.
+- **Workout:** progress bar, pressed-in fields, and the rest timer as a dark bar showing how much rest is left. Start time is no longer shown here.
+- **Profile:** your own top record shows its trend, from your lifts.
+- **Removed (Community on):** the barbell and plate graphics (`plate-bar.tsx`, the logo's symbol, the record mark). The app icon still uses the plate.
+- **Filler lines under page titles are gone. Not behind the flag:** this copy change reaches production when merged. "Groups are private…" moved next to the Create button.
+- **Tests:** staging, Community on: AB, AD, B, D, E, G, H, I, M, N, Q, U, W. Community off: AB, M, O, P, Q, T, U, X, Z. M, Q and U now know both tab bars. No sideways scroll at 390 or 320 px.
+- **Known bug, not from this change (saving code untouched):** Flow W fails about one run in five. If the page reloads while an autosave is still in flight, the server's version moves past the device copy's `base`, so `ActiveSession` drops the newer unsynced copy and the last edit is lost.
+- **Not checked:** a real iPhone.
+
+## 2026-12-21 One colour (icy blue), and Friends, Groups, Boards, Settings in the new look (staging only)
+
+- **One colour for the app:** the colour picker in Settings is gone (owner's decision); Light / Dark stays. A colour someone saved before is ignored.
+- **Two tokens** (`lib/looks.ts`): `accent-fill` #9BD8F9 for buttons, chips and badges, always with dark `accent-ink` on top; `accent` for text, icons and chart lines, #17648C in the light look and the icy blue in the dark one. Never put `accent-ink` on `accent`, or `accent-fill` on text.
+- The purple, peach and pink glows are gone, including on share cards. The iPhone launch screen uses the new colours (`?v=2`, since it's cached for a year).
+- **Not behind COMMUNITY_ENABLED,** on purpose: it's a brand choice for the whole app, so it reaches production when this branch is merged.
+- **Friends, Groups, Boards, Settings, Notifications:** lists run edge to edge on phones (`.flush` / `flat:`, still only with Community on).
+- **Not changed:** the app icons (navy) and the exercise drawings (a lavender highlight).
+
+## 2026-12-21 Train, Progress and Profile join the new look (staging only, behind COMMUNITY_ENABLED)
+
+- **How it's gated:** `flat:` (a Tailwind variant in `globals.css`: phones with `html[data-community]`) and `.flush` (a list or section that runs to both edges). With Community off neither applies, so production looks as before.
+- **All phones, Community on:** the page takes the cards' colour and the coloured background glow is off in both looks.
+- **Train:** days are underlined words instead of pills; lists and workout blocks run edge to edge. A workout shows a bar with one plate per set, loaded as sets are done (`LoadBar`).
+- **Progress:** the four numbers sit in one band; next workout, volume, chart, improvements and history are full-width sections.
+- **Profile:** `profile-head.tsx`: picture beside records / followers / friends, then name, bio, Posts and Share. Records are a grid joined by hairlines. Someone else's profile no longer lights up your own Profile tab.
+- **Tests:** on staging, Flows AD, D, H with Community on; AA, AB, D, M–Q, T, U, W, X, Z with it off. No sideways scroll at 320 px on the three tabs.
+
+## 2026-12-21 Community redesign and photos (staging only, behind COMMUNITY_ENABLED)
+
+- **Layout:** phones get one plain sheet, edge to edge: posts divided by hairlines, photos full width, no cards or background glow. The feed switch is the page title (Community / Following); Friends, Groups and Boards are text links under it. The disabled "Find people" tile is gone until that exists. Post, composer and person pages share a compact title bar.
+- **Tab bar (Community on):** docked, no highlight on Progress; the Profile tab is your picture, so the header no longer repeats it. The flag-off bar is unchanged.
+- **Plate bar:** a post's bar gains a plate for each comment its author marked helpful (`plate-bar.tsx`).
+- **Photos:** up to 4 per post, words optional, default audience Friends. Re-encoded on the device to 1,600 px (drops GPS and camera details). `docs/community-v1/photos.sql`: private bucket `post-photos` (Supabase Storage), `post_photos`, storage policies on the post's own rule. Applied to staging as `20261221000200`; NOT in `supabase/migrations/`.
+- **No signed links:** measured on staging, a signed link still returned a deleted photo from the CDN cache whatever cache setting was used. Photos go through `/community/photo/…`, which checks access on every request and answers 304 when unchanged. Cost: photo traffic passes through Vercel.
+- **Clean-up:** deleting a post or account, or a moderator removing a post, removes the files; the daily job removes unused ones after an hour.
+- **Tests:** `photos.test.sql` (rolled back, staging), three unit tests, Flow AD (GPS gone, private, 404 after deletion; files gone after post deletion, moderator removal and account deletion). Daily job run once against staging: removed an aged unused photo, kept a fresh one. Flows O, R, T, Z also pass on a build with Community off (O and Z use the old tabs, so they only apply there).
+- **Not checked:** photos picked on a real iPhone (HEIC), and photo loading speed on a real connection.
+
+## 2026-12-21 Community staging is live (Supabase only); Milestone 1 tested there
+
+- **Staging project:** `sblift-staging`, Free plan, same region as production. Keys are only in the git-ignored `.env.staging.local`. "Confirm email" on, Google off. The CLI stays linked to production; staging is always reached with `--db-url`.
+- **Applied to staging only:** the 28 existing migrations, then `milestone1.sql` as version `20261221000100`, pushed from a temporary copy so the file isn't in `supabase/migrations/` (a plain `db push` would send it to production). When it's promoted, use `20261221000100_community_milestone1.sql`, unchanged. Any later change is a new migration.
+- **Because `milestone1.sql` is now applied there,** `scripts/staging-sql-test.mjs` (which creates it from scratch) will fail with "already exists" on this project.
+- **Fixed on first run:** two PL/pgSQL `if … case when … then` conditions in the rate limiter needed parentheses.
+- **Checks run on staging:** SQL access tests pass, and five deliberate rule breaks were each caught. Browser flows AC, AD, B, D, E, G, H, I, R and V pass. Flow AD now also covers a moderator removing a post, and account deletion leaving a placeholder with other people's replies kept. Signed-in screens and the new tab bar viewed at phone width. All test accounts removed.
+- **Preview:** GitHub branch `community` (pushed from `ui-refresh`; `main` untouched) deploys at `https://liftrank-git-community-tristanpham03-2144s-projects.vercel.app`.
+  - Audit: production's Supabase URL, both keys, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL` and the Google flag also apply to Preview, so **every other branch's preview uses the production database**. `community` overrides all six, plus `COMMUNITY_ENABLED=1`. `R2_*` is production-only, so video recordings are off there.
+  - Verified: signed-out requests (branch alias, `/community`, the cron path, the deployment URL) redirect to Vercel login; the resolved variables name staging and not production; staging's Site URL and redirects point at the preview, "Confirm email" still on.
+- **Not done:** cron check (24 hours after 2026-12-21), a signed-in look at the hosted preview, real email flows, feed performance with realistic data.
+
+## 2026-12-19 Community Milestone 1, prepared locally (behind COMMUNITY_ENABLED; nothing applied, pushed or deployed)
+
+- **Flag:** `COMMUNITY_ENABLED=1` turns on the Train · Progress · Community · Profile tab bar and the `/community` routes. Off (the default, and production): the proxy rewrites every `/community` path to the app's own not-found page (404, as before the routes existed), and the tabs, layout and notifications behave as before. `COMMUNITY_FIXTURES=1` uses labelled, in-memory development fixtures (refused on a Vercel production deployment). `/dev/community` previews the screens without sign-in.
+- **Screens:** feeds (Following | Community, keyset paging), composer (feedback focus, audience with explainer, physique confirmation beyond Friends, server-made client id), post page (comments, one level of replies, Helpful, delete, report), person's posts with Follow, notifications for follows/comments/replies/Helpful. Moderation queue shows post and comment reports with Remove post / Remove comment. Profiles link to their posts (flag on only). Account deletion calls `prepare_community_deletion` whenever the database has it, whatever the flag says (a missing function is ignored), so a cascade never takes other people's replies.
+- **SQL:** `docs/community-v1/milestone1.sql` (complete) and `milestone1.test.sql` (access-control and behaviour test, rolled back). Not executed at this point (run on staging 2026-12-21, above). Kept out of `supabase/migrations/`.
+- **Staging guard:** `scripts/staging-guard.mjs` accepts only the allow-listed `SBLIFT_STAGING_REF` and refuses any ref matching production (the CLI link file, `.env.local`, `SBLIFT_PRODUCTION_REF`), refusing outright if it can't find a production ref. Used by `scripts/staging-sql-test.mjs`, `scripts/e2e-staging.sh` and Flow AD. `e2e-staging.sh` blanks every service variable the staging file doesn't set; a build with a fake staging file contained no production ref or host, and Next's loader keeps the blank values. It runs test-account cleanup on exit, guarded again. Staging keeps "Confirm email" on, like production: test accounts are created already confirmed, and real email flows get a separate manual pass.
+- **Checks run:**
+  - typecheck and lint: clean;
+  - unit tests: 151/151, including the rule matrix, fixtures, cursor, flag and guard;
+  - `next build`: compiles the four Community routes;
+  - curl with the flag off: 404 on every `/community` path, `/friends` unchanged;
+  - guard CLI against this machine's real production config: refused in every form tried;
+  - Flow AD: skips without staging;
+  - `/dev/community` checked in the browser at phone width: feeds, post and comments, and the composer's physique confirmation.
+- **Not built yet:** the followers list with Remove follower (`my_followers` and `remove_follower` exist in SQL), the notice when making a profile non-public, and Find people. The flag-on tab bar hasn't been seen rendered (it needs a sign-in).
+- **Not run:** the SQL (both files), `test:db` (skipped, no `TEST_DATABASE_URL`), Flow AD for real, existing Playwright flows (they need a Supabase target; production is off-limits), and the signed-in screens with fixtures (needs a sign-in, which only production offers today).
+
+## 2026-12-19 Community v1: design and schema draft (planning only; nothing built, migrated or deployed)
+
+- `docs/community-v1/design.md`: owner's decisions, release-1 scope, access rules, deletion behaviour, media and video costs, sequence, launch dependencies, uncertainties. `docs/community-v1/schema-draft.sql`: follows, posts, attachments (lift references through `_can_view_lift`; workout snapshots), comments, profile context, post media on R2 with the shared quota, Find people; **not a migration, never executed**. It's kept out of `supabase/migrations/` so `db push` can't apply it.
+- Follows go dormant, not deleted, when a profile stops being public. Anyone may browse Find people by gym or area; being listed is a separate opt-in. The video quota is undecided; iPhone-video playback checks are required before video counts as ready. Unfinished SQL is marked `UNFINISHED`; performance assumptions are marked `UNVERIFIED(perf)`.
+- Next: staging Supabase project plus a Vercel branch preview (owner; R2 isn't needed until photos), then Milestone 1, text posts end to end, behind `COMMUNITY_ENABLED`. The repo's Supabase CLI is linked to production: staging is applied with `--db-url` only.
+
+## 2026-12-19 Onboarding reliability: emailed links, resend, reset (committed on `ui-refresh`; not pushed or deployed)
+
+**App code, done locally:**
+- `/auth/confirm` explains failed links (`lib/auth-links.ts`): expired or used → sign-in with "send a new link"; a sign-up link opened in another browser or app → "your email should now be confirmed: sign in", plus resend; reset links → Forgot password with the reason.
+- "Send a new confirmation link" (`resendConfirmation`) on the sign-up success screen, after a sign-in refused for an unconfirmed email, and on failed-link pages. Same answer whether or not the email has an account; counts toward the per-IP sign-up limit (5/hour).
+- `/reset-password` without a reset session explains itself and links to a new request.
+- iPhone app (user agent `SBLiftApp/`): messages say links open in the browser, then come back and sign in; Google is never offered or accepted.
+- Checks: typecheck, lint, 124 unit tests; Flow AC (failed links, creates no accounts) on local dev: 2 passed.
+
+**Production configuration (checked read-only, or still needing approval):**
+- Verified: Confirm email on; Google off in Supabase and in the env flag; the redirect allow-list accepts `/auth/confirm` (the October `/?code=` fallback is fixed); expired links arrive as `?error_code=otp_expired`; the live site gave one "expired or already used" message for every failure.
+- Unverified: the live email templates (the code requests PKCE links, which only finish in the browser that asked; whether the token-hash template from SUPABASE_SETUP.md was ever pasted in is unknown), OTP expiry, email rate limits, SMTP deliverability.
+- Needs approval: token-hash templates (`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding` for Confirm signup; `…&type=recovery&next=/reset-password` for Reset password); Universal Links (paid Apple team + `APPLE_TEAM_ID`); email provider; a higher per-IP sign-up limit (migration); enabling Google (web only).
+
+**Untested (each writes to production or sends email):** real sign-up and confirmation, resend, password reset, sign-in of an unconfirmed account, all on web and in the app. Expected but unproven: a PKCE sign-up link opened in another browser still confirms the email.
+
 ## 2026-12-19 Data export, set types, optional rest timer
 
 - Researched what popular lifting apps share that SBLift lacks; the owner picked set types, data export, and an optional rest timer.

@@ -75,36 +75,19 @@ test("Flow X: weekly volume per muscle group on Training and Progress", async ({
   await expect(vol).toContainText("2 sets");
   if (shot) await page.screenshot({ path: `${shot}/progress-full.png`, fullPage: true });
 
-  // Appearance (lib/looks.ts): ?look= / ?accent= switch this device and are remembered; Settings shows and changes them.
+  // Appearance (lib/looks.ts): one icy blue for everyone, and light or dark. A colour saved by the old picker is ignored.
   const html = page.locator("html");
-  await page.goto("/progress?look=dark");
-  await expect(html).toHaveAttribute("data-look", "dark");
-  await page.goto("/settings?tab=app&look=light&accent=terracotta");
+  const tokens = () => page.evaluate(() => ["accent", "accent-fill", "accent-ink"].map((n) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${n}`).trim().toLowerCase()));
+  await page.evaluate(() => localStorage.setItem("sblift-accent", "terracotta"));
+  await page.goto("/settings?tab=app&look=light&accent=sage");
   await expect(html).toHaveAttribute("data-look", "light");
-  await expect(html).toHaveAttribute("data-accent", "terracotta");
-  await expect(page.getByRole("radio", { name: "Terracotta" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("radio", { name: "Sage" }).click();
-  await expect(html).toHaveAttribute("data-accent", "sage");
-  await page.goto("/settings?tab=app"); // no ?accent= this time: the saved choice
-  await expect(html).toHaveAttribute("data-accent", "sage");
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim().toLowerCase())).toBe("#2f5d50");
+  await expect(page.getByRole("radio", { name: /^Light/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup", { name: "Colour" })).toHaveCount(0);
+  expect(await tokens()).toEqual(["#17648c", "#9bd8f9", "#0b2638"]);
   await page.getByRole("radio", { name: /^Dark/ }).click();
   await expect(html).toHaveAttribute("data-look", "dark");
-  if (shot) {
-    for (const [look, accent] of [["light", "sage"], ["light", "terracotta"], ["light", "cobalt"], ["dark", "sage"]]) {
-      for (const path of ["/training", "/progress", "/leaderboards", "/settings", "/friends", "/profile"]) {
-        await page.goto(`${path}?look=${look}&accent=${accent}`);
-        await page.waitForLoadState("networkidle");
-        await page.screenshot({ path: `${shot}/ap-${look}-${accent}${path.replace("/", "-")}.png` });
-      }
-    }
-  }
-  await page.goto("/training?look=light&accent=sage");
-  if (shot) {
-    await page.getByRole("button", { name: "Start Upper" }).click();
-    await expect(page.getByTestId("active-session")).toBeVisible();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: `${shot}/ap-light-sage-session.png`, fullPage: true });
-  }
+  await page.goto("/settings?tab=app"); // no ?look= this time: the saved choice
+  await expect(html).toHaveAttribute("data-look", "dark");
+  expect(await tokens()).toEqual(["#9bd8f9", "#9bd8f9", "#0b2638"]);
   await ctx.close();
 });

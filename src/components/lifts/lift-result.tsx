@@ -82,8 +82,8 @@ export function LiftResult({
           className="pointer-events-none absolute inset-0"
           style={{
             background: result.is_pr
-              ? "radial-gradient(80% 90% at 100% 0%, rgba(181,160,255,0.38), rgba(181,160,255,0) 65%), radial-gradient(70% 90% at 0% 110%, rgba(255,170,140,0.30), rgba(245,166,200,0.10) 50%, rgba(245,166,200,0) 75%)"
-              : "radial-gradient(75% 110% at 95% 0%, rgba(169,215,255,0.22), rgba(169,215,255,0) 65%)",
+              ? "radial-gradient(80% 90% at 100% 0%, rgba(155,216,249,0.38), rgba(155,216,249,0) 65%)"
+              : "radial-gradient(75% 110% at 95% 0%, rgba(155,216,249,0.22), rgba(155,216,249,0) 65%)",
           }}
         />
         <div className="relative">

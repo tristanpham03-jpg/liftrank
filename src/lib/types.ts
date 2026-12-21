@@ -260,7 +260,15 @@ export type NotificationItem = {
     | "proof_reviewed"
     | "gym_record"
     | "monthly_champion"
-    | "achievement";
+    | "achievement"
+    // Community (only where its schema exists)
+    | "new_follower"
+    | "post_comment"
+    | "comment_reply"
+    | "comment_helpful";
+  /** Community notifications: the post (and comment) they're about. */
+  post_id?: string | null;
+  comment_id?: string | null;
   /** proof_response: declined | uploaded · proof_reviewed: verified | insufficient | rejected */
   detail?: string | null;
   created_at: string;

@@ -33,7 +33,7 @@ export function TrainingTipsToggle({ initial }: { initial: boolean }) {
               }
             });
           }}
-          className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-accent"
+          className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-accent-fill"
         >
           <Switch.Thumb className="block h-6 w-6 translate-x-0.5 rounded-full bg-fg transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
         </Switch.Root>

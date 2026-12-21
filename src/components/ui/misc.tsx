@@ -7,7 +7,7 @@ export function Panel({ className, ...props }: React.ComponentProps<"section">) 
 
 export function SectionTitle({ children, action, className }: { children: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-baseline justify-between gap-3 mb-3 px-1", className)}>
+    <div className={cn("flex items-baseline justify-between gap-3 mb-3 px-1 flat:px-0", className)}>
       <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{children}</h2>
       {action}
     </div>

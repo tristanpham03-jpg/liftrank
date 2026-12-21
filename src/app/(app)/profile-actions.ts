@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getUserId, rpc, track } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
@@ -59,17 +60,27 @@ export async function submitReport(input: {
   }
 }
 
-export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text";
+export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment";
 
 export async function resolveReports(targetType: string, targetId: string, action: ReportAction): Promise<ActionResult> {
   const supabase = await createClient();
   try {
+    // Read before resolving: a moderator can see a reported post's photos only while the report is open.
+    const photos =
+      targetType === "post" && action === "remove_post"
+        ? ((await supabase.from("post_photos").select("path").eq("post_id", targetId)).data ?? []).map((f) => f.path as string)
+        : [];
     const res = await rpc<{ remove_paths: string[] }>(supabase, "mod_resolve_reports", {
       p_target_type: targetType,
       p_target_id: targetId,
       p_action: action,
     });
     await removeAvatarFiles(supabase, res.remove_paths);
+    if (photos.length) {
+      // Their rows are gone, so nobody else can open them; this deletes the files too. The daily job is the backstop.
+      const { error } = await createAdminClient().storage.from("post-photos").remove(photos);
+      if (error) console.warn("[photos] couldn't remove files; the daily cleanup will", error.message);
+    }
     return { ok: true, data: undefined };
   } catch (e) {
     return fail(e);

@@ -86,11 +86,21 @@ export async function deleteAccount(confirmUsername: string): Promise<ActionResu
   }
   try {
     await rpc(supabase, "prepare_account_deletion");
+    // Community: comments on others' posts are deleted, or left as content-free placeholders under other people's
+    // replies (otherwise the cascade would take those replies too). Called whenever the database has the function,
+    // whatever the UI flag says; a database without the Community schema just reports it missing.
+    const { error: community } = await supabase.rpc("prepare_community_deletion");
+    if (community && community.code !== "PGRST202" && !/could not find the function/i.test(community.message)) {
+      return { ok: false, error: GENERIC_ERROR };
+    }
     // Every lift is now deleted, so none of this person's proof videos is in use and they may remove them.
     await removeProofFiles(supabase, await rpc<string[]>(supabase, "my_proof_paths"));
     // Same for your profile pictures (your own folder in the avatars bucket).
     const avatars = await rpc<string[]>(supabase, "my_avatar_paths");
     if (avatars.length) await supabase.storage.from("avatars").remove(avatars);
+    // Photos on Community posts (a database without the Community schema has none).
+    const { data: photos } = await supabase.rpc("my_post_photo_paths");
+    if (Array.isArray(photos) && photos.length) await supabase.storage.from("post-photos").remove(photos);
     // Personal recordings: removed from R2 now; deleting the account queues them again as a backstop for the daily job.
     if (recordingsEnabled()) {
       const keys = await rpc<string[]>(supabase, "my_recording_keys").catch(() => [] as string[]);

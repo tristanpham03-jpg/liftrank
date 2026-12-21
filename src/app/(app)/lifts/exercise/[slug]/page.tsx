@@ -60,7 +60,7 @@ export default async function ExerciseHistoryPage({ params }: { params: Promise<
 
   return (
     <>
-      <PageHeader back="/lifts" title={exercise.name} subtitle="Your history" action={lifts.length ? logAgain : undefined} />
+      <PageHeader back="/lifts" title={exercise.name} action={lifts.length ? logAgain : undefined} />
       {lifts.length === 0 ? (
         <EmptyState
           title={`No ${exercise.name} logged yet.`}
@@ -73,7 +73,7 @@ export default async function ExerciseHistoryPage({ params }: { params: Promise<
       ) : (
         <div className="space-y-6">
           {best ? (
-            <GlassCard glow="ice" as="section" aria-label="Personal best">
+            <GlassCard glow as="section" aria-label="Personal best">
               <Link href={`/lifts/${best.id}`} className="block p-5">
                 <p className="text-sm text-fg-2">Personal best</p>
                 <p className="num mt-1 text-[40px] leading-none">{formatLift(best, method, unit)}</p>

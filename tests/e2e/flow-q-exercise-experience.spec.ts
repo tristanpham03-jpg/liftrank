@@ -83,7 +83,7 @@ test("Flow Q: no exercise pictures, curated similar exercises, technique links, 
   await expect(page.getByTestId("sync-status")).toHaveText("Saved", { timeout: 15_000 });
   // The tab bar hides while a field has focus (keyboard up); dismiss it first, as a lifter would.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  for (const href of ["/progress", "/leaderboards", "/training"]) await page.locator(`nav.mobile-tabs a[href="${href}"]`).click();
+  for (const href of ["/progress", process.env.COMMUNITY_E2E ? "/community" : "/leaderboards", "/training"]) await page.locator(`nav.mobile-tabs a[href="${href}"]`).click();
   await expect(bench.getByLabel("Set 1 weight (lb)")).toHaveValue("185");
   await bench.getByLabel("Set 1 reps").fill("9"); // an unsynced edit, then straight to a full reload
   await page.reload();
@@ -103,7 +103,7 @@ test("Flow Q: no exercise pictures, curated similar exercises, technique links, 
       if (document.querySelector('[aria-label="Loading SBLift"]')) w.__splash = true;
     }).observe(document.body, { childList: true, subtree: true });
   });
-  for (const href of ["/progress", "/leaderboards", "/friends", "/training"]) {
+  for (const href of process.env.COMMUNITY_E2E ? ["/progress", "/community", "/training"] : ["/progress", "/leaderboards", "/friends", "/training"]) {
     await page.locator(`nav.mobile-tabs a[href="${href}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${href}`));
   }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Clapperboard, Crown, MapPin, Settings } from "lucide-react";
 import { recordingsEnabled } from "@/lib/recordings/r2";
+import { communityEnabled, newLook } from "@/lib/community/flag";
 import { Feed } from "@/components/feed/feed";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report-button";
@@ -14,11 +15,14 @@ import { GlassCard } from "@/components/ui/glass";
 import { EmptyState, SectionTitle } from "@/components/ui/misc";
 import { requireProfile, rpc } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
-import { formatEstimatedMax, formatLift } from "@/lib/scoring";
+import { estimatedMax, formatEstimatedMax, formatLift } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedItem, HomeBoard, HomeData, PublicProfile } from "@/lib/types";
+import { Trend } from "@/components/lifts/trend";
+import { ProfileHead } from "./profile-head";
+import { communitySource } from "@/lib/community/source";
 import { ProfileActions } from "./profile-actions";
-import { formatDate } from "@/lib/dates";
+import { dayKey, formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -46,7 +50,7 @@ export default async function ProfilePage({
   if (!profile) notFound();
   const isMe = profile.relationship === "self";
 
-  const [feed, home] = await Promise.all([
+  const [feed, home, follow] = await Promise.all([
     profile.can_see_details
       ? rpc<FeedItem[]>(supabase, "get_feed", {
           p_limit: 3,
@@ -54,6 +58,10 @@ export default async function ProfilePage({
         })
       : Promise.resolve([]),
     isMe ? rpc<HomeData>(supabase, "get_home") : Promise.resolve(null),
+    // Community on: the header shows followers. Never worth failing the profile over.
+    communityEnabled() && profile.relationship !== "blocked"
+      ? communitySource().then((c) => c.followState(profile.username)).catch(() => null)
+      : null,
   ]);
 
   const featured = new Set(profile.featured_exercise_ids);
@@ -77,6 +85,27 @@ export default async function ProfilePage({
     if (!cur || b.rank < cur.rank || (b.rank === cur.rank && b.total > cur.total)) standing.set(b.exercise_id, b);
   }
   const tz = await getTimeZone();
+  // Community on, your own profile: how the top record got there (best estimate per day, the numbers its history page draws).
+  let topTrend: number[] = [];
+  if (newLook() && isMe && topRecord) {
+    const method = topRecord.ranking_method;
+    const { data } = await supabase
+      .from("lifts")
+      .select("score, performed_at")
+      .eq("user_id", me.id)
+      .eq("exercise_id", topRecord.exercise_id)
+      .eq("is_ranked", true)
+      .is("invalidated_at", null)
+      .not("score", "is", null)
+      .order("performed_at", { ascending: false })
+      .limit(200);
+    const perDay = new Map<string, number>();
+    for (const l of (data ?? []).reverse()) {
+      const day = dayKey(l.performed_at as string, tz);
+      perDay.set(day, Math.max(perDay.get(day) ?? 0, Number(l.score)));
+    }
+    topTrend = [...perDay.values()].map((v) => (method === "max_reps" ? v : (estimatedMax(v, method, unit) ?? 0)));
+  }
   const prDate = (d: string) => formatDate(d, tz);
   // Your own records open that exercise's history (best set, trend, every set); others' open the lift.
   const recordHref = (r: { lift_id: string; exercise_slug: string }) =>
@@ -85,7 +114,10 @@ export default async function ProfilePage({
   return (
     <>
       {isMe ? null : <BackButton fallback="/friends" />}
-      <GlassCard glow="lavender" as="div" className="mb-8 animate-rise">
+      {newLook() ? (
+        <ProfileHead profile={profile} name={name} isMe={isMe} followers={follow?.followers ?? null} />
+      ) : (
+      <GlassCard glow as="div" className="mb-8 animate-rise">
         <div className="p-5">
           <header className="flex items-start gap-4">
             <Avatar
@@ -167,6 +199,7 @@ export default async function ProfilePage({
           ) : null}
         </div>
       </GlassCard>
+      )}
 
       {profile.titles?.length ? (
         <section className="mb-8" aria-label="Titles">
@@ -223,9 +256,6 @@ export default async function ProfilePage({
         >
           Records
         </SectionTitle>
-        {isMe && topRecord ? (
-          <p className="-mt-1 mb-2.5 px-1 text-[13px] text-fg-3">Tap a record to see your history for that exercise.</p>
-        ) : null}
         {!profile.can_see_details ? (
           <EmptyState
             title={`${name}'s records aren’t visible to you.`}
@@ -234,11 +264,11 @@ export default async function ProfilePage({
         ) : topRecord ? (
           <>
             {/* The best record, big; the rest as a case of tiles. Your own show where each one stands among friends. */}
-            <GlassCard glow="ice" as="article" className="animate-rise">
+            <GlassCard glow as="article" className="animate-rise">
               <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5">
-                <RecordMark className="pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
+                <RecordMark className="comm:hidden pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
                 <div className="relative flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-fill px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
                     <Crown size={12} aria-hidden />
                     {featured.has(topRecord.exercise_id) ? "Featured" : "Top record"}
                   </span>
@@ -253,6 +283,11 @@ export default async function ProfilePage({
                   ) : null}
                   {standing.get(topRecord.exercise_id) ? <RankChip board={standing.get(topRecord.exercise_id)!} /> : null}
                 </div>
+                {topTrend.length >= 2 ? (
+                  <div className="relative mt-4">
+                    <Trend points={topTrend} />
+                  </div>
+                ) : null}
               </Link>
             </GlassCard>
             {otherRecords.length ? (
@@ -267,7 +302,7 @@ export default async function ProfilePage({
                         className="glass-flat relative flex h-full min-h-[128px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-colors hover:bg-white/[0.04]"
                       >
                         {/* A thin plate-colored edge: records read as a set, not a list. */}
-                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40" />
+                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40 comm:hidden" />
                         <span className="flex items-start gap-1.5">
                           <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-fg-2">{pr.exercise_name}</span>
                           {pr.verification_status === "verified" ? <BadgeCheck size={15} className="mt-0.5 shrink-0 text-silver" aria-label="Verified" /> : null}

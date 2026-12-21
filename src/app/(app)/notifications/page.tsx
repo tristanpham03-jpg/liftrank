@@ -59,6 +59,14 @@ function text(n: NotificationItem, unit: WeightUnit, meId: string) {
       return `You finished first on ${n.exercise?.name ?? "a lift"}${n.group ? ` in ${n.group.name}` : n.gym ? ` at ${n.gym.name}` : ""} last month.`;
     case "achievement":
       return n.achievement ? `New achievement: ${n.achievement.name}. ${n.achievement.description}` : "New achievement.";
+    case "new_follower":
+      return `${who} followed you.`;
+    case "post_comment":
+      return `${who} commented on your post.`;
+    case "comment_reply":
+      return `${who} replied to your comment.`;
+    case "comment_helpful":
+      return `${who} marked your comment as helpful.`;
   }
 }
 
@@ -80,6 +88,12 @@ function href(n: NotificationItem) {
       return n.lift ? `/lifts/${n.lift.id}` : "/lifts";
     case "achievement":
       return "/profile";
+    case "new_follower":
+      return n.actor ? `/community/u/${n.actor.username}` : "/community";
+    case "post_comment":
+    case "comment_reply":
+    case "comment_helpful":
+      return n.post_id ? `/community/p/${n.post_id}` : "/community";
   }
 }
 
@@ -142,7 +156,7 @@ export default async function NotificationsPage() {
                         <p className="mt-1 flex items-center text-xs text-fg-3">
                           {!n.read_at ? (
                             <span
-                              className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-pearl shadow-[0_0_8px_rgba(243,244,248,0.7)]"
+                              className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent"
                               aria-label="Unread"
                             />
                           ) : null}

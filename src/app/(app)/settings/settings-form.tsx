@@ -29,7 +29,7 @@ function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="glide flex gap-1 rounded-[14px] bg-white/[0.06] border border-white/10 p-1">
+    <div role="radiogroup" aria-label={label} className="glide groove flex gap-1 rounded-[14px] bg-white/[0.06] border border-white/10 p-1">
       <Glider className="pearl rounded-[10px]" />
       {options.map((o) => (
         <button
@@ -60,7 +60,7 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
         id={id}
         checked={checked}
         onCheckedChange={onChange}
-        className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 data-[state=checked]:bg-accent transition-colors"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 data-[state=checked]:bg-accent-fill transition-colors"
       >
         <Switch.Thumb className="block h-6 w-6 translate-x-0.5 rounded-full bg-fg transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
       </Switch.Root>
@@ -216,7 +216,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
       <TabPanel tab="app">
       <section>
         <h2 className="text-lg font-semibold mb-2">Notifications</h2>
-        <div className="divide-y divide-white/[0.06]">
+        <div className="divide-y divide-white/[0.06] comm:rounded-[20px] comm:px-4 comm:shadow-[var(--raised-shadow)] comm:[background:var(--raised)]">
           <Toggle id="n-friends" label="Friend requests" checked={notify.friendRequests} onChange={(v) => setNotify({ ...notify, friendRequests: v })} />
           <Toggle id="n-passed" label="Someone passes you" checked={notify.passed} onChange={(v) => setNotify({ ...notify, passed: v })} />
           <Toggle id="n-first" label="Someone takes your first place" checked={notify.firstPlace} onChange={(v) => setNotify({ ...notify, firstPlace: v })} />

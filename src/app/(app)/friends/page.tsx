@@ -27,7 +27,7 @@ export default async function FriendsPage() {
 
   return (
     <>
-      <PageHeader title="Friends" subtitle="Compete with friends on the friends leaderboard." />
+      <PageHeader title="Friends" />
       <section className="glass space-y-4 rounded-[var(--radius-panel)] p-4" aria-label="Invite and find friends">
         <InviteFriends />
         <FriendSearch />

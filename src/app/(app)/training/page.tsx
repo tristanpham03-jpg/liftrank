@@ -9,6 +9,7 @@ import { FEATURED_SLUGS, nextDayIndex, type Rotation, type TemplateId } from "@/
 import { previousFor, type Previous } from "@/lib/training-previous";
 import { trainingTips } from "@/lib/training-tips";
 import type { LiftDefaults } from "@/lib/types";
+import { newLook } from "@/lib/community/flag";
 import { ActiveSession } from "./active-session";
 import type { SavedSummary } from "./session-saved";
 import { SplitChooser } from "./split-chooser";
@@ -104,7 +105,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   if (!active || change) {
     return (
       <>
-        <PageHeader title="My Training" subtitle={active ? "Change split. Your logged sets stay." : "Pick a split to start. You can change everything later."} />
+        <PageHeader title={active ? "Change split" : "My Training"} subtitle={active ? undefined : "Pick a split to start. You can change everything later."} />
         <SplitChooser
           saved={splits.map((s) => ({ id: s.id, name: s.name, rotation: s.rotation as Rotation, template: s.template as TemplateId, active: Boolean(s.is_active), days: (s.training_days ?? []).length }))}
         />
@@ -201,6 +202,15 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       favoriteIds={defaults.favorite_exercise_ids}
       tip={tip}
       saved={savedSummary}
+      // Community on: the last seven days, today last, with the ones you trained marked.
+      week={
+        newLook()
+          ? Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6)).map((date) => ({
+              date,
+              trained: (recentSessions ?? []).some((r) => r.local_date === date) || (tipSets ?? []).some((r) => r.local_date === date),
+            }))
+          : null
+      }
     />
   );
 }

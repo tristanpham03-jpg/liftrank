@@ -17,7 +17,6 @@ export default async function GroupsPage() {
     <>
       <PageHeader back="/leaderboards"
         title="Groups"
-        subtitle="Private leaderboards for the people you train with."
         action={<Button asChild size="sm"><Link href="/groups/new">New group</Link></Button>}
       />
       {groups.length ? (

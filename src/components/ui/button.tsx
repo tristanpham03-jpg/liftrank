@@ -8,9 +8,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         // Pearlescent white with near-black text: the only "loud" control in the app.
-        primary: "pearl hover:brightness-[1.03] active:brightness-95",
+        primary: "pearl btn-raised hover:brightness-[1.03] active:brightness-95",
         // Translucent charcoal.
-        secondary: "bg-white/[0.06] text-fg border border-white/10 hover:bg-white/[0.1]",
+        secondary: "btn-soft bg-white/[0.06] text-fg border border-white/10 hover:bg-white/[0.1]",
         ghost: "text-fg-2 hover:text-fg hover:bg-white/[0.06]",
         danger: "bg-transparent text-danger border border-danger/35 hover:bg-danger/10",
       },

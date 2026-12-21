@@ -13,7 +13,7 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
   const avg = done.length ? done.reduce((n, w) => n + w.total, 0) / done.length : 0;
   return (
     <section aria-labelledby="trend-heading">
-      <div className="flex items-baseline justify-between gap-3 px-1">
+      <div className="flex items-baseline justify-between gap-3 px-1 flat:px-0">
         <h2 id="trend-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
           Sets per week
         </h2>
@@ -23,7 +23,7 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
           </span>
         ) : null}
       </div>
-      <ol className="mt-2 flex h-[84px] items-end justify-between gap-1 border-b border-fg/15 px-1" aria-label="Sets logged per week, oldest first">
+      <ol className="mt-2 flex h-[84px] items-end justify-between gap-1 border-b border-fg/15 px-1 [--col:60px] flat:mt-3 flat:h-[118px] flat:gap-2 flat:border-0 flat:px-0 flat:[--col:92px]" aria-label="Sets logged per week, oldest first">
         {weeks.map((w, i) => {
           const last = i === weeks.length - 1;
           return (
@@ -31,14 +31,14 @@ export function WeeklyTrend({ weeks }: { weeks: WeekVolume[] }) {
               <span className={cn("num text-[11px]", last ? "font-semibold text-fg" : "text-fg-3")}>{w.total ? formatSets(w.total) : ""}</span>
               <span
                 aria-hidden
-                className={cn("w-full max-w-[18px] rounded-t-[3px]", last ? "bg-accent" : "bg-fg/15")}
-                style={{ height: `${w.total ? Math.max(3, (w.total / max) * 60) : 0}px` }}
+                className={cn("w-full max-w-[18px] rounded-t-[3px] flat:max-w-none flat:rounded-[9px]", last ? "bg-accent" : "bg-fg/15 flat:bg-accent-fill [[data-look=dark]_&]:flat:bg-accent/30")}
+                style={{ height: w.total ? `max(3px, calc(var(--col) * ${w.total / max}))` : 0 }}
               />
             </li>
           );
         })}
       </ol>
-      <div aria-hidden className="mt-1.5 flex justify-between px-1 text-[11px] text-fg-3">
+      <div aria-hidden className="mt-1.5 flex justify-between px-1 text-[11px] flat:px-0 text-fg-3">
         <span>{shortDay(weeks[0].start)}</span>
         <span>This week so far</span>
       </div>

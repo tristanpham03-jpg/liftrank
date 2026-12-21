@@ -30,9 +30,9 @@ function Card({ className, children }: { className?: string; children: React.Rea
 }
 
 /** A list in a card: rows of a name and a detail line, an optional avatar, and a chevron or value. */
-function Rows({ n, avatar = false, trailing = "chevron" }: { n: number; avatar?: boolean; trailing?: "chevron" | "value" | "none" }) {
+function Rows({ n, avatar = false, trailing = "chevron", flush = false }: { n: number; avatar?: boolean; flush?: boolean; trailing?: "chevron" | "value" | "none" }) {
   return (
-    <Card className="divide-y divide-white/[0.05]">
+    <Card className={cn("divide-y divide-white/[0.05]", flush && "flush")}>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3.5">
           {avatar ? <Bone className="h-9 w-9 shrink-0 rounded-full" /> : null}
@@ -56,9 +56,30 @@ function Section({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Train and Progress with Community on: the icy header, then the sheet. */
+function FieldSkeleton({ chart = false }: { chart?: boolean }) {
+  return (
+    <div className="hidden comm:block">
+      <div className="field">
+        <Bone className="mt-3 h-5 w-32" />
+        <Bone className="mt-4 h-[68px] w-56 rounded-[14px]" />
+        <Bone className={cn("mt-6 w-full rounded-[15px]", chart ? "h-[230px]" : "h-[68px]")} />
+      </div>
+      <div className="sheet">
+        <Bone className="h-14 w-full rounded-[18px]" />
+        <div className="mt-5">
+          <Rows n={5} flush />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TrainingSkeleton() {
   return (
     <>
+      <FieldSkeleton />
+      <div className="comm:hidden">
       <div className="mb-5 pt-2">
         <Bone className="h-[34px] w-48 rounded-[10px]" />
         <Bone className="mt-2.5 h-4 w-36" />
@@ -78,6 +99,7 @@ export function TrainingSkeleton() {
       </div>
       <Rows n={6} />
       <Bone className="mt-4 h-14 w-full rounded-[16px]" />
+      </div>
     </>
   );
 }
@@ -85,6 +107,8 @@ export function TrainingSkeleton() {
 export function ProgressSkeleton() {
   return (
     <>
+      <FieldSkeleton chart />
+      <div className="comm:hidden">
       <Title sub={false} w="w-44" />
       {/* Next workout */}
       <Card className="-mt-4 flex items-center gap-3 px-4 py-3">
@@ -121,6 +145,7 @@ export function ProgressSkeleton() {
           <Bone className="mt-4 h-40 w-full rounded-[12px]" />
         </Card>
       </Section>
+      </div>
     </>
   );
 }
@@ -213,6 +238,27 @@ export function ListPageSkeleton() {
   );
 }
 
+function CommunitySkeleton() {
+  return (
+    <>
+      <Bone className="mb-3 mt-2 h-8 w-56 rounded-[10px]" />
+      <Bone className="mb-5 h-5 w-64 rounded-[8px]" />
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="glass space-y-3 rounded-[var(--radius-panel)] p-4">
+            <div className="flex items-center gap-3">
+              <Bone className="h-10 w-10 rounded-full" />
+              <Bone className="h-4 w-40 rounded-[6px]" />
+            </div>
+            <Bone className="h-4 w-full rounded-[6px]" />
+            <Bone className="h-4 w-3/5 rounded-[6px]" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** The skeleton for a path: the tab pages have their own shapes; deeper pages share one. */
 export function skeletonFor(pathname: string) {
   const at = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
@@ -223,6 +269,7 @@ export function skeletonFor(pathname: string) {
   if (pathname === "/friends") return <FriendsSkeleton />;
   if (pathname === "/notifications" || pathname === "/activity") return <NotificationsSkeleton />;
   if (/^\/u\/[^/]+$/.test(pathname) || pathname === "/profile") return <ProfileSkeleton />;
+  if (pathname === "/community") return <CommunitySkeleton />;
   if (["/training/sessions", "/training/exercises", "/groups", "/lifts", "/settings"].includes(pathname)) return <ListPageSkeleton />;
   return <DetailSkeleton />;
 }
@@ -231,7 +278,7 @@ export function skeletonFor(pathname: string) {
 export function PageSkeleton() {
   const pathname = usePathname();
   return (
-    <div aria-busy="true" aria-label="Loading" className="pt-2">
+    <div aria-busy="true" aria-label="Loading" className="pt-2 comm:has-[.field]:pt-0">
       {skeletonFor(pathname)}
     </div>
   );
@@ -260,7 +307,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
         ))}
       </aside>
       <div className="min-w-0">
-        <header aria-hidden className="mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
+        <header aria-hidden className="shell-header mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
           <span className="py-3">
             <Logo />
           </span>
@@ -274,7 +321,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
         <div className="mx-auto w-full max-w-[600px] px-4 pb-nav md:pb-16 md:pt-10">{skeletonFor(pathname)}</div>
       </div>
       {/* Phone tab bar */}
-      <div aria-hidden className="md:hidden fixed inset-x-3 z-40" style={{ bottom: "calc(10px + var(--safe-bottom))" }}>
+      <div aria-hidden className="startup-tabs md:hidden fixed inset-x-3 z-40" style={{ bottom: "calc(10px + var(--safe-bottom))" }}>
         <div className="glass grid h-[var(--nav-height)] grid-cols-4 items-center justify-items-center rounded-[26px] px-1">
           {TAB_ICONS.map(([Icon, label]) => (
             <span key={label} className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-fg-3">

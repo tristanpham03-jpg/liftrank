@@ -130,7 +130,7 @@ function ProofUploader({ liftId, limits, primary }: { liftId: string; limits: No
       {phase.kind === "uploading" ? (
         <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(phase.progress * 100)}>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-            <div className="h-full pearl transition-[width] duration-200" style={{ width: `${Math.max(3, phase.progress * 100)}%` }} />
+            <div className="h-full bg-accent transition-[width] duration-200" style={{ width: `${Math.max(3, phase.progress * 100)}%` }} />
           </div>
           <p className="mt-1.5 text-sm text-fg-2 tabular">Uploading… {Math.round(phase.progress * 100)}%</p>
         </div>

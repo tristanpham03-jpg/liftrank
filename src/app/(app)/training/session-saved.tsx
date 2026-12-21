@@ -19,7 +19,7 @@ export function SessionSaved({ summary }: { summary: SavedSummary }) {
   const [shown, setShown] = useState(summary.prs);
   const [, start] = useTransition();
   return (
-    <section className="reveal-mask glass-flat mb-4 overflow-hidden rounded-[16px]" role="status" aria-label="Session saved" data-testid="session-saved">
+    <section className="flush reveal-mask glass-flat mb-4 overflow-hidden rounded-[16px]" role="status" aria-label="Session saved" data-testid="session-saved">
       <p className="flex items-center gap-2 px-3.5 py-3 text-[15px]">
         <span aria-hidden className="pulse-ok flex h-6 w-6 items-center justify-center rounded-full bg-success/90 text-on-success [animation-delay:260ms]">
           <Check size={14} strokeWidth={3} />
