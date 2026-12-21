@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, House, MessagesSquare, Trophy, User, Users } from "lucide-react";
+import { Bell, ChartNoAxesColumn, Dumbbell, House, MessagesSquare, Trophy, User, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
@@ -38,7 +38,7 @@ type Tab = { href: string; label: string; short?: string; icon: typeof House; ma
 function communityTabs(profileHref: string): Tab[] {
   return [
     { href: "/training", label: "Train", icon: Dumbbell, match: ["/training"] },
-    { href: "/progress", label: "Progress", icon: House, match: ["/progress", "/home"], primary: true },
+    { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, match: ["/progress", "/home"] },
     { href: "/community", label: "Community", icon: MessagesSquare, match: ["/community", "/friends", "/groups", "/leaderboards", "/lift"] },
     { href: profileHref, label: "Profile", icon: User, match: PROFILE.match },
   ];
@@ -50,6 +50,7 @@ function isActive(pathname: string, match: string[]) {
 
 export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, children }: Props) {
   const pathname = usePathname();
+  const inCommunity = pathname === "/community" || pathname.startsWith("/community/");
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
   // Straight to your profile page (/profile would redirect there: one extra round trip on every visit).
@@ -58,8 +59,9 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
   const sidebar: Tab[] = community ? tabs : [...TABS, PROFILE];
 
   return (
-    <div className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
-      <AmbientBackground />
+    // Community pages are one plain sheet on phones: no background glow, same colour as the posts.
+    <div className={cn("relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]", inCommunity && "max-md:bg-surface")}>
+      {inCommunity ? null : <AmbientBackground />}
       <KeyboardFix />
       <NavHistory />
       <LiveActivityKeeper />
@@ -105,14 +107,15 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
           </Link>
           <div className="flex items-center gap-1">
             <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
-            <Link
+            {/* With Community on, your picture is the Profile tab instead. */}
+            {community ? null : <Link
               href={profileHref}
               aria-label="Your profile"
               aria-current={isActive(pathname, PROFILE.match) ? "page" : undefined}
               className={cn("rounded-full p-0.5 ring-2", isActive(pathname, PROFILE.match) ? "ring-pearl/80" : "ring-transparent")}
             >
               <Avatar name={displayName || username} seed={userId} path={avatarPath} size={34} />
-            </Link>
+            </Link>}
           </div>
         </header>
         <main className={cn("mx-auto w-full max-w-[600px] px-4 md:pb-16 md:pt-10", pill ? "pb-[calc(var(--nav-height)+var(--safe-bottom)+100px)] md:pb-24" : "pb-nav")}>
@@ -122,7 +125,35 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
 
       <SessionPill server={session} />
 
-      {/* Mobile: floating frosted tab bar */}
+      {community ? (
+        // Mobile, Community on: a docked bar. The current tab is simply darker and heavier; nothing else is marked.
+        <nav aria-label="Main" className="mobile-tabs fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[var(--safe-bottom)] md:hidden">
+          <ul className="mx-auto grid h-[60px] max-w-[600px] grid-cols-4">
+            {tabs.map((t) => {
+              const active = isActive(pathname, t.match);
+              return (
+                <li key={t.href} className="flex">
+                  <Link
+                    href={t.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] transition-colors", active ? "font-semibold text-fg" : "font-medium text-fg-3")}
+                  >
+                    <span className="flex h-6 items-center">
+                      {t.href === profileHref ? (
+                        <Avatar name={displayName || username} seed={userId} path={avatarPath} size={24} className={active ? "ring-2 ring-fg ring-offset-2 ring-offset-surface" : undefined} />
+                      ) : (
+                        <t.icon size={24} strokeWidth={active ? 2.4 : 1.7} aria-hidden />
+                      )}
+                    </span>
+                    {t.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : (
+      /* Mobile: floating frosted tab bar */
       <nav
         aria-label="Main"
         className="mobile-tabs md:hidden fixed inset-x-3 z-40"
@@ -168,6 +199,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
           })}
         </ul>
       </nav>
+      )}
     </div>
   );
 }

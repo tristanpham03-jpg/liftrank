@@ -2,6 +2,16 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Community redesign and photos (staging only, behind COMMUNITY_ENABLED)
+
+- **Layout:** phones get one plain sheet, edge to edge: posts divided by hairlines, photos full width, no cards or background glow. The feed switch is the page title (Community / Following); Friends, Groups and Boards are text links under it. The disabled "Find people" tile is gone until that exists. Post, composer and person pages share a compact title bar.
+- **Tab bar (Community on):** docked, no highlight on Progress; the Profile tab is your picture, so the header no longer repeats it. The flag-off bar is unchanged.
+- **Plate bar:** a post's bar gains a plate for each comment its author marked helpful (`plate-bar.tsx`).
+- **Photos:** up to 4 per post, words optional, default audience Friends. Re-encoded on the device to 1,600 px (drops GPS and camera details). `docs/community-v1/photos.sql`: private bucket `post-photos` (Supabase Storage), `post_photos`, storage policies on the post's own rule. Applied to staging as `20261221000200`; NOT in `supabase/migrations/`.
+- **No signed links:** measured on staging, a signed link still returned a deleted photo from the CDN cache whatever cache setting was used. Photos go through `/community/photo/…`, which checks access on every request and answers 304 when unchanged. Cost: photo traffic passes through Vercel.
+- **Clean-up:** deleting a post or account, or a moderator removing a post, removes the files; the daily job removes unused ones after an hour.
+- **Tests:** `photos.test.sql` (rolled back, staging), three unit tests, Flow AD photo test (GPS gone, private, 404 after deletion).
+
 ## 2026-12-21 Community staging is live (Supabase only); Milestone 1 tested there
 
 - **Staging project:** `sblift-staging`, Free plan, same region as production. Keys are only in the git-ignored `.env.staging.local`. "Confirm email" on, Google off. The CLI stays linked to production; staging is always reached with `--db-url`.

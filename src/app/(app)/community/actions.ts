@@ -26,7 +26,22 @@ const newPost = z.object({
   audience: z.enum(["community", "followers", "friends"]),
   commentsEnabled: z.boolean(),
   confirmBroad: z.boolean(),
+  photos: z
+    .array(z.object({
+      path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/),
+      width: z.number().int().min(1).max(4096),
+      height: z.number().int().min(1).max(4096),
+    }))
+    .max(4),
 });
+
+function parsePhotos(raw: FormDataEntryValue | null): unknown {
+  try {
+    return JSON.parse(String(raw || "[]"));
+  } catch {
+    return null;
+  }
+}
 
 export type ComposerState = { error?: string } | null;
 
@@ -38,10 +53,11 @@ export async function createPostAction(_prev: ComposerState, form: FormData): Pr
     audience: form.get("audience"),
     commentsEnabled: form.get("comments") === "on",
     confirmBroad: form.get("confirmBroad") === "on",
+    photos: parsePhotos(form.get("photos")),
   });
   if (!parsed.success) return { error: GENERIC_ERROR };
   const input = parsed.data;
-  const local = postError(input.body, input.category, input.audience, input.confirmBroad);
+  const local = postError(input.body, input.category, input.audience, input.confirmBroad, input.photos.length);
   if (local) return { error: friendlyError({ message: local }) };
   let id: string;
   try {

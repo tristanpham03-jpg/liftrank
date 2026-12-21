@@ -1,48 +1,50 @@
 import Link from "next/link";
-import { Plus, Trophy, UserSearch, Users, UsersRound } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TabLinks } from "@/components/ui/misc";
+import { cn } from "@/lib/cn";
 import type { FeedKind } from "@/lib/community/types";
 
-/** Community's top row: Find people (a later milestone), Friends, Groups, Boards — then the feed switch. */
+const FEEDS: { kind: FeedKind; href: string; label: string }[] = [
+  { kind: "community", href: "/community", label: "Community" },
+  { kind: "following", href: "/community?feed=following", label: "Following" },
+];
+const PLACES = [
+  { href: "/friends", label: "Friends" },
+  { href: "/groups", label: "Groups" },
+  { href: "/leaderboards", label: "Boards" },
+];
+
+/** The page's title is its switch: the feed you're in reads as the heading, the other waits beside it. */
 export function CommunityNav({ feed }: { feed: FeedKind }) {
-  const links = [
-    { href: "/friends", label: "Friends", icon: Users },
-    { href: "/groups", label: "Groups", icon: UsersRound },
-    { href: "/leaderboards", label: "Boards", icon: Trophy },
-  ];
   return (
-    <>
-      <div className="mb-4 grid grid-cols-4 gap-2">
-        <span
-          aria-disabled
-          title="Find people comes in a later milestone"
-          className="glass-flat flex flex-col items-center gap-1 whitespace-nowrap rounded-[16px] px-1 py-2.5 text-[11px] font-medium text-fg-3 opacity-60"
-        >
-          <UserSearch size={19} aria-hidden />
-          Find people
-        </span>
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} className="glass-flat flex flex-col items-center gap-1 rounded-[16px] px-2 py-2.5 text-xs font-medium text-fg-2 hover:text-fg">
-            <l.icon size={19} aria-hidden />
-            {l.label}
-          </Link>
-        ))}
-      </div>
-      <div className="mb-5 flex items-center gap-3">
-        <TabLinks
-          className="flex-1"
-          items={[
-            { href: "/community?feed=following", label: "Following", active: feed === "following" },
-            { href: "/community", label: "Community", active: feed === "community" },
-          ]}
-        />
+    <header>
+      <h1 className="sr-only">Community</h1>
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <nav aria-label="Feed" className="flex items-baseline gap-4">
+          {FEEDS.map((f) => (
+            <Link
+              key={f.kind}
+              href={f.href}
+              aria-current={f.kind === feed ? "page" : undefined}
+              className={cn("flex min-h-11 items-center text-[25px] font-bold tracking-[-0.03em] transition-colors", f.kind === feed ? "text-fg" : "text-fg-3 hover:text-fg-2")}
+            >
+              {f.label}
+            </Link>
+          ))}
+        </nav>
         <Button asChild size="icon" aria-label="New post">
           <Link href="/community/new">
-            <Plus size={20} />
+            <Plus size={21} strokeWidth={2.2} />
           </Link>
         </Button>
       </div>
-    </>
+      <nav aria-label="People and boards" className="mb-2 flex gap-6">
+        {PLACES.map((l) => (
+          <Link key={l.href} href={l.href} className="flex min-h-11 items-center text-[15px] font-medium text-fg-2 hover:text-fg">
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+    </header>
   );
 }

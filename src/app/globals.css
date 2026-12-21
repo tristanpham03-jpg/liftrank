@@ -537,3 +537,16 @@ body:has(.bottom-action) .session-pill {
 @media (prefers-reduced-motion: reduce) {
   .session-live { animation: none; opacity: 0; }
 }
+
+/* Community on (html[data-community], app/layout.tsx): the startup placeholder matches the docked tab bar, whose
+   tabs differ, so it holds the space without icons. */
+html[data-community] .startup-tabs {
+  inset-inline: 0;
+  bottom: 0 !important;
+  height: calc(60px + var(--safe-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+}
+html[data-community] .startup-tabs > * {
+  display: none;
+}

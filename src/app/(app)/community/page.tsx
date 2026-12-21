@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommunityNav } from "@/components/community/community-nav";
-import { FixturesBanner, PostCard } from "@/components/community/post-card";
+import { EmptySheet, FixturesBanner, PostList } from "@/components/community/post-card";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { decodeCursor, encodeCursor } from "@/lib/community/cursor";
 import { communitySource } from "@/lib/community/source";
 import type { FeedKind } from "@/lib/community/types";
@@ -19,30 +18,27 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Community" subtitle="Training talk, form checks and questions." />
-      {source.kind === "fixtures" ? <FixturesBanner /> : null}
       <CommunityNav feed={feed} />
+      {source.kind === "fixtures" ? <FixturesBanner /> : null}
       {page.items.length === 0 ? (
-        <EmptyState
+        <EmptySheet
           title={feed === "following" ? "Nothing from people you follow yet" : "No posts yet"}
-          body={feed === "following" ? "Posts from people you follow and your friends show up here." : "Be the first to post."}
+          body={feed === "following" ? "Posts from people you follow and your friends show up here." : "Ask a question, share a session or get a form check."}
           action={
-            <Button asChild size="sm">
-              <Link href="/community/new">New post</Link>
+            <Button asChild>
+              <Link href={feed === "following" ? "/community" : "/community/new"}>{feed === "following" ? "See Community posts" : "New post"}</Link>
             </Button>
           }
         />
       ) : (
-        <div className="space-y-3">
-          {page.items.map((p) => (
-            <PostCard key={p.id} post={p} />
-          ))}
+        <>
+          <PostList posts={page.items} />
           {more ? (
-            <Button asChild variant="secondary" block>
+            <Button asChild variant="secondary" block className="mt-4">
               <Link href={more}>Older posts</Link>
             </Button>
           ) : null}
-        </div>
+        </>
       )}
     </>
   );

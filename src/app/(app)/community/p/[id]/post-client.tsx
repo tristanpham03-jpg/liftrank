@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CornerDownRight, ThumbsUp, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { PlateIcon } from "@/components/community/plate-bar";
 import { timeAgo } from "@/components/feed/feed";
 import { ReportButton } from "@/components/report-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
-import { FormMessage, Label, Textarea } from "@/components/ui/form";
-import { EmptyState, SectionTitle } from "@/components/ui/misc";
+import { FormMessage } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { COMMENT_MAX } from "@/lib/community/rules";
 import type { Comment } from "@/lib/community/types";
@@ -57,9 +57,9 @@ function CommentForm({ postId, parentId, onDone, autoFocus }: { postId: string; 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const id = `comment-${parentId ?? "top"}`;
+  const label = parentId ? "Reply" : "Add a comment";
   return (
     <form
-      className="space-y-2"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -72,21 +72,30 @@ function CommentForm({ postId, parentId, onDone, autoFocus }: { postId: string; 
         });
       }}
     >
-      <Label htmlFor={id} className={parentId ? "sr-only" : undefined}>
-        {parentId ? "Reply" : "Add a comment"}
-      </Label>
-      <Textarea id={id} value={body} onChange={(e) => setBody(e.target.value)} maxLength={COMMENT_MAX} rows={parentId ? 2 : 3} autoFocus={autoFocus} />
-      <FormMessage>{error}</FormMessage>
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending || !body.trim()}>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <div className="flex items-end gap-2">
+        <textarea
+          id={id}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          maxLength={COMMENT_MAX}
+          rows={1}
+          autoFocus={autoFocus}
+          placeholder={parentId ? "Write a reply" : "Add a comment"}
+          className="field-sizing-content max-h-48 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-line bg-fg/[0.03] px-4 py-[9px] text-base leading-6 placeholder:text-fg-3"
+        />
+        <Button type="submit" className="rounded-full" disabled={pending || !body.trim()}>
           {parentId ? "Reply" : "Comment"}
         </Button>
-        {onDone ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-            Cancel
-          </Button>
-        ) : null}
       </div>
+      {onDone ? (
+        <button type="button" onClick={onDone} className="mt-1 min-h-9 px-1 text-sm font-medium text-fg-3 hover:text-fg-2">
+          Cancel
+        </button>
+      ) : null}
+      {error ? <div className="mt-2"><FormMessage>{error}</FormMessage></div> : null}
     </form>
   );
 }
@@ -104,14 +113,13 @@ function CommentRow({ c, postId, postMine, canReply, isReply }: { c: Comment; po
     });
 
   if (c.deleted) {
-    return <p className="py-2 text-sm italic text-fg-3" data-testid="comment-placeholder">Deleted comment</p>;
+    return <p className="px-4 py-3 text-sm text-fg-3" data-testid="comment-placeholder">Deleted comment</p>;
   }
   const a = c.author;
   return (
-    <div className={cn("py-3", isReply && "pl-8")} data-testid="comment">
+    <div className={cn("px-4 pb-2 pt-3", isReply && "pl-[60px]")} data-testid="comment">
       <div className="flex items-start gap-2.5">
-        {isReply ? <CornerDownRight size={14} className="mt-1 -ml-5 shrink-0 text-fg-3" aria-hidden /> : null}
-        {a ? <Avatar name={a.display_name || a.username} seed={a.id} path={a.avatar_path} size={28} /> : null}
+        {a ? <Avatar name={a.display_name || a.username} seed={a.id} path={a.avatar_path} size={isReply ? 26 : 34} /> : null}
         <div className="min-w-0 flex-1">
           <p className="text-sm">
             {a ? (
@@ -121,13 +129,13 @@ function CommentRow({ c, postId, postMine, canReply, isReply }: { c: Comment; po
             ) : null}
             <span className="ml-1.5 text-fg-3">{timeAgo(c.created_at)}</span>
             {c.helpful ? (
-              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">
-                <ThumbsUp size={11} aria-hidden /> Helpful
+              <span className="ml-2 inline-flex items-center gap-1 align-[-1px] text-[13px] font-semibold text-accent">
+                <PlateIcon /> <span>Helpful</span>
               </span>
             ) : null}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px]">{c.body}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-4 text-sm text-fg-3">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45]">{c.body}</p>
+          <div className="flex flex-wrap items-center gap-x-4 text-[13px] font-medium text-fg-3 [&>button]:min-h-9 [&>button]:text-[13px]">
             {canReply && !isReply ? (
               <button type="button" className="hover:text-fg-2" onClick={() => setReplying((v) => !v)}>
                 Reply
@@ -160,19 +168,12 @@ function CommentRow({ c, postId, postMine, canReply, isReply }: { c: Comment; po
 
 export function Comments({ postId, postMine, open, threads }: { postId: string; postMine: boolean; open: boolean; threads: Thread[] }) {
   return (
-    <section className="mt-8" aria-label="Comments">
-      <SectionTitle>Comments</SectionTitle>
-      {open ? (
-        <div className="glass mb-4 rounded-[var(--radius-panel)] p-4">
-          <CommentForm postId={postId} parentId={null} />
-        </div>
-      ) : (
-        <p className="mb-4 px-1 text-sm text-fg-3">Comments are turned off for this post.</p>
-      )}
-      {threads.length === 0 ? (
-        open ? <EmptyState title="No comments yet" /> : null
-      ) : (
-        <div className="glass divide-y divide-white/[0.06] rounded-[var(--radius-panel)] px-4">
+    <section aria-label="Comments">
+      <div className="px-4 py-3">
+        {open ? <CommentForm postId={postId} parentId={null} /> : <p className="py-1 text-sm text-fg-3">Comments are turned off for this post.</p>}
+      </div>
+      {threads.length ? (
+        <div className="pb-3">
           {threads.map((t) => (
             <div key={t.comment.id}>
               <CommentRow c={t.comment} postId={postId} postMine={postMine} canReply={open} />
@@ -182,7 +183,9 @@ export function Comments({ postId, postMine, open, threads }: { postId: string; 
             </div>
           ))}
         </div>
-      )}
+      ) : open ? (
+        <p className="px-4 pb-8 pt-4 text-center text-sm text-fg-3">No comments yet.</p>
+      ) : null}
     </section>
   );
 }

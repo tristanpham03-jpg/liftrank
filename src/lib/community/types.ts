@@ -1,4 +1,4 @@
-/** Community (Milestone 1: text posts). Shapes match the JSON returned by docs/community-v1/milestone1.sql. */
+/** Community. Shapes match the JSON returned by docs/community-v1/milestone1.sql and photos.sql. */
 
 export type Audience = "community" | "followers" | "friends";
 export type FeedbackCategory = "form_check" | "physique" | "question";
@@ -6,6 +6,10 @@ export type FeedKind = "following" | "community";
 export type ReportCategory = "spam" | "harassment" | "inappropriate" | "other";
 
 export type PersonRef = { id: string; username: string; display_name: string | null; avatar_path: string | null };
+
+/** A photo on a post. `url`: its address in the app, which checks access on every request. */
+export type PostPhoto = { path: string; width: number; height: number; url: string };
+export type NewPhoto = { path: string; width: number; height: number };
 
 export type Post = {
   id: string;
@@ -18,6 +22,9 @@ export type Post = {
   mine: boolean;
   author: PersonRef;
   comment_count: number;
+  /** Comments the author marked helpful: the plates on the post's bar. */
+  helpful_count: number;
+  photos: PostPhoto[];
 };
 
 export type Comment = {
@@ -48,6 +55,7 @@ export type NewPost = {
   audience: Audience;
   commentsEnabled: boolean;
   confirmBroad: boolean;
+  photos: NewPhoto[];
 };
 
 export type Cursor = { at: string; id: string };

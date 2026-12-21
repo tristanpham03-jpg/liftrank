@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/nav/logo";
 import { ShellSkeleton } from "@/components/ui/skeleton";
 
-const APP = ["/home", "/progress", "/leaderboards", "/lift", "/lifts", "/profile", "/u", "/groups", "/friends", "/notifications", "/settings", "/activity", "/moderation", "/training"];
+const APP = ["/home", "/progress", "/leaderboards", "/lift", "/lifts", "/profile", "/u", "/groups", "/friends", "/notifications", "/settings", "/activity", "/moderation", "/training", "/community"];
 
 /**
  * Startup only: shown while a fresh page load waits for the signed-in shell

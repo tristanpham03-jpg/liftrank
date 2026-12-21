@@ -44,7 +44,7 @@ const ACTIONS: Record<OpenReport["target_type"], { action: ReportAction; label: 
 };
 
 /** One reported thing, with every open report about it. */
-export function ReportReview({ report }: { report: OpenReport }) {
+export function ReportReview({ report, photos }: { report: OpenReport; photos?: string[] }) {
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -97,6 +97,14 @@ export function ReportReview({ report }: { report: OpenReport }) {
       ) : null}
       {(report.target_type === "post" || report.target_type === "comment") && t?.body ? (
         <p className="whitespace-pre-wrap break-words rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">{t.body}</p>
+      ) : null}
+      {photos?.length ? (
+        <div className="grid grid-cols-2 gap-2">
+          {photos.map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt={`Reported photo ${i + 1}`} className="max-h-72 w-full rounded-[12px] bg-white/[0.05] object-contain" />
+          ))}
+        </div>
       ) : null}
       {report.details?.length ? (
         <ul className="space-y-1 text-sm text-fg-3">

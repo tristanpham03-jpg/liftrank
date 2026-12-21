@@ -16,7 +16,7 @@ import type { Comment, Cursor, FeedKind, FollowState, NewPost, Page, PersonRef, 
 export const FIXTURE_ME = "00000000-0000-4000-8000-00000000f000";
 
 type Person = PersonRef & { profile: "public" | "friends" | "private" };
-type StoredPost = Omit<Post, "mine" | "author" | "comment_count"> & { author_id: string; client_id: string };
+type StoredPost = Omit<Post, "mine" | "author" | "comment_count" | "helpful_count"> & { author_id: string; client_id: string };
 type StoredComment = Omit<Comment, "mine" | "author"> & { post_id: string; author_id: string | null };
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -46,10 +46,10 @@ export class FixtureCommunity {
     this.friends.add(pair(FIXTURE_ME, jon));
     this.blocks.add(pair(FIXTURE_ME, kai));
 
-    const post = (n: number, author: string, minutes: number, body: string, audience: Post["audience"], category: Post["category"] = null, comments = true) => {
+    const post = (n: number, author: string, minutes: number, body: string, audience: Post["audience"], category: Post["category"] = null, comments = true, photos: Post["photos"] = []) => {
       this.posts.push({
         id: id(n), author_id: author, client_id: id(n), body, category, audience, comments_enabled: comments,
-        created_at: ago(minutes, now), removed: false,
+        created_at: ago(minutes, now), removed: false, photos,
       });
       return id(n);
     };
@@ -105,6 +105,8 @@ export class FixtureCommunity {
       created_at: p.created_at, removed: p.removed, mine: p.author_id === FIXTURE_ME,
       author: this.person(p.author_id, me)!,
       comment_count: this.shownComments(FIXTURE_ME, p.id).filter((c) => !c.deleted).length,
+      helpful_count: this.shownComments(FIXTURE_ME, p.id).filter((c) => !c.deleted && c.helpful).length,
+      photos: p.photos,
     };
   }
 
@@ -157,12 +159,12 @@ export class FixtureCommunity {
   createPost(input: NewPost): string {
     const existing = this.posts.find((p) => p.author_id === FIXTURE_ME && p.client_id === input.clientId);
     if (existing) return existing.id;
-    const err = postError(input.body, input.category, input.audience, input.confirmBroad);
+    const err = postError(input.body, input.category, input.audience, input.confirmBroad, input.photos.length);
     if (err) throw new Error(err);
     const pid = crypto.randomUUID();
     this.posts.push({
       id: pid, author_id: FIXTURE_ME, client_id: input.clientId, body: input.body.trim(), category: input.category,
-      audience: input.audience, comments_enabled: input.commentsEnabled, created_at: new Date().toISOString(), removed: false,
+      audience: input.audience, comments_enabled: input.commentsEnabled, created_at: new Date().toISOString(), removed: false, photos: [],
     });
     return pid;
   }

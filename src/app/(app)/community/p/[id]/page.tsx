@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FixturesBanner, PostAuthor, PostMeta } from "@/components/community/post-card";
+import { PlateBar } from "@/components/community/plate-bar";
+import { FixturesBanner, PageBar, PostAuthor, Sheet } from "@/components/community/post-card";
+import { PostPhotos } from "@/components/community/post-photos";
+import { BackButton } from "@/components/nav/back-button";
 import { ReportButton } from "@/components/report-button";
-import { PageHeader } from "@/components/ui/misc";
 import { communitySource } from "@/lib/community/source";
 import { threadComments } from "@/lib/community/rules";
 import { reportAction } from "../../actions";
@@ -21,35 +23,32 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <PageHeader title="Post" back="/community" />
+      <PageBar title="Post" back={<BackButton fallback="/community" />} />
       {source.kind === "fixtures" ? <FixturesBanner /> : null}
-      <article className="glass rounded-[var(--radius-panel)] p-4">
-        <PostAuthor post={post} />
-        {post.removed ? (
-          <p className="mt-3 text-fg-3 italic">A moderator removed this post. Only you can see that it existed.</p>
-        ) : (
-          <p className="mt-3 whitespace-pre-wrap break-words text-[16px] leading-relaxed" data-testid="post-body">
-            {post.body}
-          </p>
-        )}
-        <div className="mt-4">
-          <PostMeta post={post} />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-white/[0.06] pt-3">
-          {post.mine ? (
-            <DeletePostButton postId={post.id} />
-          ) : (
-            <ReportButton targetType="post" targetId={post.id} what="post" send={reportAction.bind(null, "post", post.id)} />
-          )}
-        </div>
-      </article>
-
-      <Comments
-        postId={post.id}
-        postMine={post.mine}
-        open={post.comments_enabled && !post.removed}
-        threads={threadComments(post.comments)}
-      />
+      <Sheet className="divide-y divide-line">
+        <article className="pb-3 pt-4">
+          <div className="px-4">
+            <PostAuthor post={post} />
+            {post.removed ? (
+              <p className="mt-3 text-fg-3">A moderator removed this post. Only you can see that it existed.</p>
+            ) : post.body ? (
+              <p className="mt-3 whitespace-pre-wrap break-words text-[17px] leading-[1.5]" data-testid="post-body">
+                {post.body}
+              </p>
+            ) : null}
+          </div>
+          <PostPhotos photos={post.photos} by={post.author.display_name || post.author.username} className="mt-3" />
+          <div className="mt-3 flex min-h-9 flex-wrap items-center justify-between gap-3 px-4">
+            {post.mine ? (
+              <DeletePostButton postId={post.id} />
+            ) : (
+              <ReportButton targetType="post" targetId={post.id} what="post" send={reportAction.bind(null, "post", post.id)} />
+            )}
+            <PlateBar count={post.helpful_count} />
+          </div>
+        </article>
+        <Comments postId={post.id} postMine={post.mine} open={post.comments_enabled && !post.removed} threads={threadComments(post.comments)} />
+      </Sheet>
     </>
   );
 }

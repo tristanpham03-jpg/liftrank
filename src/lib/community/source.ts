@@ -71,6 +71,13 @@ function fixtures(me: PersonRef): CommunitySource {
   };
 }
 
+export const PHOTO_BUCKET = "post-photos";
+
+/** Each photo's address in the app (community/photo/[...path]/route.ts), which checks access every time. */
+function withPhotos<T extends Post>(posts: T[]): T[] {
+  return posts.map((p) => ({ ...p, photos: (p.photos ?? []).map((f) => ({ ...f, url: `/community/photo/${f.path}` })) }));
+}
+
 function toPage(items: Post[]): Page<Post> {
   const last = items.at(-1);
   return { items, next: items.length === PAGE && last ? { at: last.created_at, id: last.id } : null };
@@ -85,9 +92,9 @@ function database(): CommunitySource {
   return {
     kind: "database",
     feed: async (kind, cursor) =>
-      toPage(await call<Post[]>(kind === "community" ? "community_feed" : "following_feed", {
+      toPage(withPhotos(await call<Post[]>(kind === "community" ? "community_feed" : "following_feed", {
         p_before_at: cursor?.at ?? null, p_before_id: cursor?.id ?? null, p_limit: PAGE,
-      })),
+      }))),
     person: async (username) => {
       const p = await call<PersonRef | null>("get_profile", { p_username: username }).catch(() => null);
       return p ? { id: p.id, username: p.username, display_name: p.display_name, avatar_path: p.avatar_path ?? null } : null;
@@ -95,15 +102,25 @@ function database(): CommunitySource {
     userPosts: async (username, cursor) => {
       const uid = await userId(username);
       if (!uid) return null;
-      return toPage(await call<Post[]>("user_posts", { p_user: uid, p_before_at: cursor?.at ?? null, p_before_id: cursor?.id ?? null, p_limit: PAGE }));
+      return toPage(withPhotos(await call<Post[]>("user_posts", { p_user: uid, p_before_at: cursor?.at ?? null, p_before_id: cursor?.id ?? null, p_limit: PAGE })));
     },
-    post: (id) => call<PostDetail | null>("get_post", { p_id: id }),
+    post: async (id) => {
+      const p = await call<PostDetail | null>("get_post", { p_id: id });
+      return p ? withPhotos([p])[0] : null;
+    },
     createPost: (i) =>
       call<string>("create_post", {
         p_client_id: i.clientId, p_body: i.body, p_category: i.category, p_audience: i.audience,
-        p_comments_enabled: i.commentsEnabled, p_confirm_broad: i.confirmBroad,
+        p_comments_enabled: i.commentsEnabled, p_confirm_broad: i.confirmBroad, p_photos: i.photos,
       }),
-    deletePost: (id) => call("delete_post", { p_id: id }),
+    deletePost: async (id) => {
+      const supabase = await createClient();
+      const { data } = await supabase.from("post_photos").select("path").eq("post_id", id);
+      await call("delete_post", { p_id: id });
+      // The post is gone either way; the daily job picks up any file this misses.
+      const paths = (data ?? []).map((f) => f.path as string);
+      if (paths.length) await supabase.storage.from(PHOTO_BUCKET).remove(paths);
+    },
     addComment: (postId, body, parentId) => call<string>("add_comment", { p_post: postId, p_body: body, p_parent: parentId }),
     deleteComment: (id) => call("delete_comment", { p_id: id }),
     setHelpful: (id, helpful) => call("set_comment_helpful", { p_id: id, p_helpful: helpful }),

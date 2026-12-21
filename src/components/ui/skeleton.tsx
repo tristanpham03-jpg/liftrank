@@ -213,6 +213,27 @@ export function ListPageSkeleton() {
   );
 }
 
+function CommunitySkeleton() {
+  return (
+    <>
+      <Bone className="mb-3 mt-2 h-8 w-56 rounded-[10px]" />
+      <Bone className="mb-5 h-5 w-64 rounded-[8px]" />
+      <div className="-mx-4 divide-y divide-line border-y border-line bg-surface md:mx-0 md:rounded-[20px] md:border-x">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="space-y-3 p-4">
+            <div className="flex items-center gap-3">
+              <Bone className="h-10 w-10 rounded-full" />
+              <Bone className="h-4 w-40 rounded-[6px]" />
+            </div>
+            <Bone className="h-4 w-full rounded-[6px]" />
+            <Bone className="h-4 w-3/5 rounded-[6px]" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** The skeleton for a path: the tab pages have their own shapes; deeper pages share one. */
 export function skeletonFor(pathname: string) {
   const at = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
@@ -223,6 +244,7 @@ export function skeletonFor(pathname: string) {
   if (pathname === "/friends") return <FriendsSkeleton />;
   if (pathname === "/notifications" || pathname === "/activity") return <NotificationsSkeleton />;
   if (/^\/u\/[^/]+$/.test(pathname) || pathname === "/profile") return <ProfileSkeleton />;
+  if (pathname === "/community") return <CommunitySkeleton />;
   if (["/training/sessions", "/training/exercises", "/groups", "/lifts", "/settings"].includes(pathname)) return <ListPageSkeleton />;
   return <DetailSkeleton />;
 }
@@ -247,9 +269,10 @@ const TAB_ICONS = [
 
 /** Startup (app/loading.tsx): the app shell (header, tab bar, desktop sidebar) around the coming page's shape. */
 export function ShellSkeleton({ pathname }: { pathname: string }) {
+  const inCommunity = pathname === "/community" || pathname.startsWith("/community/");
   return (
-    <div aria-busy="true" aria-label="Loading SBLift" className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
-      <AmbientBackground />
+    <div aria-busy="true" aria-label="Loading SBLift" className={cn("relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]", inCommunity && "max-md:bg-surface")}>
+      {inCommunity ? null : <AmbientBackground />}
       {/* Desktop sidebar */}
       <aside aria-hidden className="hidden md:flex sticky top-0 h-dvh flex-col gap-2 border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
         <div className="mb-6 pl-2">
@@ -274,7 +297,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
         <div className="mx-auto w-full max-w-[600px] px-4 pb-nav md:pb-16 md:pt-10">{skeletonFor(pathname)}</div>
       </div>
       {/* Phone tab bar */}
-      <div aria-hidden className="md:hidden fixed inset-x-3 z-40" style={{ bottom: "calc(10px + var(--safe-bottom))" }}>
+      <div aria-hidden className="startup-tabs md:hidden fixed inset-x-3 z-40" style={{ bottom: "calc(10px + var(--safe-bottom))" }}>
         <div className="glass grid h-[var(--nav-height)] grid-cols-4 items-center justify-items-center rounded-[26px] px-1">
           {TAB_ICONS.map(([Icon, label]) => (
             <span key={label} className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-fg-3">

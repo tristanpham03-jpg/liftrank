@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Composer } from "@/app/(app)/community/new/composer";
 import { Comments } from "@/app/(app)/community/p/[id]/post-client";
 import { CommunityNav } from "@/components/community/community-nav";
-import { FixturesBanner, PostAuthor, PostCard, PostMeta } from "@/components/community/post-card";
+import { FixturesBanner, PostAuthor, PostList, Sheet } from "@/components/community/post-card";
 import { FIXTURE_ME, FixtureCommunity } from "@/lib/community/fixtures";
 import { threadComments } from "@/lib/community/rules";
 
@@ -38,25 +38,20 @@ export default async function DevCommunityPage({ searchParams }: { searchParams:
       {view === "community" || view === "following" ? (
         <>
           <CommunityNav feed={view} />
-          <div className="space-y-3">
-            {store.feed(view, null, me, 20).items.map((p) => (
-              <PostCard key={p.id} post={p} />
-            ))}
-          </div>
+          <PostList posts={store.feed(view, null, me, 20).items} />
         </>
       ) : view === "post" ? (
         <>
-          <article className="glass rounded-[var(--radius-panel)] p-4">
-            <PostAuthor post={post} />
-            <p className="mt-3 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{post.body}</p>
-            <div className="mt-4">
-              <PostMeta post={post} />
-            </div>
-          </article>
-          <Comments postId={post.id} postMine={false} open threads={threadComments(post.comments)} />
+          <Sheet className="divide-y divide-line">
+            <article className="p-4">
+              <PostAuthor post={post} />
+              <p className="mt-3 whitespace-pre-wrap break-words text-[17px] leading-[1.5]">{post.body}</p>
+            </article>
+            <Comments postId={post.id} postMine={false} open threads={threadComments(post.comments)} />
+          </Sheet>
         </>
       ) : (
-        <Composer clientId="00000000-0000-4000-8000-0000000d0001" />
+        <Composer clientId="00000000-0000-4000-8000-0000000d0001" userId={FIXTURE_ME} canAddPhotos={false} />
       )}
     </div>
   );

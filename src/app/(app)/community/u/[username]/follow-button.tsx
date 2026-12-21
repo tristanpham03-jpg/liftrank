@@ -10,9 +10,9 @@ export function FollowButton({ username, following }: { username: string; follow
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="shrink-0 text-right">
+    <div>
       <Button
-        size="sm"
+        block
         variant={following ? "secondary" : "primary"}
         disabled={pending}
         onClick={() =>
@@ -25,7 +25,7 @@ export function FollowButton({ username, following }: { username: string; follow
       >
         {following ? "Following" : "Follow"}
       </Button>
-      {error ? <p className="mt-1 max-w-[160px] text-xs text-danger">{error}</p> : null}
+      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
     </div>
   );
 }

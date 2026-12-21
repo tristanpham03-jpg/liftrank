@@ -111,7 +111,7 @@ describe("development fixtures follow the same rules", () => {
   it("posting: idempotent publish, physique confirmation, comments and deletion", () => {
     const s = new FixtureCommunity();
     const clientId = "00000000-0000-4000-8000-0000000b0001";
-    const input = { clientId, body: "Leg day", category: null, audience: "community" as const, commentsEnabled: true, confirmBroad: false };
+    const input = { clientId, body: "Leg day", category: null, audience: "community" as const, commentsEnabled: true, confirmBroad: false, photos: [] };
     const id = s.createPost(input);
     expect(s.createPost({ ...input, body: "retry" })).toBe(id);
     expect(() => s.createPost({ ...input, clientId: "00000000-0000-4000-8000-0000000b0002", category: "physique" })).toThrow("confirm_audience");

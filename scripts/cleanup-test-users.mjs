@@ -18,7 +18,7 @@ const admin = createClient(url, secret, { auth: { persistSession: false, autoRef
 const doDelete = process.argv.includes("--delete");
 const domain = process.env.E2E_EMAIL_DOMAIN ?? "example.com";
 const TEST_EMAIL = new RegExp(
-  `^((flowa|flowa2|flowa3|owner|friend|priv|peek|maya|jordan|sam|lena|theo|mona|rhea|ivan|zoe|nico|kai|audit|auditse|auditi15|auditmax|hana|omar|vera|artx|edna|iris|mformse1|mformse3|artok|artfb|artse|tara|finn|trse|ursa|sage|artall|lars|lumi|mina|remi|rory|mara|milo|mira|artall|sage|nora|perf|perfm|perft|perftm|ola|obi|pia|quin|nf|rec|recb|recq|recm|recmse|recmi15|backt|recperf|trq|trqse|trqd|trqt|secv|secvt|secx|iosa|altw|volx|vlib|pal|pill|expo|expob|stype|cm_auth|cm_view|cm_mod|cm_host|cm_gone|cm_shot)_[a-z0-9]{6}|lr-verify-[a-z0-9]{6}-[a-z0-9]+)@${domain.replace(".", "\\.")}$`,
+  `^((flowa|flowa2|flowa3|owner|friend|priv|peek|maya|jordan|sam|lena|theo|mona|rhea|ivan|zoe|nico|kai|audit|auditse|auditi15|auditmax|hana|omar|vera|artx|edna|iris|mformse1|mformse3|artok|artfb|artse|tara|finn|trse|ursa|sage|artall|lars|lumi|mina|remi|rory|mara|milo|mira|artall|sage|nora|perf|perfm|perft|perftm|ola|obi|pia|quin|nf|rec|recb|recq|recm|recmse|recmi15|backt|recperf|trq|trqse|trqd|trqt|secv|secvt|secx|iosa|altw|volx|vlib|pal|pill|expo|expob|stype|cm_auth|cm_view|cm_auth2|cm_view2|cm_mod|cm_host|cm_gone|cm_shot)_[a-z0-9]{6}|lr-verify-[a-z0-9]{6}-[a-z0-9]+)@${domain.replace(".", "\\.")}$`,
 );
 
 const matches = [];
@@ -62,6 +62,19 @@ for (const folder of folders ?? []) {
   console.log(error ? `  ✗ proof files in ${folder.name}: ${error.message}` : `  ✓ removed ${paths.length} test proof video(s)`);
 }
 
+// Community photos in folders whose account is gone (no such bucket where that schema isn't applied).
+const { data: photoFolders } = await admin.storage.from("post-photos").list("", { limit: 1000 });
+for (const folder of photoFolders ?? []) {
+  if (allIds.has(folder.name) && !matches.some((u) => u.id === folder.name)) continue;
+  const { data: files } = await admin.storage.from("post-photos").list(folder.name, { limit: 1000 });
+  const paths = (files ?? []).map((f) => `${folder.name}/${f.name}`);
+  if (!paths.length) continue;
+  if (!doDelete) console.log(`  ${paths.length} Community photo(s) to remove`);
+  else {
+    const { error } = await admin.storage.from("post-photos").remove(paths);
+    console.log(error ? `  ✗ photos: ${error.message}` : `  ✓ removed ${paths.length} Community photo(s)`);
+  }
+}
 // Profile pictures: <user id>/<file>, same rule.
 const { data: picFolders } = await admin.storage.from("avatars").list("", { limit: 1000 });
 for (const folder of picFolders ?? []) {

@@ -1,3 +1,4 @@
+import { communityEnabled } from "@/lib/community/flag";
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // The dark background is inline (not only in globals.css) so the very first paint, before any
     // stylesheet arrives, is navy instead of white.
-    <html lang="en" className={`${GeistSans.variable} ${lookFontVariables} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }} suppressHydrationWarning>
+    <html lang="en" data-community={communityEnabled() ? "1" : undefined} className={`${GeistSans.variable} ${lookFontVariables} antialiased`} style={{ backgroundColor: BG, colorScheme: "dark" }} suppressHydrationWarning>
       <head>
         {/* The look (lib/looks.ts) is set before first paint; data-look is why hydration warnings are suppressed on <html>. */}
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />

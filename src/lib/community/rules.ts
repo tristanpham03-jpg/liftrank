@@ -8,6 +8,7 @@ import type { Audience, Comment, FeedbackCategory } from "./types";
 
 export const POST_MAX = 2000;
 export const COMMENT_MAX = 1000;
+export const PHOTOS_MAX = 4;
 
 export type Relation = {
   isAuthor: boolean;
@@ -28,7 +29,7 @@ export function canViewPost(audience: Audience, r: Relation): boolean {
   return r.friends;
 }
 
-/** Text posts default to Community; photo/video posts (later milestones) default to Friends. */
+/** Text posts default to Community; posts with photos default to Friends. */
 export function defaultAudience(kind: "text" | "media"): Audience {
   return kind === "text" ? "community" : "friends";
 }
@@ -58,9 +59,10 @@ export const audienceLabel = (a: Audience) => AUDIENCES.find((x) => x.value === 
 export const categoryLabel = (c: FeedbackCategory) => CATEGORIES.find((x) => x.value === c)?.label ?? c;
 
 /** Same validation as create_post: returns the database's error code, or null. */
-export function postError(body: string, category: FeedbackCategory | null, audience: Audience, confirmBroad: boolean): string | null {
+export function postError(body: string, category: FeedbackCategory | null, audience: Audience, confirmBroad: boolean, photos = 0): string | null {
   const text = body.trim();
-  if (!text) return "post_empty";
+  if (photos > PHOTOS_MAX) return "too_many_photos";
+  if (!text && photos === 0) return "post_empty";
   if (text.length > POST_MAX) return "post_too_long";
   if (needsBroadConfirm(category, audience) && !confirmBroad) return "confirm_audience";
   return null;

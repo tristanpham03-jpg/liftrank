@@ -287,10 +287,10 @@ begin
   if has_function_privilege('authenticated', 'public._can_view_post(uuid, uuid, public.post_audience, timestamptz)', 'execute')
      or has_function_privilege('authenticated', 'public._follows(uuid, uuid)', 'execute')
      or has_function_privilege('authenticated', 'public._remove_comment(uuid)', 'execute')
-     or has_function_privilege('anon', 'public.create_post(uuid, text, text, public.post_audience, boolean, boolean)', 'execute')
+     or has_function_privilege('anon', (select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'create_post'), 'execute')
      or has_function_privilege('anon', 'public.community_feed(timestamptz, uuid, integer)', 'execute') then
     raise exception 'T11: grants'; end if;
-  if not has_function_privilege('authenticated', 'public.create_post(uuid, text, text, public.post_audience, boolean, boolean)', 'execute') then
+  if not has_function_privilege('authenticated', (select p.oid from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'create_post'), 'execute') then
     raise exception 'T11: create_post not granted'; end if;
 
   raise notice 'milestone1: all passed';

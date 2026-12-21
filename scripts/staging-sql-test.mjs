@@ -1,5 +1,5 @@
 /**
- * Runs the Community Milestone 1 SQL and its access-control test on the STAGING database, inside one
+ * Runs the Community SQL (Milestone 1, photos) and its access-control tests on the STAGING database, inside one
  * transaction that is always rolled back: nothing is applied, even on staging.
  *
  *   node --env-file=.env.staging.local scripts/staging-sql-test.mjs
@@ -16,7 +16,10 @@ import { requireStaging } from "./staging-guard.mjs";
 requireStaging({ ...process.env, NEXT_PUBLIC_SUPABASE_URL: undefined });
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const files = ["docs/community-v1/milestone1.sql", "docs/community-v1/milestone1.test.sql"];
+const DIR = "docs/community-v1/";
+// Each schema file runs only if this database doesn't have it yet; every test always runs, each from a clean slate.
+const schemas = [["milestone1.sql", "public.posts"], ["photos.sql", "public.post_photos"]];
+const tests = [["milestone1.test.sql", "milestone1: all passed"], ["photos.test.sql", "photos: all passed"]];
 const client = new pg.Client({ connectionString: process.env.STAGING_DB_URL, ssl: { rejectUnauthorized: false } });
 const notices = [];
 client.on("notice", (n) => notices.push(n.message));
@@ -26,14 +29,25 @@ await client.connect();
 try {
   await client.query("begin");
   await client.query("set local statement_timeout = '120s'");
-  for (const f of files) {
+  const run = async (f) => {
     try {
-      await client.query(readFileSync(path.join(root, f), "utf8"));
+      await client.query(readFileSync(path.join(root, DIR + f), "utf8"));
       console.log(`ran ${f}`);
     } catch (e) {
       failed = true;
       console.error(`FAILED in ${f}: ${e.message}${e.position ? ` (at character ${e.position})` : ""}`);
-      break;
+    }
+  };
+  for (const [f, table] of schemas) {
+    const { rows } = await client.query("select to_regclass($1) is not null as there", [table]);
+    if (rows[0].there) console.log(`${f}: already applied here`);
+    else if (!failed) await run(f);
+  }
+  if (!failed) {
+    for (const [f] of tests) {
+      await client.query("savepoint t");
+      await run(f);
+      await client.query("rollback to savepoint t");
     }
   }
 } finally {
@@ -42,5 +56,5 @@ try {
   console.log("rolled back: nothing applied");
 }
 for (const n of notices) console.log(`notice: ${n}`);
-if (failed || !notices.includes("milestone1: all passed")) process.exit(1);
+if (failed || !tests.every(([, ok]) => notices.includes(ok))) process.exit(1);
 console.log("PASS");

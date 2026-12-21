@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FixturesBanner, PostCard } from "@/components/community/post-card";
+import { EmptySheet, FixturesBanner, PageBar, PostList } from "@/components/community/post-card";
+import { BackButton } from "@/components/nav/back-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { decodeCursor, encodeCursor } from "@/lib/community/cursor";
 import { communitySource } from "@/lib/community/source";
 import { FollowButton } from "./follow-button";
@@ -31,41 +31,49 @@ export default async function UserPostsPage({
   if (!person || !page) notFound();
   const more = page.next ? `/community/u/${username}?before=${encodeCursor(page.next)}` : null;
 
+  const name = person.display_name || person.username;
+  const canFollow = follow && (follow.can_follow || follow.following);
+
   return (
     <>
-      <PageHeader title="Posts" back="/community" />
+      <PageBar title={`@${person.username}`} back={<BackButton fallback="/community" />} />
       {source.kind === "fixtures" ? <FixturesBanner /> : null}
-      <section className="glass mb-5 flex items-center gap-3 rounded-[var(--radius-panel)] p-4">
-        <Avatar name={person.display_name || person.username} seed={person.id} path={person.avatar_path} size={48} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{person.display_name || person.username}</p>
-          <p className="truncate text-sm text-fg-3">
-            @{person.username}
-            {follow?.followers != null ? ` · ${follow.followers} ${follow.followers === 1 ? "follower" : "followers"}` : ""}
-            {follow?.friends ? " · Friend" : ""}
-          </p>
-          {source.kind === "database" ? (
-            <Link href={`/u/${person.username}`} className="text-sm text-fg-2 hover:text-fg">
-              Profile and lifts
-            </Link>
-          ) : null}
+      <section className="pb-5 pt-2">
+        <div className="flex items-center gap-4">
+          <Avatar name={name} seed={person.id} path={person.avatar_path} size={76} />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[22px] font-bold tracking-[-0.02em]">{name}</h2>
+            <p className="mt-0.5 text-[15px] text-fg-2">
+              {follow?.followers != null ? (
+                <>
+                  <span className="font-semibold text-fg tabular">{follow.followers}</span> {follow.followers === 1 ? "follower" : "followers"}
+                </>
+              ) : null}
+              {follow?.friends ? `${follow.followers != null ? " · " : ""}Friend` : ""}
+            </p>
+          </div>
         </div>
-        {follow && (follow.can_follow || follow.following) ? <FollowButton username={person.username} following={follow.following} /> : null}
-      </section>
-
-      {page.items.length === 0 ? (
-        <EmptyState title="No posts you can see" body="Posts appear here when their audience includes you." />
-      ) : (
-        <div className="space-y-3">
-          {page.items.map((p) => (
-            <PostCard key={p.id} post={p} />
-          ))}
-          {more ? (
-            <Button asChild variant="secondary" block>
-              <Link href={more}>Older posts</Link>
+        <div className="mt-4 flex gap-2 [&>*]:flex-1">
+          {canFollow ? <FollowButton username={person.username} following={follow.following} /> : null}
+          {source.kind === "database" ? (
+            <Button asChild variant="secondary">
+              <Link href={`/u/${person.username}`}>Profile and lifts</Link>
             </Button>
           ) : null}
         </div>
+      </section>
+
+      {page.items.length === 0 ? (
+        <EmptySheet title="No posts you can see" body="Posts appear here when their audience includes you." />
+      ) : (
+        <>
+          <PostList posts={page.items} />
+          {more ? (
+            <Button asChild variant="secondary" block className="mt-4">
+              <Link href={more}>Older posts</Link>
+            </Button>
+          ) : null}
+        </>
       )}
     </>
   );
