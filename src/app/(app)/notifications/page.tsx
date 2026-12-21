@@ -131,7 +131,7 @@ export default async function NotificationsPage() {
                 ) : null}
                 <ul
                   className={cn(
-                    "rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden",
+                    "flush rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden",
                     g.label === "New" ? "glass" : "glass-flat",
                   )}
                 >
@@ -156,7 +156,7 @@ export default async function NotificationsPage() {
                         <p className="mt-1 flex items-center text-xs text-fg-3">
                           {!n.read_at ? (
                             <span
-                              className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-pearl shadow-[0_0_8px_rgba(243,244,248,0.7)]"
+                              className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent"
                               aria-label="Unread"
                             />
                           ) : null}

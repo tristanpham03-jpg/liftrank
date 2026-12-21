@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     title: "SBLift",
     statusBarStyle: "black-translucent",
     startupImage: STARTUP_SIZES.map(([w, h, r]) => ({
-      url: `/splash/${w * r}x${h * r}`,
+      url: `/splash/${w * r}x${h * r}?v=2`, // cached for a year: raise v when the picture changes
       media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
     })),
   },

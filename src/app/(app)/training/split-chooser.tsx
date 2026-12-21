@@ -98,7 +98,7 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
                   onClick={() => choose(t.id)}
                   className={cn("flex w-full items-center gap-3 px-4 py-3 text-left", on ? "bg-white/[0.07]" : "hover:bg-white/[0.03]")}
                 >
-                  <span aria-hidden className={cn("h-3.5 w-3.5 shrink-0 rounded-full border", on ? "pearl border-transparent" : "border-white/30")} />
+                  <span aria-hidden className={cn("h-3.5 w-3.5 shrink-0 rounded-full border", on ? "border-transparent bg-accent" : "border-white/30")} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{t.name}</span>
                     <span className="block truncate text-[13px] text-fg-2">

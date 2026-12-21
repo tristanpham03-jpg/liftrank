@@ -257,7 +257,7 @@ export default async function LeaderboardsPage({
 
       <div className="mt-3">
         {board?.reason === "no_gym" ? (
-          <div className="glass space-y-4 rounded-[var(--radius-panel)] p-5">
+          <div className="flush glass space-y-4 rounded-[var(--radius-panel)] p-5 flat:px-4">
             <div>
               <p className="font-semibold">
                 Add your gym to see{" "}
@@ -312,7 +312,7 @@ export default async function LeaderboardsPage({
               </p>
             ) : null}
             {(scope === "gym" || scope === "nearby") && !board.opted_in ? (
-              <div className="glass mb-4 rounded-[var(--radius-panel)] p-4">
+              <div className="flush glass mb-4 rounded-[var(--radius-panel)] p-4">
                 <GymBoardOptIn initial={false} />
               </div>
             ) : null}

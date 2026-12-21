@@ -74,7 +74,7 @@ export function SessionPill({ server }: { server: CurrentSession | null }) {
           {clock(now - session.startedAt)}
           {sets ? <span className="ml-2 text-[13px] font-medium text-fg-3">{sets}</span> : null}
         </span>
-        <span className="flex h-9 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-3 pr-2 text-[14px] font-semibold text-accent-ink">
+        <span className="flex h-9 shrink-0 items-center gap-0.5 rounded-full bg-accent-fill pl-3 pr-2 text-[14px] font-semibold text-accent-ink">
           Resume
           <ChevronRight size={16} aria-hidden />
         </span>

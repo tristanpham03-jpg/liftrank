@@ -38,7 +38,7 @@ export function LandingBoard() {
   const rows = passed ? AFTER : BEFORE;
   return (
     <figure aria-label="Example leaderboard" className="relative" ref={ref}>
-      <GlassCard glow="ice" as="div" className="p-2">
+      <GlassCard glow as="div" className="p-2">
         <div className="flex items-baseline justify-between px-3 pb-2 pt-3">
           <p className="font-medium">Bench Press</p>
           <p className="text-sm text-fg-3">Friends</p>
@@ -53,7 +53,7 @@ export function LandingBoard() {
                 className={cn(
                   "grid grid-cols-[36px_1fr_auto] items-center gap-3 rounded-[16px] px-3 py-3",
                   r.me && "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]",
-                  r.me && passed && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22),0_0_32px_-8px_rgba(181,160,255,0.55)]",
+                  r.me && passed && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22),0_0_32px_-8px_rgba(155,216,249,0.45)]",
                 )}
               >
                 <span className={cn("num text-right text-xl", i === 0 ? "pearl-text" : "text-fg-3", r.me && "text-fg")}>{i + 1}</span>

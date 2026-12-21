@@ -68,7 +68,7 @@ export function ConsistencyCalendar({ days, today, streak }: { days: string[]; t
               <span
                 className={cn(
                   "num grid size-[26px] place-items-center rounded-full text-[12px]",
-                  on ? "bg-accent font-semibold text-[var(--color-accent-ink)]" : future ? "text-fg-3/50" : "text-fg-2",
+                  on ? "bg-accent-fill font-semibold text-[var(--color-accent-ink)]" : future ? "text-fg-3/50" : "text-fg-2",
                   d === today && (on ? "ring-2 ring-accent ring-offset-1 ring-offset-bg" : "ring-[1.5px] ring-fg/40"),
                 )}
               >

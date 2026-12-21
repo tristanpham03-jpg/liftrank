@@ -40,7 +40,7 @@ export function GymBoardOptIn({ initial, disabled }: { initial: boolean; disable
           checked={on}
           disabled={disabled || pending}
           onCheckedChange={change}
-          className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-pearl disabled:opacity-50"
+          className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-accent-fill disabled:opacity-50"
         >
           <Switch.Thumb className="block h-6 w-6 translate-x-0.5 rounded-full bg-fg transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
         </Switch.Root>

@@ -10,7 +10,7 @@ export function TrainingTipsToggle({ initial }: { initial: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
   return (
-    <section className="glass rounded-[var(--radius-panel)] p-5" aria-labelledby="tips-heading">
+    <section className="flush glass rounded-[var(--radius-panel)] p-5 flat:px-4" aria-labelledby="tips-heading">
       <h2 id="tips-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
         Training
       </h2>
@@ -33,7 +33,7 @@ export function TrainingTipsToggle({ initial }: { initial: boolean }) {
               }
             });
           }}
-          className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-accent"
+          className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 transition-colors data-[state=checked]:bg-accent-fill"
         >
           <Switch.Thumb className="block h-6 w-6 translate-x-0.5 rounded-full bg-fg transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
         </Switch.Root>

@@ -60,7 +60,7 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
         id={id}
         checked={checked}
         onCheckedChange={onChange}
-        className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 data-[state=checked]:bg-accent transition-colors"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-white/10 data-[state=checked]:bg-accent-fill transition-colors"
       >
         <Switch.Thumb className="block h-6 w-6 translate-x-0.5 rounded-full bg-fg transition-transform data-[state=checked]:translate-x-[22px] data-[state=checked]:bg-accent-ink" />
       </Switch.Root>
@@ -252,7 +252,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
           Signed in as <span className="font-medium text-fg-2">@{profile.username}</span>
         </p>
         {profile.is_moderator ? (
-          <Link href="/moderation" className="glass-flat flex min-h-12 items-center rounded-[14px] px-4 text-[15px] font-medium">
+          <Link href="/moderation" className="flush glass-flat flex min-h-12 items-center rounded-[14px] px-4 text-[15px] font-medium">
             Moderation queue
           </Link>
         ) : null}

@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 One colour (icy blue), and Friends, Groups, Boards, Settings in the new look (staging only)
+
+- **One colour for the app:** the colour picker in Settings is gone (owner's decision); Light / Dark stays. A colour someone saved before is ignored.
+- **Two tokens** (`lib/looks.ts`): `accent-fill` #9BD8F9 for buttons, chips and badges, always with dark `accent-ink` on top; `accent` for text, icons and chart lines, #17648C in the light look and the icy blue in the dark one. Never put `accent-ink` on `accent`, or `accent-fill` on text.
+- The purple, peach and pink glows are gone, including on share cards. The iPhone launch screen uses the new colours (`?v=2`, since it's cached for a year).
+- **Not behind COMMUNITY_ENABLED,** on purpose: it's a brand choice for the whole app, so it reaches production when this branch is merged.
+- **Friends, Groups, Boards, Settings, Notifications:** lists run edge to edge on phones (`.flush` / `flat:`, still only with Community on).
+- **Not changed:** the app icons (navy) and the exercise drawings (a lavender highlight).
+
 ## 2026-12-21 Train, Progress and Profile join the new look (staging only, behind COMMUNITY_ENABLED)
 
 - **How it's gated:** `flat:` (a Tailwind variant in `globals.css`: phones with `html[data-community]`) and `.flush` (a list or section that runs to both edges). With Community off neither applies, so production looks as before.

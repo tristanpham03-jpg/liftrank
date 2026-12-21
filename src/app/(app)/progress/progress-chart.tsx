@@ -90,7 +90,7 @@ export function ProgressChart({
       </div>
 
       <div className="glide -mx-1 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1" role="group" aria-label="Metric">
-        <Glider className="rounded-full bg-accent" />
+        <Glider className="rounded-full bg-accent-fill" />
         {metrics.map((x) => (
           <button key={x} type="button" aria-pressed={x === m} onClick={() => setMetric(x)} className={pill(x === m)}>
             {METRIC_LABEL[x]}
@@ -99,7 +99,7 @@ export function ProgressChart({
       </div>
       {sides.length > 1 ? (
         <div className="glide -mx-1 mt-1 flex gap-1" role="group" aria-label="Side">
-          <Glider className="rounded-full bg-accent" />
+          <Glider className="rounded-full bg-accent-fill" />
           {sides.map((x) => (
             <button key={x ?? "both"} type="button" aria-pressed={x === sd} onClick={() => setSide(x)} className={pill(x === sd)}>
               {x === "left" ? "Left" : x === "right" ? "Right" : "Both sides"}
@@ -125,7 +125,7 @@ export function ProgressChart({
       </div>
 
       <div className="glide mt-2 flex justify-end gap-1" role="group" aria-label="Range">
-        <Glider className="rounded-full bg-accent" />
+        <Glider className="rounded-full bg-accent-fill" />
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
           <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)} className={pill(r === range)}>
             {RANGE_LABEL[r]}
@@ -224,7 +224,7 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
         {bestI !== lastI ? (
         <span
             aria-hidden
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-full bg-accent px-1.5 text-[10px] font-semibold text-[var(--color-accent-ink)]"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-full bg-accent-fill px-1.5 text-[10px] font-semibold text-[var(--color-accent-ink)]"
             style={{ left: `${Math.min(Math.max(fx(points[bestI].date), 0.06), 0.94) * 100}%`, top: `${fy(hi) * 100}%` }}
           >
             Best

@@ -95,7 +95,7 @@ export default async function ProfilePage({
       {communityEnabled() ? (
         <ProfileHead profile={profile} name={name} isMe={isMe} followers={follow?.followers ?? null} />
       ) : (
-      <GlassCard glow="lavender" as="div" className="mb-8 animate-rise">
+      <GlassCard glow as="div" className="mb-8 animate-rise">
         <div className="p-5">
           <header className="flex items-start gap-4">
             <Avatar
@@ -245,11 +245,11 @@ export default async function ProfilePage({
         ) : topRecord ? (
           <>
             {/* The best record, big; the rest as a case of tiles. Your own show where each one stands among friends. */}
-            <GlassCard glow="ice" as="article" className="flush animate-rise">
+            <GlassCard glow as="article" className="flush animate-rise">
               <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5 flat:px-4">
                 <RecordMark className="pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
                 <div className="relative flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-fill px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
                     <Crown size={12} aria-hidden />
                     {featured.has(topRecord.exercise_id) ? "Featured" : "Top record"}
                   </span>

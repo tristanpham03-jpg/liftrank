@@ -306,7 +306,7 @@ function Tile({ r, selecting, selected, onPress }: { r: LibraryRecording; select
           <span
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-200",
-              selecting && selected ? "bg-accent text-accent-ink" : selecting ? "bg-white/[0.08] text-fg-3 ring-1 ring-inset ring-white/25" : "bg-white/[0.08] text-fg-2",
+              selecting && selected ? "bg-accent-fill text-accent-ink" : selecting ? "bg-white/[0.08] text-fg-3 ring-1 ring-inset ring-white/25" : "bg-white/[0.08] text-fg-2",
               r.status !== "ready" && !selecting && "text-warning",
             )}
           >

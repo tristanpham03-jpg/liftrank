@@ -200,7 +200,7 @@ export function MyExercisesList({
         <div className="space-y-4">
           {favorites.length ? <Section title="Favorites" items={favorites} row={row} /> : null}
           {recent.length ? <Section title="Recent" items={recent} row={row} /> : null}
-          <div className="space-y-2" data-testid="muscle-sections">
+          <div className="space-y-2 flat:space-y-0 flat:[&>*+*]:-mt-px" data-testid="muscle-sections">
             {sections.map((g) => {
               const isOpen = open.has(g.id);
               return (

@@ -696,7 +696,7 @@ function SetTimerIntro({ rest }: { rest: boolean }) {
           setShow(false);
           void dismissTip(SET_TIMER_TIP);
         }}
-        className="h-9 shrink-0 rounded-full bg-accent px-3.5 text-[13px] font-semibold text-accent-ink"
+        className="h-9 shrink-0 rounded-full bg-accent-fill px-3.5 text-[13px] font-semibold text-accent-ink"
       >
         Got it
       </button>
@@ -753,13 +753,13 @@ function SetTimer({ since, rest }: { since: number; rest: number | null }) {
               buzzed.current = since;
               setAdjust({ since, ms: own.ms, skipped: true });
             }}
-            className="h-9 rounded-full bg-accent px-3 text-[13px] font-semibold text-accent-ink"
+            className="h-9 rounded-full bg-accent-fill px-3 text-[13px] font-semibold text-accent-ink"
           >
             Skip
           </button>
         </div>
       ) : justDone ? (
-        <p className={cn(shell, "pop-in gap-1.5 bg-accent pl-3 pr-3.5 text-accent-ink")} data-testid="rest-done" role="status">
+        <p className={cn(shell, "pop-in gap-1.5 bg-accent-fill pl-3 pr-3.5 text-accent-ink")} data-testid="rest-done" role="status">
           <Timer size={15} aria-hidden />
           Rest’s up — next set
         </p>
@@ -953,7 +953,7 @@ function SessionBlock({
             className="relative flex h-11 w-11 items-center justify-center rounded-full text-fg-2 hover:text-fg"
           >
             <StickyNote size={16} aria-hidden />
-            {hasNotes ? <span aria-hidden className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-pearl" /> : null}
+            {hasNotes ? <span aria-hidden className="absolute right-3 top-3 h-1.5 w-1.5 rounded-full bg-accent" /> : null}
           </button>
           <DropdownMenu.Root>
             <DropdownMenu.Trigger aria-label={`Options for ${exercise.name}`} className="flex h-11 w-11 items-center justify-center rounded-full text-fg-2 hover:bg-white/[0.07] hover:text-fg">
@@ -1030,7 +1030,7 @@ function SessionBlock({
                 <span key={tag || "both"} className="tabular">
                   {i ? " · " : ""}
                   {tag ? `${tag} ` : ""}
-                  <span className="whitespace-nowrap font-semibold text-lavender">
+                  <span className="whitespace-nowrap font-semibold text-accent">
                     {formatSet(b!, exercise.ranking_method, unit, { withUnit: true, convention: exercise.weight_convention })}
                   </span>
                 </span>

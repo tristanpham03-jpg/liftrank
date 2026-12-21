@@ -189,7 +189,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
                     </span>
                   )}
                   <span className={cn("flex items-center gap-1", t.primary && active && "font-semibold")}>{t.short ?? t.label}</span>
-                  <span aria-hidden className={cn("h-1 w-1 rounded-full", active && !t.primary ? "bg-pearl" : "bg-transparent")} />
+                  <span aria-hidden className={cn("h-1 w-1 rounded-full", active && !t.primary ? "bg-accent" : "bg-transparent")} />
 
                 </Link>
               </li>

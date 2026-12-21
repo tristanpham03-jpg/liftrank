@@ -148,7 +148,7 @@ export function TrainingDay(props: Props) {
               )}
             >
               {d.name}
-              {d.id === nextDayId ? <span className={cn("text-[11px] font-medium", on ? "text-accent-ink/70" : "text-ice")}>Next</span> : null}
+              {d.id === nextDayId ? <span className={cn("text-[11px] font-medium", on ? "text-accent-ink/70" : "text-accent")}>Next</span> : null}
             </Link>
           );
         })}
@@ -239,7 +239,7 @@ function PreviewRow({ e, unit }: { e: DayExercise; unit: WeightUnit }) {
             <>
               {" · last "}
               {/* Past performance reads in lavender everywhere (here, and Best / ghost values in the logger). */}
-              <span className="text-lavender">{formatSet(top, e.exercise.ranking_method, unit, { withUnit: true, convention: e.exercise.weight_convention })}</span>
+              <span className="text-accent">{formatSet(top, e.exercise.ranking_method, unit, { withUnit: true, convention: e.exercise.weight_convention })}</span>
               {` on ${shortDay(e.previous.date)}`}
             </>
           ) : (

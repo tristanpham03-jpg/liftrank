@@ -284,7 +284,7 @@ export function AddLiftForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-3">
-      <GlassCard glow="ice" as="div" className="animate-rise">
+      <GlassCard glow as="div" className="animate-rise">
         <div className="space-y-4 p-4 sm:p-5">
           <div>
             <Label>Exercise</Label>
@@ -447,7 +447,7 @@ export function AddLiftForm({
                     on ? "border-white/30 bg-white/[0.08]" : "border-white/10 hover:bg-white/[0.04]",
                   )}
                 >
-                  <span aria-hidden className={cn("mt-1 h-3.5 w-3.5 shrink-0 rounded-full border", on ? "border-transparent pearl" : "border-white/30")} />
+                  <span aria-hidden className={cn("mt-1 h-3.5 w-3.5 shrink-0 rounded-full border", on ? "border-transparent bg-accent" : "border-white/30")} />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{v.label}</span>
                     <span className="block text-[13px] text-fg-2">{disabled ? "Join or create a group first." : v.help}</span>

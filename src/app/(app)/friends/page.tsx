@@ -28,14 +28,14 @@ export default async function FriendsPage() {
   return (
     <>
       <PageHeader title="Friends" subtitle="Compete with friends on the friends leaderboard." />
-      <section className="glass space-y-4 rounded-[var(--radius-panel)] p-4" aria-label="Invite and find friends">
+      <section className="flush glass space-y-4 rounded-[var(--radius-panel)] p-4 flat:border-y-0! flat:py-0" aria-label="Invite and find friends">
         <InviteFriends />
         <FriendSearch />
       </section>
 
       <Link
         href="/groups"
-        className="mt-3 flex items-center gap-3 glass-flat rounded-[var(--radius-panel)] px-4 py-3 hover:bg-white/[0.03]"
+        className="mt-3 flex items-center gap-3 flush glass-flat rounded-[var(--radius-panel)] px-4 py-3 hover:bg-white/[0.03]"
       >
         <UsersRound size={20} className="shrink-0 text-fg-2" aria-hidden />
         <span className="min-w-0 flex-1">
@@ -48,7 +48,7 @@ export default async function FriendsPage() {
       {data.incoming.length ? (
         <section className="mt-8">
           <SectionTitle>Requests</SectionTitle>
-          <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
             {data.incoming.map((f) => (
               <li key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
                 {person(f)}
@@ -62,7 +62,7 @@ export default async function FriendsPage() {
       <section className="mt-8">
         <SectionTitle>Your friends</SectionTitle>
         {data.friends.length ? (
-          <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
             {data.friends.map((f) => (
               <li key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
                 {person(f)}
@@ -81,7 +81,7 @@ export default async function FriendsPage() {
       {data.outgoing.length ? (
         <section className="mt-8">
           <SectionTitle>Sent</SectionTitle>
-          <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
             {data.outgoing.map((f) => (
               <li key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
                 {person(f)}
@@ -95,7 +95,7 @@ export default async function FriendsPage() {
       {data.blocked.length ? (
         <details className="mt-8">
           <summary className="cursor-pointer text-fg-2">Blocked ({data.blocked.length})</summary>
-          <ul className="mt-3 glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="mt-3 flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
             {data.blocked.map((b) => (
               <li key={b.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="text-fg-2">@{b.username}</span>

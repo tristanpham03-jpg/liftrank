@@ -241,7 +241,7 @@ export function Composer({ clientId, userId, canAddPhotos = true }: { clientId: 
           <input type="checkbox" role="switch" checked={comments} onChange={(e) => setComments(e.target.checked)} className="peer sr-only" />
           <span
             aria-hidden
-            className="relative h-[30px] w-[50px] shrink-0 rounded-full bg-fg/20 transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-[26px] after:w-[26px] after:rounded-full after:bg-[#fff] after:shadow-[0_1px_3px_rgba(0,0,0,0.25)] after:transition-transform after:content-[''] peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pearl"
+            className="relative h-[30px] w-[50px] shrink-0 rounded-full bg-fg/20 transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-[26px] after:w-[26px] after:rounded-full after:bg-[#fff] after:shadow-[0_1px_3px_rgba(0,0,0,0.25)] after:transition-transform after:content-[''] peer-checked:bg-accent-fill peer-checked:after:bg-accent-ink peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pearl"
           />
         </label>
       </Sheet>

@@ -10,7 +10,7 @@ export function PlateBadge({ id, value, caption, size = 76 }: { id: string; valu
       <defs>
         <path id={rim} d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0" />
       </defs>
-      <circle cx="50" cy="50" r="48" fill="var(--color-accent)" />
+      <circle cx="50" cy="50" r="48" fill="var(--color-accent-fill)" />
       <circle cx="50" cy="50" r="30" fill="none" stroke="var(--color-accent-ink)" strokeOpacity="0.3" strokeWidth="1.2" />
       <text fontSize="9.5" fontWeight="700" letterSpacing="1.4" fill="var(--color-accent-ink)" fillOpacity="0.8">
         <textPath href={`#${rim}`} startOffset="25%" textAnchor="middle">

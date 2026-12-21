@@ -73,7 +73,7 @@ export function SubmitSet({
 
   return (
     <div className="space-y-4">
-      <GlassCard glow="ice" as="section" aria-label="Lift to submit">
+      <GlassCard glow as="section" aria-label="Lift to submit">
         <div className="p-5">
           <p className="font-medium text-fg-2">{exercise.name}</p>
           <p className="num mt-1 text-[44px] leading-none">{label}</p>
@@ -104,7 +104,7 @@ export function SubmitSet({
                 on ? "border-white/30 bg-white/[0.08]" : "border-white/10 hover:bg-white/[0.04]",
               )}
             >
-              <span aria-hidden className={cn("mt-1 h-3.5 w-3.5 shrink-0 rounded-full border", on ? "pearl border-transparent" : "border-white/30")} />
+              <span aria-hidden className={cn("mt-1 h-3.5 w-3.5 shrink-0 rounded-full border", on ? "border-transparent bg-accent" : "border-white/30")} />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{v.label}</span>
                 <span className="block text-[13px] text-fg-2">{disabled ? "Join or create a group first." : v.help}</span>
