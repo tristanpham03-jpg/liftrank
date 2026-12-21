@@ -15,6 +15,7 @@ export function PostPhotos({ photos, by, href, className }: { photos: PostPhoto[
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const [tries, setTries] = useState<Record<string, number>>({});
   if (!photos.length) return null;
   const many = photos.length > 1;
   const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
@@ -29,30 +30,37 @@ export function PostPhotos({ photos, by, href, className }: { photos: PostPhoto[
       >
         {photos.map((p, i) => {
           const alt = many ? `Photo ${i + 1} of ${photos.length} by ${by}` : `Photo by ${by}`;
-          const picture =
-            !failed.has(p.url) ? (
-              // Private and already resized: the image optimizer must not fetch or cache these.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={p.url}
-                alt={alt}
-                width={p.width}
-                height={p.height}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className={cn("h-full w-full", href ? "object-cover" : "object-contain")}
-                onError={() => setFailed((f) => new Set(f).add(p.url))}
-              />
-            ) : (
-              <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-sm text-fg-3">
-                <ImageOff size={22} aria-hidden />
-                Photo couldn’t load
-              </span>
-            );
+          const src = tries[p.path] ? `${p.url}?r=${tries[p.path]}` : p.url;
+          const picture = (
+            // Private and already resized: the image optimizer must not fetch or cache these.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={src}
+              alt={alt}
+              width={p.width}
+              height={p.height}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className={cn("h-full w-full", href ? "object-cover" : "object-contain")}
+              onError={() => setFailed((f) => new Set(f).add(p.path))}
+            />
+          );
           return (
             <div key={p.path} className="h-full w-full shrink-0 snap-center bg-fg/[0.05]">
-              {href ? (
+              {failed.has(p.path) ? (
+                <button
+                  type="button"
+                  className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-sm text-fg-2"
+                  onClick={() => {
+                    setTries((t) => ({ ...t, [p.path]: (t[p.path] ?? 0) + 1 }));
+                    setFailed((f) => new Set([...f].filter((x) => x !== p.path)));
+                  }}
+                >
+                  <ImageOff size={22} aria-hidden />
+                  Photo didn’t load. Tap to try again.
+                </button>
+              ) : href ? (
                 <Link href={href} aria-label={`${alt}. Open post`} className="block h-full w-full">
                   {picture}
                 </Link>

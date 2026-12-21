@@ -538,6 +538,11 @@ body:has(.bottom-action) .session-pill {
   .session-live { animation: none; opacity: 0; }
 }
 
+/* The docked tab bar is 60px tall and flush with the edge; what floats above it (timer, session pill, save bars)
+   adds 8–18px to --nav-height for the floating bar's gap, so count that in. */
+html[data-community] {
+  --nav-height: 52px;
+}
 /* Community on (html[data-community], app/layout.tsx): the startup placeholder matches the docked tab bar, whose
    tabs differ, so it holds the space without icons. */
 html[data-community] .startup-tabs {

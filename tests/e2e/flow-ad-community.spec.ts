@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser, type FileChooser, type Page } from "@playwright/test";
 import { checkStagingTarget, guardInputs } from "../../scripts/staging-guard.mjs";
 import { hostedAdmin, makeModerator, signUp, username } from "./helpers";
 
@@ -29,6 +29,8 @@ test("posts, follows, comments and reports respect audiences", async ({ browser 
   await a.page.goto("/community/new");
   await expect(a.page.getByTestId("audience-explain")).toHaveText("Anyone signed in to SBLift.");
   await a.page.getByLabel("Post").fill(`Community hello ${a.name}`);
+  await addPhotos(a.page, 1);
+  await a.page.getByRole("radio", { name: "Community" }).click(); // photos default to Friends
   await a.page.getByRole("button", { name: "Publish to Community" }).click();
   await expect(a.page.getByTestId("post-body")).toHaveText(`Community hello ${a.name}`);
   const communityUrl = a.page.url();
@@ -91,8 +93,12 @@ test("posts, follows, comments and reports respect audiences", async ({ browser 
   await m.page.goto("/moderation");
   const card = m.page.getByTestId("report-review").filter({ hasText: `Community hello ${a.name}` });
   await expect(card).toContainText(`Post by @${a.name}`);
+  await expect.poll(() => card.getByRole("img", { name: "Reported photo 1" }).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1600);
+  const authorId = await userId(a.name);
+  expect(await storedPhotos(authorId)).toBe(1);
   await card.getByRole("button", { name: "Remove post" }).click();
   await expect(m.page.getByText(`Post by @${a.name}: remove post: done.`)).toBeVisible();
+  expect(await storedPhotos(authorId)).toBe(0);
   await b.page.goto(communityUrl);
   await expect(b.page.getByTestId("post-body")).toHaveCount(0);
   await b.page.goto("/community");
@@ -119,11 +125,20 @@ test("deleting an account removes its comments but keeps other people's replies"
   await host.page.getByRole("button", { name: "Reply" }).last().click();
   await expect(host.page.getByTestId("comment").filter({ hasText: "Reply that stays" })).toBeVisible();
 
+  // A photo of theirs, to check the file goes with the account.
+  await gone.page.goto("/community/new");
+  await addPhotos(gone.page, 1);
+  await gone.page.getByRole("button", { name: "Publish to Friends" }).click();
+  await expect(gone.page).toHaveURL(/\/community\/p\//);
+  const goneId = await userId(gone.name);
+  expect(await storedPhotos(goneId)).toBe(1);
+
   await gone.page.goto("/settings?tab=account");
   await gone.page.getByText("Delete account").click();
   await gone.page.getByLabel("Type your username to confirm").fill(gone.name);
   await gone.page.getByRole("button", { name: "Permanently delete my account" }).click();
   await expect(gone.page.getByText("Your account has been deleted.")).toBeVisible();
+  expect(await storedPhotos(goneId)).toBe(0);
 
   await host.page.goto(url);
   await expect(host.page.getByTestId("comment-placeholder")).toBeVisible();
@@ -132,20 +147,26 @@ test("deleting an account removes its comments but keeps other people's replies"
   await expect(host.page.getByText(gone.name)).toHaveCount(0);
 });
 
+/** Through the button, as a person would: it only opens the picker once the page is interactive. */
+async function addPhotos(page: Page, n: number) {
+  const photo = "tests/e2e/fixtures/photo-with-gps.jpg"; // 2400×1800, with GPS and camera details
+  let chooser: FileChooser | undefined;
+  await expect(async () => {
+    [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 2000 }), page.getByRole("button", { name: "Add photos" }).click()]);
+  }).toPass({ timeout: 15000 });
+  await chooser!.setFiles(Array(n).fill(photo));
+  await expect(page.getByRole("img", { name: `Photo ${n}` })).toBeVisible();
+}
+
+const userId = async (name: string) => (await hostedAdmin()!.from("profiles").select("id").eq("username", name).single()).data!.id as string;
+const storedPhotos = async (id: string) => ((await hostedAdmin()!.storage.from("post-photos").list(id)).data ?? []).length;
+
 test("photos: location removed, private to the audience, and gone with the post", async ({ browser, request }) => {
   const a = await person(browser, "cm_auth2");
   const b = await person(browser, "cm_view2");
-  const photo = "tests/e2e/fixtures/photo-with-gps.jpg"; // 2400×1800, with GPS and camera details
 
   await a.page.goto("/community/new");
-  // Through the button, as a person would: it only opens the picker once the page is interactive.
-  const picker = async () => {
-    const [chooser] = await Promise.all([a.page.waitForEvent("filechooser", { timeout: 2000 }), a.page.getByRole("button", { name: "Add photos" }).click()]);
-    return chooser;
-  };
-  let chooser: Awaited<ReturnType<typeof picker>> | undefined;
-  await expect(async () => { chooser = await picker(); }).toPass({ timeout: 15000 });
-  await chooser!.setFiles([photo, photo]);
+  await addPhotos(a.page, 2);
   await expect(a.page.getByRole("img", { name: "Photo 2" })).toBeVisible();
   // Photos default to Friends; nobody chose an audience yet.
   await expect(a.page.getByRole("radio", { name: "Friends" })).toHaveAttribute("aria-checked", "true");

@@ -78,11 +78,8 @@ export async function resolveReports(targetType: string, targetId: string, actio
     await removeAvatarFiles(supabase, res.remove_paths);
     if (photos.length) {
       // Their rows are gone, so nobody else can open them; this deletes the files too. The daily job is the backstop.
-      try {
-        await createAdminClient().storage.from("post-photos").remove(photos);
-      } catch (e) {
-        console.warn("[photos] couldn't remove files; the daily cleanup will", e instanceof Error ? e.message : e);
-      }
+      const { error } = await createAdminClient().storage.from("post-photos").remove(photos);
+      if (error) console.warn("[photos] couldn't remove files; the daily cleanup will", error.message);
     }
     return { ok: true, data: undefined };
   } catch (e) {

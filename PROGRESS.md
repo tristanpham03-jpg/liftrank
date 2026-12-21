@@ -10,7 +10,8 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Photos:** up to 4 per post, words optional, default audience Friends. Re-encoded on the device to 1,600 px (drops GPS and camera details). `docs/community-v1/photos.sql`: private bucket `post-photos` (Supabase Storage), `post_photos`, storage policies on the post's own rule. Applied to staging as `20261221000200`; NOT in `supabase/migrations/`.
 - **No signed links:** measured on staging, a signed link still returned a deleted photo from the CDN cache whatever cache setting was used. Photos go through `/community/photo/…`, which checks access on every request and answers 304 when unchanged. Cost: photo traffic passes through Vercel.
 - **Clean-up:** deleting a post or account, or a moderator removing a post, removes the files; the daily job removes unused ones after an hour.
-- **Tests:** `photos.test.sql` (rolled back, staging), three unit tests, Flow AD photo test (GPS gone, private, 404 after deletion).
+- **Tests:** `photos.test.sql` (rolled back, staging), three unit tests, Flow AD (GPS gone, private, 404 after deletion; files gone after post deletion, moderator removal and account deletion). Daily job run once against staging: removed an aged unused photo, kept a fresh one. Flows O, R, T, Z also pass on a build with Community off (O and Z use the old tabs, so they only apply there).
+- **Not checked:** photos picked on a real iPhone (HEIC), and photo loading speed on a real connection.
 
 ## 2026-12-21 Community staging is live (Supabase only); Milestone 1 tested there
 

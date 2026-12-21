@@ -8,6 +8,9 @@ const gone = () => new Response("Not found", { status: 404, headers: { "Cache-Co
  * A photo on a post, for someone who may see that post right now. Not a signed storage link: those keep working
  * from the CDN's cache after the photo is deleted (measured on staging, 2026-12-21). Here access is checked on
  * every request, so deleting, removing or blocking takes effect at once; an unchanged photo costs only a 304.
+ *
+ * The proxy skips image addresses (its matcher), so this route does its own flag and access checks, and the
+ * Supabase client here refreshes an expired session itself (route handlers may set cookies).
  */
 export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join("/");
