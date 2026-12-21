@@ -9,7 +9,10 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Because `milestone1.sql` is now applied there,** `scripts/staging-sql-test.mjs` (which creates it from scratch) will fail with "already exists" on this project.
 - **Fixed on first run:** two PL/pgSQL `if … case when … then` conditions in the rate limiter needed parentheses.
 - **Checks run on staging:** SQL access tests pass, and five deliberate rule breaks were each caught. Browser flows AC, AD, B, D, E, G, H, I, R and V pass. Flow AD now also covers a moderator removing a post, and account deletion leaving a placeholder with other people's replies kept. Signed-in screens and the new tab bar viewed at phone width. All test accounts removed.
-- **Not done:** the Vercel `community` preview (needs the owner's Vercel sign-in), preview protection and cron checks, real email flows, feed performance with realistic data.
+- **Preview:** GitHub branch `community` (pushed from `ui-refresh`; `main` untouched) deploys at `https://liftrank-git-community-tristanpham03-2144s-projects.vercel.app`.
+  - Audit: production's Supabase URL, both keys, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL` and the Google flag also apply to Preview, so **every other branch's preview uses the production database**. `community` overrides all six, plus `COMMUNITY_ENABLED=1`. `R2_*` is production-only, so video recordings are off there.
+  - Verified: signed-out requests (branch alias, `/community`, the cron path, the deployment URL) redirect to Vercel login; the resolved variables name staging and not production; staging's Site URL and redirects point at the preview, "Confirm email" still on.
+- **Not done:** cron check (24 hours after 2026-12-21), a signed-in look at the hosted preview, real email flows, feed performance with realistic data.
 
 ## 2026-12-19 Community Milestone 1, prepared locally (behind COMMUNITY_ENABLED; nothing applied, pushed or deployed)
 
