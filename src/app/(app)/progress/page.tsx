@@ -227,7 +227,7 @@ export default async function ProgressPage() {
   if (community)
     return (
       <>
-        <div className={first ? "field field-chart" : "field pt-3"}>
+        <div className={first ? "field" : "field pt-3"}>
           <h1 className={first ? "sr-only" : "display text-[clamp(44px,15vw,60px)]"}>Progress</h1>
           {first ? <ProgressChart field exercises={logged} initial={{ exerciseId: first.id, sets: initial }} unit={unit} today={today} /> : null}
         </div>

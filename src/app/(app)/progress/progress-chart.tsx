@@ -66,7 +66,9 @@ export function ProgressChart({
   const prefix = (m === "weight" || m === "e1rm") && exercise.ranking_method === "added_load_e1rm" ? "+" : "";
   const fmt = (v: number) => `${prefix}${formatNumber(v)}${suffix}`;
   const pill = (on: boolean) =>
-    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
+    cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? (field ? "font-semibold text-fg" : "text-[var(--color-accent-ink)]") : "text-fg-3 hover:text-fg-2");
+
+  const glider = field ? "rounded-full bg-white/50 [[data-look=dark]_&]:bg-white/15" : "rounded-full bg-accent-fill";
 
   return (
     <div className={field ? "flex flex-col" : "glass-flat rounded-[18px] p-3.5"} data-testid="progress-chart">
@@ -92,8 +94,8 @@ export function ProgressChart({
         </Link>
       </div>
 
-      <div className="glide -mx-1 mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1" role="group" aria-label="Metric">
-        <Glider className="rounded-full bg-accent-fill" />
+      <div className={cn("glide flex items-center gap-1", field ? "-mx-4 mt-1 overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "-mx-1 mt-2.5 flex-wrap")} role="group" aria-label="Metric">
+        <Glider className={glider} />
         {metrics.map((x) => (
           <button key={x} type="button" aria-pressed={x === m} onClick={() => setMetric(x)} className={pill(x === m)}>
             {METRIC_LABEL[x]}
@@ -102,7 +104,7 @@ export function ProgressChart({
       </div>
       {sides.length > 1 ? (
         <div className="glide -mx-1 mt-1 flex gap-1" role="group" aria-label="Side">
-          <Glider className="rounded-full bg-accent-fill" />
+          <Glider className={glider} />
           {sides.map((x) => (
             <button key={x ?? "both"} type="button" aria-pressed={x === sd} onClick={() => setSide(x)} className={pill(x === sd)}>
               {x === "left" ? "Left" : x === "right" ? "Right" : "Both sides"}
@@ -111,7 +113,7 @@ export function ProgressChart({
         </div>
       ) : null}
 
-      <div className={cn("mt-3", field && "[order:2]")} aria-busy={loading || undefined}>
+      <div className={cn("mt-3", field && "mt-4")} aria-busy={loading || undefined}>
         {!sets ? (
           <p className="py-10 text-center text-sm text-fg-3">{failed ? "Couldn't load this exercise. Try again." : "Loading…"}</p>
         ) : points.length >= 2 ? (
@@ -127,8 +129,8 @@ export function ProgressChart({
         )}
       </div>
 
-      <div className={cn("glide flex gap-1", field ? "-mx-1 mt-1 [order:1]" : "mt-2 justify-end")} role="group" aria-label="Range">
-        <Glider className="rounded-full bg-accent-fill" />
+      <div className={cn("glide flex gap-1", field ? "mt-3 [&>button]:flex-1" : "mt-2 justify-end")} role="group" aria-label="Range">
+        <Glider className={glider} />
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
           <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)} className={pill(r === range)}>
             {RANGE_LABEL[r]}
@@ -137,6 +139,26 @@ export function ProgressChart({
       </div>
     </div>
   );
+}
+
+/** A curve through every point that never swings past them (monotone cubic), so no value is drawn that wasn't lifted. */
+function smooth(p: number[][]): string {
+  const n = p.length;
+  const slope = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0] || 1));
+  const t = p.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === n - 1) return slope[n - 2];
+    const [a, b] = [slope[i - 1], slope[i]];
+    if (a * b <= 0) return 0;
+    const [h0, h1] = [p[i][0] - p[i - 1][0], p[i + 1][0] - p[i][0]];
+    return (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b);
+  });
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 1; i < n; i++) {
+    const h = (p[i][0] - p[i - 1][0]) / 3;
+    d += `C${p[i - 1][0] + h},${p[i - 1][1] + t[i - 1] * h} ${p[i][0] - h},${p[i][1] - t[i] * h} ${p[i][0]},${p[i][1]}`;
+  }
+  return d;
 }
 
 /**
@@ -150,9 +172,10 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
   const hi = Math.max(...values);
   // A little headroom so the line never sits on the frame.
   const pad = (hi - lo || Math.max(hi, 1)) * 0.12;
-  // On the icy header the area runs on below the line, down to the sheet.
-  const min = lo - (field ? pad * 7 : pad);
-  const max = hi + pad;
+  // On the header the scale spans at least a quarter of the best value, so a 5% dip looks like a dip, not a crash.
+  const extra = field ? Math.max(0, hi * 0.25 - (hi - lo)) : 0;
+  const min = lo - pad - extra * 0.7;
+  const max = hi + pad + extra * 0.3;
   const t0 = Date.parse(points[0].date);
   const t1 = Date.parse(points[points.length - 1].date);
   const fx = (d: string) => (t1 === t0 ? 0.5 : (Date.parse(d) - t0) / (t1 - t0));
@@ -160,6 +183,7 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
   const W = 1000;
   const H = 400;
   const line = points.map((p) => `${fx(p.date) * W},${fy(p.value) * H}`).join(" ");
+  const curve = field ? smooth(points.map((p) => [fx(p.date) * W, fy(p.value) * H])) : "";
   const bestI = values.lastIndexOf(hi);
   const lastI = points.length - 1;
   const shown = points[active ?? lastI];
@@ -191,7 +215,7 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
     <figure>
       {field ? (
         <div>
-          <p className="display whitespace-nowrap" style={{ fontSize: amount.length <= 3 ? "clamp(60px, 21vw, 84px)" : amount.length <= 5 ? "clamp(46px, 16vw, 64px)" : "clamp(36px, 12vw, 48px)" }}>
+          <p className="display whitespace-nowrap" style={{ fontSize: amount.length <= 3 ? "clamp(52px, 17vw, 68px)" : amount.length <= 5 ? "clamp(44px, 14vw, 58px)" : "clamp(36px, 12vw, 48px)" }}>
             {amount}
             {rest.length ? <span className="ml-2 text-[26px] tracking-normal">{rest.join(" ")}</span> : null}
           </p>
@@ -215,7 +239,7 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
       )}
 
       <div
-        className={cn("relative touch-pan-y select-none", field ? "-ml-4 mr-3 mt-5 h-[210px]" : "ml-10 mr-1.5 mt-3 h-[168px]")}
+        className={cn("relative touch-pan-y select-none", field ? "mr-1.5 mt-5 h-[150px]" : "ml-10 mr-1.5 mt-3 h-[168px]")}
         onPointerDown={pick}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons ? pick(e) : undefined)}
         onPointerLeave={() => setActive(null)}
@@ -228,31 +252,27 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
             <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap text-[11px] text-fg-3 tabular">{fmt(v).split(" ")[0]}</span>
           </div>
         ))}
-        {field ? (
-          <span
-            aria-hidden
-            className="absolute inset-y-0 left-0 -right-7"
-            // The fill carries on past the last day to the edge (28px); the line stops at the day itself.
-            style={{ background: "var(--field-area)", clipPath: `polygon(0 100%, ${points.map((p) => `calc((100% - 28px) * ${fx(p.date).toFixed(4)}) ${(fy(p.value) * 100).toFixed(2)}%`).join(", ")}, 100% ${(fy(points[lastI].value) * 100).toFixed(2)}%, 100% 100%)` }}
-          />
-        ) : null}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
           <defs>
             <linearGradient id="progress-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--color-accent)" stopOpacity={0.22} />
-              <stop offset="1" stopColor="var(--color-accent)" stopOpacity={0} />
+              <stop offset="0" stopColor={field ? "var(--field-area)" : "var(--color-accent)"} stopOpacity={field ? 0.5 : 0.22} />
+              <stop offset="1" stopColor={field ? "var(--field-area)" : "var(--color-accent)"} stopOpacity={0} />
             </linearGradient>
           </defs>
-          {field ? null : <polygon points={`${fx(first.date) * W},${H} ${line} ${fx(points[lastI].date) * W},${H}`} fill="url(#progress-fill)" />}
-          <polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth={field ? 4 : 2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {field ? <path d={`${curve}V${H}H${fx(first.date) * W}Z`} fill="url(#progress-fill)" /> : <polygon points={`${fx(first.date) * W},${H} ${line} ${fx(points[lastI].date) * W},${H}`} fill="url(#progress-fill)" />}
+          {field ? (
+            <path d={curve} fill="none" stroke="var(--color-accent)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          ) : (
+            <polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          )}
         </svg>
         {!field && points.length <= 40 ? points.map((p, i) => (i === bestI || i === lastI ? null : <span key={p.date}>{dot(i, "size-[5px] bg-accent/60")}</span>)) : null}
-        {bestI !== lastI ? dot(bestI, "size-[11px] border-2 border-accent bg-[var(--color-bg)]") : null}
-        {dot(lastI, field ? "size-[18px] border-4 border-accent bg-[#fff]" : "size-[11px] bg-accent ring-4 ring-accent/20")}
+        {bestI !== lastI ? dot(bestI, field ? "size-[7px] bg-accent" : "size-[11px] border-2 border-accent bg-[var(--color-bg)]") : null}
+        {dot(lastI, field ? "size-[14px] border-[3px] border-accent bg-[#fff]" : "size-[11px] bg-accent ring-4 ring-accent/20")}
         {bestI !== lastI ? (
         <span
             aria-hidden
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[calc(100%+10px)] rounded-full bg-accent-fill px-1.5 text-[10px] font-semibold text-[var(--color-accent-ink)]"
+            className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-[calc(100%+10px)]", field ? "translate-y-[calc(-100%-6px)] text-[12px] font-semibold text-fg" : "rounded-full bg-accent-fill px-1.5 text-[10px] font-semibold text-[var(--color-accent-ink)]")}
             style={{ left: `${Math.min(Math.max(fx(points[bestI].date), 0.06), 0.94) * 100}%`, top: `${fy(hi) * 100}%` }}
           >
             Best
@@ -265,7 +285,7 @@ function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => st
           </>
         ) : null}
       </div>
-      <figcaption className={cn("flex justify-between text-[12px] tabular", field ? "relative -mt-12 mr-3 pr-2 font-semibold text-fg" : "ml-10 mr-1.5 mt-1.5 text-fg-3")}>
+      <figcaption className={cn("flex justify-between text-[12px] tabular", field ? "mt-2 font-medium text-fg-2" : "ml-10 mr-1.5 mt-1.5 text-fg-3")}>
         <span>{shortDay(first.date)}</span>
         <span>{shortDay(points[lastI].date)}</span>
       </figcaption>
