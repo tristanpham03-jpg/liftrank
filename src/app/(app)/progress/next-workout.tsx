@@ -24,7 +24,7 @@ export function NextWorkout({ next }: { next: NextUp }) {
     <Link
       href={href}
       aria-label={`${label}: ${title}. ${action}`}
-      className="flush mt-3 flex items-center gap-3 rounded-[16px] border border-accent/25 bg-elevated flat:border-line px-4 py-3 transition-colors hover:border-accent/50"
+      className="flush mt-3 flex items-center gap-3 rounded-[16px] border border-accent/25 bg-elevated flat:-mt-3 flat:border-t-0 flat:border-line flat:bg-transparent px-4 py-3 transition-colors hover:border-accent/50"
       data-testid="next-workout"
     >
       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-fill text-[var(--color-accent-ink)]">

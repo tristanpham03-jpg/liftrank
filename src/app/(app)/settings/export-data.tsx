@@ -44,7 +44,7 @@ export function ExportData() {
   }
 
   return (
-    <section className="flush glass-flat space-y-3 rounded-[var(--radius-panel)] px-4 py-3.5" aria-labelledby="export-heading">
+    <section className="glass-flat space-y-3 rounded-[var(--radius-panel)] px-4 py-3.5" aria-labelledby="export-heading">
       <div>
         <h3 id="export-heading" className="font-semibold">
           Your data

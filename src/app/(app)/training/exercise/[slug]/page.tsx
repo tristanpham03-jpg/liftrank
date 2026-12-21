@@ -133,18 +133,18 @@ export default async function TrainingHistoryPage({ params }: { params: Promise<
           <SimilarExercises exercise={exercise} catalog={catalog} />
           <TechniqueReference slug={exercise.slug} />
           {myRecordings}
-          <h2 className="px-1 flat:px-0 text-[17px] font-semibold">History</h2>
+          <h2 className="px-1 text-[17px] font-semibold">History</h2>
           {[...byDate.entries()].map(([date, list]) => (
             <section key={date} aria-label={dayLabel(date)}>
-              <h2 className="mb-2 px-1 flat:px-0 text-sm font-semibold text-accent">{dayLabel(date)}</h2>
-              <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+              <h2 className="mb-2 px-1 text-sm font-semibold text-accent">{dayLabel(date)}</h2>
+              <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
                 {list.map((s) => (
                   <HistoryRow key={s.id} set={s} label={setLabel.get(s.id)} exercise={exercise} unit={unit} isBest={bestIds.has(s.id)} boardLiftId={boardLift.get(s.id) ?? null} recordingIds={recordingsBySet.get(s.id)} />
                 ))}
               </ul>
             </section>
           ))}
-          <p className="px-1 flat:px-0 text-[13px] text-fg-3">
+          <p className="px-1 text-[13px] text-fg-3">
             Competitive lifts are separate: see your <Link href={`/lifts/exercise/${exercise.slug}`} className="underline underline-offset-4">board history</Link>.
           </p>
         </div>
@@ -164,10 +164,10 @@ function SimilarExercises({ exercise, catalog }: { exercise: Exercise; catalog: 
   ].filter((g) => g.items.length);
   return (
     <section aria-labelledby="similar-heading">
-      <h2 id="similar-heading" className="mb-2 px-1 flat:px-0 text-[17px] font-semibold">
+      <h2 id="similar-heading" className="mb-2 px-1 text-[17px] font-semibold">
         Similar exercises
       </h2>
-      <div className="flush glass-flat overflow-hidden rounded-[18px]">
+      <div className="glass-flat overflow-hidden rounded-[18px]">
         {groups.map((g) => (
           <div key={g.title} aria-label={g.title} role="group">
             <p className="px-4 pt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-fg-3">{g.title}</p>
@@ -201,7 +201,7 @@ function TechniqueReference({ slug }: { slug: string }) {
   if (!v) return null;
   return (
     <section aria-labelledby="technique-heading">
-      <h2 id="technique-heading" className="mb-2 px-1 flat:px-0 text-[17px] font-semibold">
+      <h2 id="technique-heading" className="mb-2 px-1 text-[17px] font-semibold">
         Technique reference
       </h2>
       <div className="glass-flat flex items-center gap-3 rounded-[18px] px-4 py-3">
@@ -220,7 +220,7 @@ function TechniqueReference({ slug }: { slug: string }) {
           Watch on {v.platform} <ArrowUpRight size={14} aria-hidden />
         </a>
       </div>
-      <p className="mt-1.5 px-1 flat:px-0 text-[12px] text-fg-3">Links to the creator’s own video. Not affiliated with SBLift.</p>
+      <p className="mt-1.5 px-1 text-[12px] text-fg-3">Links to the creator’s own video. Not affiliated with SBLift.</p>
     </section>
   );
 }

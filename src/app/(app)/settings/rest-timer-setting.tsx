@@ -21,7 +21,7 @@ export function RestTimerSetting({ initial }: { initial: number | null }) {
   // A length saved that isn't one of the buttons still shows (as its own choice) rather than looking like Off.
   const options = value != null && !OPTIONS.some((o) => o.value === value) ? [...OPTIONS, { value, label: `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}` }] : OPTIONS;
   return (
-    <section className="flush glass mt-4 flat:-mt-px rounded-[var(--radius-panel)] p-5 flat:px-4" aria-labelledby="rest-heading">
+    <section className="glass mt-4 rounded-[var(--radius-panel)] p-5" aria-labelledby="rest-heading">
       <h2 id="rest-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
         Rest timer
       </h2>

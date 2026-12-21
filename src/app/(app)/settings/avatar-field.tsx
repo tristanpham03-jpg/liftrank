@@ -46,7 +46,7 @@ export function AvatarField({ userId, name, path }: { userId: string; name: stri
   }
 
   return (
-    <section className="flush glass-flat flex items-start gap-4 rounded-[var(--radius-panel)] p-4" aria-label="Profile picture">
+    <section className="glass-flat flex items-start gap-4 rounded-[var(--radius-panel)] p-4" aria-label="Profile picture">
       <Avatar name={name} seed={userId} path={path} size={56} className="ring-1 ring-white/15" />
       <div className="min-w-0 flex-1">
         <p className="font-medium">Profile picture</p>

@@ -19,7 +19,7 @@ export function BuddyTip({ tip }: { tip: Tip }) {
   const [, start] = useTransition();
   if (hidden || tipsOffHere || dismissedHere.has(tip.key)) return null;
   return (
-    <aside className="flush glass-flat mb-4 flex items-start gap-3 rounded-[16px] px-3.5 py-3" aria-label="Training Buddy" data-testid="buddy-tip">
+    <aside className="flush glass-flat mb-4 flat:mb-0 flat:mt-4 flex items-start gap-3 rounded-[16px] px-3.5 py-3" aria-label="Training Buddy" data-testid="buddy-tip">
       <span aria-hidden className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-fg-2">
         <Lightbulb size={16} />
       </span>

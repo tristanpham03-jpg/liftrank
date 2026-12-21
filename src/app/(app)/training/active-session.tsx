@@ -1,6 +1,5 @@
 "use client";
 
-import { LoadBar } from "@/components/community/plate-bar";
 import { menuContent, menuDanger, menuItem, menuSeparator } from "@/components/ui/menu-styles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -510,13 +509,13 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           and End / ⋯ move below it if the screen is too narrow (large text zoom) to fit both. */}
       <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 pt-2" data-testid="active-session">
         <div className="min-w-[10rem] flex-1">
-          <h1 className="line-clamp-2 text-[24px] font-bold leading-tight tracking-[-0.02em]">{session.dayName}</h1>
+          <h1 className="line-clamp-2 text-[24px] font-bold leading-tight tracking-[-0.02em] comm:text-[28px]">{session.dayName}</h1>
           <p className="text-[13px] text-fg-2">
             <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-success align-middle" />
             <span className="font-semibold tabular text-fg" data-testid="session-progress">
               {progress.setsDone} of {progress.setsTotal} sets
             </span>{" "}
-            · started <span className="whitespace-nowrap">{startedAt}</span> ·{" "}
+            <span className="comm:hidden">· started <span className="whitespace-nowrap">{startedAt}</span></span> ·{" "}
             <span data-testid="sync-status" className={cn(sync === "conflict" && "text-warning")}>
               {sync === "saved" ? "Saved" : sync === "saving" ? "Saving…" : sync === "device" ? "Saved on this device" : "Updated from another device; this one's numbers kept"}
             </span>
@@ -548,7 +547,10 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
           </DropdownMenu.Root>
         </div>
       </header>
-      <LoadBar done={progress.setsDone} total={progress.setsTotal} className="mb-4 hidden flat:flex" />
+      {/* The words above say the same thing. */}
+      <div aria-hidden className="mb-4 hidden h-3 overflow-hidden rounded-full bg-[var(--track)] shadow-[var(--inset-shadow)] comm:block" data-testid="sets-bar">
+        <span className="block h-full rounded-full bg-[linear-gradient(180deg,#4fa3d0,#1d7099)] transition-[width] duration-300" style={{ width: `${progress.setsTotal ? (progress.setsDone / progress.setsTotal) * 100 : 0}%` }} />
+      </div>
       {notice ? <p className="mb-2 px-1 text-[13px] text-fg-2" role="status">{notice}</p> : null}
       {confirmed ? (
         <p key={confirmed} className="pulse-ok glass-flat mb-3 flex items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium" role="status" data-testid="session-confirmed">
@@ -567,7 +569,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
         </div>
       ) : null}
 
-      <div className="space-y-3 flat:space-y-0">
+      <div className="space-y-3">
         {draft.blocks.map((block, i) => {
           const exercise = byId.get(block.exerciseId);
           if (!exercise) return null;
@@ -658,7 +660,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       {draft.lastSetAt ? (
         <>
           {/* Room under the last button so the floating timer never covers it. */}
-          <div aria-hidden className="h-14" />
+          <div aria-hidden className="h-14 comm:h-20" />
           <SetTimer since={draft.lastSetAt} rest={restSeconds} />
         </>
       ) : null}
@@ -731,11 +733,13 @@ function SetTimer({ since, rest }: { since: number; rest: number | null }) {
   };
 
   const shell = "pointer-events-auto flex h-11 items-center rounded-full border border-white/10 bg-menu/95 text-[15px] font-semibold tabular text-fg shadow-lg backdrop-blur-xl";
+  // How much of this rest is left (Community on draws it as a bar).
+  const share = rest ? Math.min(1, Math.max(0, left / (rest * 1000 + own.ms))) : 0;
   return (
     // Floats above the tab bar, centred, out of the way of the set fields. Hidden while typing (the tab bar rule hides it too).
     <div className="set-timer pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+14px+var(--safe-bottom))] z-30 flex justify-center px-4 md:bottom-6">
       {resting ? (
-        <div className={cn(shell, "gap-0.5 px-1")} data-testid="rest-timer" role="timer" aria-label={`Rest: ${elapsed(left + 999)} left`}>
+        <div className={cn(shell, "timer-bar gap-0.5 px-1 comm:h-14 comm:w-full comm:max-w-[568px] comm:rounded-[20px] comm:px-2.5")} data-testid="rest-timer" role="timer" aria-label={`Rest: ${elapsed(left + 999)} left`}>
           <button type="button" onClick={() => bump(-15000)} className="h-9 rounded-full px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-white/[0.07]" aria-label="15 seconds less rest">
             −15
           </button>
@@ -743,6 +747,9 @@ function SetTimer({ since, rest }: { since: number; rest: number | null }) {
             <Timer size={15} aria-hidden className="text-accent" />
             <span className="text-[12px] font-medium text-fg-3">Rest</span>
             {elapsed(left + 999)}
+          </span>
+          <span aria-hidden className="mx-1.5 hidden h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-black/45 comm:block">
+            <span className="block h-full rounded-full bg-[#9bd8f9] transition-[width] duration-250 ease-linear" style={{ width: `${share * 100}%` }} />
           </span>
           <button type="button" onClick={() => bump(15000)} className="h-9 rounded-full px-2.5 text-[13px] font-semibold text-fg-2 hover:bg-white/[0.07]" aria-label="15 seconds more rest">
             +15
@@ -764,7 +771,7 @@ function SetTimer({ since, rest }: { since: number; rest: number | null }) {
           Rest’s up — next set
         </p>
       ) : (
-        <p className={cn(shell, "gap-1.5 pl-3 pr-3.5")} data-testid="set-timer" aria-label={`${elapsed(now - since)} since your last set`}>
+        <p className={cn(shell, "timer-bar gap-1.5 pl-3 pr-3.5")} data-testid="set-timer" aria-label={`${elapsed(now - since)} since your last set`}>
           <Timer size={15} aria-hidden className="text-accent" />
           {elapsed(now - since)}
           <span className="text-[12px] font-medium text-fg-3">since last set</span>
@@ -919,7 +926,7 @@ function SessionBlock({
     });
 
   return (
-    <section className="@container flush glass-flat relative flat:not-first:border-t-0 overflow-hidden rounded-[18px]" aria-labelledby={`ex-${block.key}`} data-exercise={exercise.slug}>
+    <section className="@container glass-flat relative overflow-hidden rounded-[18px]" aria-labelledby={`ex-${block.key}`} data-exercise={exercise.slug}>
       {/* The name is how you know which exercise this is: full name on up to two lines, never cut to "Behin…".
           If the controls don't fit beside it (very narrow or zoomed), they move to their own line. */}
       <div className="flex flex-wrap items-start gap-x-2 pl-3.5 pr-1.5 pt-1 pb-0.5">
@@ -1189,7 +1196,7 @@ function SetTypeMenu({ type, name, onChange, disabled, children }: { type: SetTy
 // ───── One set row: previous · weight · reps · RIR ─────
 
 const input =
-  "h-11 w-full min-w-0 rounded-[10px] border border-white/10 bg-white/[0.05] px-1 text-center text-[17px] font-semibold tabular outline-none placeholder:font-normal placeholder:text-fg-3 focus:border-white/40 focus:bg-white/[0.08] aria-[invalid=true]:border-danger/70";
+  "inset-field h-11 w-full min-w-0 rounded-[10px] comm:rounded-[13px] border border-white/10 bg-white/[0.05] px-1 text-center text-[17px] font-semibold tabular outline-none placeholder:font-normal placeholder:text-fg-3 focus:border-white/40 focus:bg-white/[0.08] aria-[invalid=true]:border-danger/70";
 // An empty field is drawn hollow (dashed, no fill) so last time's grey numbers never read as a logged set.
 const hollow = "border-dashed border-white/20 bg-transparent";
 

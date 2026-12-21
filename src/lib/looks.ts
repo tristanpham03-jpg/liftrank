@@ -60,9 +60,9 @@ export function applyAppearance(look: string): string {
   root.style.backgroundColor = bg;
   root.style.colorScheme = isLight ? "light" : "dark";
   root.setAttribute("data-look", look);
-  // Community on (html[data-community]), phones: the page is the cards' colour (globals.css), so the browser bar is too.
+  // Community on (html[data-community]), phones: the browser bar matches the top of the page's gradient (globals.css).
   const sheet = root.hasAttribute("data-community") && matchMedia("(max-width: 767px)").matches;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", sheet ? root.style.getPropertyValue("--color-surface") || "#1b2131" : bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", sheet ? (isLight ? "#CFE8F6" : "#18212F") : bg);
   return bg;
 }
 

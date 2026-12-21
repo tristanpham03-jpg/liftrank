@@ -57,10 +57,10 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
     <div className="space-y-6">
       {saved.length ? (
         <section aria-labelledby="saved-heading">
-          <h2 id="saved-heading" className="mb-2 px-1 text-sm font-medium text-fg-2 flat:px-0 flat:text-[17px] flat:font-semibold flat:text-fg">
+          <h2 id="saved-heading" className="mb-2 px-1 text-sm font-medium text-fg-2">
             Your splits
           </h2>
-          <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" data-testid="saved-splits">
+          <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" data-testid="saved-splits">
             {saved.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="min-w-0">
@@ -79,15 +79,15 @@ export function SplitChooser({ saved }: { saved: Saved[] }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 px-1 flat:px-0 text-[13px] text-fg-3">Switching keeps every split and all your history. You can switch back any time.</p>
+          <p className="mt-2 px-1 text-[13px] text-fg-3">Switching keeps every split and all your history. You can switch back any time.</p>
         </section>
       ) : null}
 
       <section aria-labelledby="templates-heading">
-        <h2 id="templates-heading" className="mb-2 px-1 text-sm font-medium text-fg-2 flat:px-0 flat:text-[17px] flat:font-semibold flat:text-fg">
+        <h2 id="templates-heading" className="mb-2 px-1 text-sm font-medium text-fg-2">
           {saved.length ? "Start a new split from a template" : "Pick a split"}
         </h2>
-        <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label="Templates">
+        <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]" aria-label="Templates">
           {TEMPLATES.map((t) => {
             const on = picked === t.id;
             return (

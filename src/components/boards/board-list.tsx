@@ -28,8 +28,8 @@ export function BoardRowItem({ row, method, unit }: { row: BoardRow; method: Ran
       <Link
         href={row.username ? `/u/${row.username}` : "#"}
         className={cn(
-          "grid grid-cols-[32px_36px_1fr_auto] items-center gap-2.5 px-3 flat:px-4 py-2.5 transition-colors hover:bg-white/[0.03]",
-          row.is_me && "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] rounded-[16px] flat:rounded-none",
+          "grid grid-cols-[32px_36px_1fr_auto] items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-white/[0.03]",
+          row.is_me && "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] rounded-[16px] ",
         )}
       >
         <RankNumber rank={row.rank} highlight={row.is_me} />
@@ -59,7 +59,7 @@ export function BoardRowItem({ row, method, unit }: { row: BoardRow; method: Ran
 
 export function BoardList({ rows, method, unit }: { rows: BoardRow[]; method: RankingMethod; unit: WeightUnit }) {
   return (
-    <ol className="flush glass rounded-[var(--radius-panel)] p-1.5 flat:p-0 overflow-hidden [&>li+li]:border-t [&>li+li]:border-white/[0.05]">
+    <ol className="glass rounded-[var(--radius-panel)] p-1.5 overflow-hidden [&>li+li]:border-t [&>li+li]:border-white/[0.05]">
       {rows.map((r) => (
         <BoardRowItem key={r.user_id} row={r} method={method} unit={unit} />
       ))}

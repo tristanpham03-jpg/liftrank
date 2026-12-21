@@ -30,7 +30,7 @@ export default async function ActivityPage() {
           <h2 id="check-heading" className="mb-2 px-1 text-[15px] font-semibold">
             Check a friend’s lift
           </h2>
-          <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+          <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
             {toCheck.slice(0, 5).map((p) => (
               <li key={p.lift_id}>
                 <Link href={`/lifts/${p.lift_id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03]">

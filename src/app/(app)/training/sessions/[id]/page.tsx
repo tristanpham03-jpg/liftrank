@@ -82,7 +82,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             return setImprovement(bodyweight, prev ? { weight: setWeight(prev, unit), reps: prev.reps } : null, { weight: setWeight(s, unit), reps: s.reps });
           };
           return (
-            <section key={exId} className="flush glass-flat overflow-hidden rounded-[18px]" aria-label={ex.name}>
+            <section key={exId} className="glass-flat overflow-hidden rounded-[18px]" aria-label={ex.name}>
               <div className="flex items-baseline justify-between px-3.5 pt-2.5 pb-1">
                 <Link href={`/training/exercise/${ex.slug}`} className="font-semibold hover:underline underline-offset-4">
                   {ex.name}

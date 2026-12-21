@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
 const control =
-  "w-full bg-white/[0.045] border border-white/10 text-fg placeholder:text-fg-3 rounded-[var(--radius-control)] px-4 outline-none transition-colors hover:border-white/15 focus:border-white/40 focus:bg-white/[0.07] focus-visible:outline-none aria-[invalid=true]:border-danger/70 disabled:opacity-50";
+  "inset-field w-full bg-white/[0.045] border border-white/10 text-fg placeholder:text-fg-3 rounded-[var(--radius-control)] px-4 outline-none transition-colors hover:border-white/15 focus:border-white/40 focus:bg-white/[0.07] focus-visible:outline-none aria-[invalid=true]:border-danger/70 disabled:opacity-50";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(control, "h-12 text-base", className)} {...props} />;

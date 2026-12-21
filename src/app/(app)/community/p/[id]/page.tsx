@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PlateBar } from "@/components/community/plate-bar";
+import { HelpfulCount } from "@/components/community/helpful";
 import { FixturesBanner, PageBar, PostAuthor, Sheet } from "@/components/community/post-card";
 import { PostPhotos } from "@/components/community/post-photos";
 import { BackButton } from "@/components/nav/back-button";
@@ -44,7 +44,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
             ) : (
               <ReportButton targetType="post" targetId={post.id} what="post" send={reportAction.bind(null, "post", post.id)} />
             )}
-            <PlateBar count={post.helpful_count} />
+            <HelpfulCount count={post.helpful_count} />
           </div>
         </article>
         <Comments postId={post.id} postMine={post.mine} open={post.comments_enabled && !post.removed} threads={threadComments(post.comments)} />

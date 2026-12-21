@@ -65,8 +65,8 @@ export default async function GroupPage({
   return (
     <>
       <BackButton fallback="/groups" />
-      <GlassCard glow as="div" className="flush mb-6 animate-rise flat:border-y-0!">
-        <header className="flex items-start gap-4 p-5 flat:px-4 flat:py-1">
+      <GlassCard glow as="div" className="mb-6 animate-rise">
+        <header className="flex items-start gap-4 p-5">
           <Avatar name={group.name} seed={group.id} size={56} className="rounded-[16px] ring-1 ring-white/15" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[26px] font-bold leading-tight tracking-[-0.025em]">{group.name}</h1>
@@ -90,7 +90,7 @@ export default async function GroupPage({
       <section>
         <SectionTitle>Leaderboards</SectionTitle>
         {exercises.length ? (
-          <ul className="flush glass divide-y divide-white/[0.06] overflow-hidden rounded-[var(--radius-panel)]">
+          <ul className="glass divide-y divide-white/[0.06] overflow-hidden rounded-[var(--radius-panel)]">
             {exercises.map((b, i) => {
               const ex = byId.get(b.exercise_id);
               const top = leaders[i]?.rows[0];

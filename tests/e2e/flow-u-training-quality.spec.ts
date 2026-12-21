@@ -40,7 +40,7 @@ test("Flow U1: switching splits never duplicates; dismissed tips stay dismissed"
   await expect(tip).toContainText("incline");
   await tip.getByRole("button", { name: "Dismiss tip" }).click();
   await expect(tip).toHaveCount(0);
-  for (const tab of ["Home", "Training", "Leaderboards", "Training"]) {
+  for (const tab of process.env.COMMUNITY_E2E ? ["Progress", "Train", "Community", "Train"] : ["Home", "Training", "Leaderboards", "Training"]) {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: tab }).first().click();
     await page.waitForTimeout(400);
   }
@@ -167,7 +167,10 @@ test.describe("iPhone SE", () => {
     expect(r.overflow).toBeLessThanOrEqual(1);
     expect(r.clipped).toBe(false); // wraps (two lines), never cut
     expect(r.right).toBeLessThanOrEqual(320);
-    for (const link of ["Sessions", "Exercises", "Change split"]) await expect(header.getByRole("link", { name: link })).toBeInViewport();
+    if (process.env.COMMUNITY_E2E) {
+      // Community on: the split's name and these links are rows at the end of the page.
+      for (const link of ["Sessions", "My exercises", "Change split"]) await expect(page.getByRole("list", { name: "More training" }).getByRole("link", { name: link })).toBeVisible();
+    } else for (const link of ["Sessions", "Exercises", "Change split"]) await expect(header.getByRole("link", { name: link })).toBeInViewport();
     await page.screenshot({ path: "test-results/training-quality/se-long-split.png" });
   });
 });

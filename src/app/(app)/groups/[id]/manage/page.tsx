@@ -36,7 +36,7 @@ export default async function ManageGroupPage({ params }: { params: Promise<{ id
 
       <section className="mb-8">
         <SectionTitle>Members</SectionTitle>
-        <ul className="flush glass divide-y divide-white/[0.06] overflow-hidden rounded-[var(--radius-panel)]">
+        <ul className="glass divide-y divide-white/[0.06] overflow-hidden rounded-[var(--radius-panel)]">
           {members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 px-4 py-3">
               <Link href={`/u/${m.username}`} className="flex min-w-0 flex-1 items-center gap-3">

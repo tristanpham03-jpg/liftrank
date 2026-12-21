@@ -131,7 +131,7 @@ export default async function NotificationsPage() {
                 ) : null}
                 <ul
                   className={cn(
-                    "flush rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden",
+                    "rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden",
                     g.label === "New" ? "glass" : "glass-flat",
                   )}
                 >

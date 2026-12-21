@@ -88,7 +88,7 @@ export default async function RecordsPage({
 
       {holding ? (
         <section className="mb-8" aria-label="Current champion">
-          <div className="flush glass rounded-[var(--radius-panel)] p-1.5 flat:px-0">
+          <div className="glass rounded-[var(--radius-panel)] p-1.5">
             <div className="flex items-center gap-2 px-4 pt-3 text-sm text-fg-2">
               <Crown size={16} className="text-silver" aria-hidden />
               {kind === "group" ? "Current champion" : "Current record"}
@@ -101,7 +101,7 @@ export default async function RecordsPage({
       <section className="mb-8">
         <SectionTitle>Past holders</SectionTitle>
         {earlier.length ? (
-          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {earlier.map((r) => (
               <li key={`${r.since}${r.user?.id ?? ""}`}>
                 <Holder
@@ -125,7 +125,7 @@ export default async function RecordsPage({
       <section className="mb-8">
         <SectionTitle>Monthly champions</SectionTitle>
         {history.monthly.length ? (
-          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {history.monthly.map((m) => (
               <li key={m.month}>
                 <Holder entry={m} unit={unit} method={method} meId={me.id} sub={`${monthName(m.month)} · ${m.lifters} lifters`} />

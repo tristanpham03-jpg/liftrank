@@ -48,7 +48,7 @@ export function ProfileHead({ profile, name, isMe, followers }: { profile: Publi
         </div>
       ) : null}
       <div className="flex items-center gap-5">
-        <Avatar name={name} seed={profile.id} path={profile.avatar_path} size={80} />
+        <Avatar name={name} seed={profile.id} path={profile.avatar_path} size={84} className="shadow-[0_0_0_4px_var(--ring),0_14px_22px_-8px_rgba(8,40,62,0.6)] [--ring:#2a3246] [[data-look=light]_&]:[--ring:#fff]" />
         <div className="flex min-w-0 flex-1">
           {profile.can_see_details ? <Stat n={profile.prs.length} label={profile.prs.length === 1 ? "Record" : "Records"} /> : null}
           {followers != null ? <Stat n={followers} label={followers === 1 ? "Follower" : "Followers"} /> : null}

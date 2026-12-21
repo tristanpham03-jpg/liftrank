@@ -56,9 +56,30 @@ function Section({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Train and Progress with Community on: the icy header, then the sheet. */
+function FieldSkeleton({ chart = false }: { chart?: boolean }) {
+  return (
+    <div className="hidden comm:block">
+      <div className="field">
+        <Bone className="mt-3 h-5 w-32" />
+        <Bone className="mt-4 h-[68px] w-56 rounded-[14px]" />
+        <Bone className={cn("mt-6 w-full rounded-[15px]", chart ? "h-[230px]" : "h-[68px]")} />
+      </div>
+      <div className="sheet">
+        <Bone className="h-14 w-full rounded-[18px]" />
+        <div className="mt-5">
+          <Rows n={5} flush />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TrainingSkeleton() {
   return (
     <>
+      <FieldSkeleton />
+      <div className="comm:hidden">
       <div className="mb-5 pt-2">
         <Bone className="h-[34px] w-48 rounded-[10px]" />
         <Bone className="mt-2.5 h-4 w-36" />
@@ -76,8 +97,9 @@ export function TrainingSkeleton() {
         <Bone className="h-5 w-20" />
         <Bone className="h-9 w-20 rounded-[12px]" />
       </div>
-      <Rows n={6} flush />
+      <Rows n={6} />
       <Bone className="mt-4 h-14 w-full rounded-[16px]" />
+      </div>
     </>
   );
 }
@@ -85,9 +107,11 @@ export function TrainingSkeleton() {
 export function ProgressSkeleton() {
   return (
     <>
+      <FieldSkeleton chart />
+      <div className="comm:hidden">
       <Title sub={false} w="w-44" />
       {/* Next workout */}
-      <Card className="flush -mt-4 flex items-center gap-3 px-4 py-3">
+      <Card className="-mt-4 flex items-center gap-3 px-4 py-3">
         <Bone className="size-10 rounded-full" />
         <div className="flex-1">
           <Bone className="h-3 w-16" />
@@ -111,7 +135,7 @@ export function ProgressSkeleton() {
           <Bone className={cn("mt-3 w-full rounded-[10px]", h)} />
         </div>
       ))}
-      <Card className="flush mt-7 p-4">
+      <Card className="mt-7 p-4">
         <Bone className="h-5 w-32" />
         <Bone className="mt-3 h-[200px] w-full rounded-[10px]" />
       </Card>
@@ -121,6 +145,7 @@ export function ProgressSkeleton() {
           <Bone className="mt-4 h-40 w-full rounded-[12px]" />
         </Card>
       </Section>
+      </div>
     </>
   );
 }
@@ -162,7 +187,7 @@ export function FriendsSkeleton() {
 export function ProfileSkeleton() {
   return (
     <>
-      <Card className="flush flex items-center gap-4 p-5 flat:border-0! flat:px-4 flat:pt-2">
+      <Card className="flex items-center gap-4 p-5">
         <Bone className="h-[72px] w-[72px] shrink-0 rounded-full" />
         <div className="flex-1">
           <Bone className="h-7 w-40" />
@@ -171,7 +196,7 @@ export function ProfileSkeleton() {
         </div>
       </Card>
       <Section>
-        <Rows n={3} trailing="value" flush />
+        <Rows n={3} trailing="value" />
       </Section>
     </>
   );
@@ -218,9 +243,9 @@ function CommunitySkeleton() {
     <>
       <Bone className="mb-3 mt-2 h-8 w-56 rounded-[10px]" />
       <Bone className="mb-5 h-5 w-64 rounded-[8px]" />
-      <div className="-mx-4 divide-y divide-line border-y border-line bg-surface md:mx-0 md:rounded-[20px] md:border-x">
+      <div className="space-y-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="space-y-3 p-4">
+          <div key={i} className="glass space-y-3 rounded-[var(--radius-panel)] p-4">
             <div className="flex items-center gap-3">
               <Bone className="h-10 w-10 rounded-full" />
               <Bone className="h-4 w-40 rounded-[6px]" />
@@ -253,7 +278,7 @@ export function skeletonFor(pathname: string) {
 export function PageSkeleton() {
   const pathname = usePathname();
   return (
-    <div aria-busy="true" aria-label="Loading" className="pt-2">
+    <div aria-busy="true" aria-label="Loading" className="pt-2 comm:has-[.field]:pt-0">
       {skeletonFor(pathname)}
     </div>
   );
@@ -282,7 +307,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
         ))}
       </aside>
       <div className="min-w-0">
-        <header aria-hidden className="mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
+        <header aria-hidden className="shell-header mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
           <span className="py-3">
             <Logo />
           </span>

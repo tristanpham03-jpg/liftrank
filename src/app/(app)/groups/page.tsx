@@ -17,11 +17,10 @@ export default async function GroupsPage() {
     <>
       <PageHeader back="/leaderboards"
         title="Groups"
-        subtitle="Private leaderboards for the people you train with."
         action={<Button asChild size="sm"><Link href="/groups/new">New group</Link></Button>}
       />
       {groups.length ? (
-        <ul className="flush glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
+        <ul className="glass rounded-[var(--radius-panel)] divide-y divide-white/[0.06] overflow-hidden">
           {groups.map((g) => (
             <li key={g.id}>
               <Link href={`/groups/${g.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.03]">

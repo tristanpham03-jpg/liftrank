@@ -99,7 +99,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       <div className="min-w-0">
         <OfflineBanner />
         {/* Phones: logo, notifications and your profile, on every page. */}
-        <header className="mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
+        <header className="shell-header mx-auto flex w-full max-w-[600px] items-center justify-between px-4 pt-safe md:hidden">
           <Link href="/progress" aria-label="SBLift home" className="py-3">
             <Logo />
           </Link>
@@ -124,8 +124,8 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       <SessionPill server={session} />
 
       {community ? (
-        // Mobile, Community on: a docked bar. The current tab is simply darker and heavier; nothing else is marked.
-        <nav aria-label="Main" className="mobile-tabs fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[var(--safe-bottom)] md:hidden">
+        // Mobile, Community on: a docked bar. The current tab's icon sits on an icy pill.
+        <nav aria-label="Main" className="mobile-tabs fixed inset-x-0 bottom-0 z-40 bg-surface pb-[var(--safe-bottom)] shadow-[0_-12px_28px_-16px_rgba(8,62,94,0.45)] md:hidden">
           <ul className="mx-auto grid h-[60px] max-w-[600px] grid-cols-4">
             {tabs.map((t) => {
               const active = isActive(pathname, t.match);
@@ -134,13 +134,13 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
                   <Link
                     href={t.href}
                     aria-current={active ? "page" : undefined}
-                    className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] transition-colors", active ? "font-semibold text-fg" : "font-medium text-fg-3")}
+                    className={cn("flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors", active ? "font-semibold text-fg" : "font-medium text-fg-3")}
                   >
-                    <span className="flex h-6 items-center">
+                    <span className={cn("flex h-7 w-14 items-center justify-center rounded-[14px] transition-colors", active && t.href !== profileHref && "bg-accent-fill text-accent-ink")}>
                       {t.href === profileHref ? (
                         <Avatar name={displayName || username} seed={userId} path={avatarPath} size={24} className={active ? "ring-2 ring-fg ring-offset-2 ring-offset-surface" : undefined} />
                       ) : (
-                        <t.icon size={24} strokeWidth={active ? 2.4 : 1.7} aria-hidden />
+                        <t.icon size={22} strokeWidth={active ? 2.3 : 1.8} aria-hidden />
                       )}
                     </span>
                     {t.label}

@@ -10,7 +10,7 @@ export default function NewGroupPage() {
   const [state, action, pending] = useActionState(createGroup, {});
   return (
     <>
-      <PageHeader back="/groups" title="New group" subtitle="Groups are private. People join with an invite link." />
+      <PageHeader back="/groups" title="New group" />
       <form action={action} className="space-y-5" noValidate>
         <div>
           <Label htmlFor="name">Group name</Label>
@@ -23,6 +23,7 @@ export default function NewGroupPage() {
           <FieldError>{state.fieldErrors?.description}</FieldError>
           <Hint>Every lift a member logs as Public shows up on this group’s boards. Members can also share individual lifts with just this group.</Hint>
         </div>
+        <p className="text-sm text-fg-3">Groups are private. People join with an invite link.</p>
         <FormMessage>{state.error}</FormMessage>
         <Button type="submit" size="lg" block disabled={pending}>
           {pending ? "Creating…" : "Create group"}

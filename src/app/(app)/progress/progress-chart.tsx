@@ -23,11 +23,14 @@ export function ProgressChart({
   initial,
   unit,
   today,
+  field = false,
 }: {
   exercises: Exercise[];
   initial: { exerciseId: string; sets: PSet[] };
   unit: WeightUnit;
   today: string;
+  /** Community on: drawn straight on the icy header, the number big and the chart running down to the sheet. */
+  field?: boolean;
 }) {
   const [exerciseId, setExerciseId] = useState(initial.exerciseId);
   const [cache, setCache] = useState<Record<string, PSet[]>>({ [initial.exerciseId]: initial.sets });
@@ -66,7 +69,7 @@ export function ProgressChart({
     cn("h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium", on ? "text-[var(--color-accent-ink)]" : "text-fg-3 hover:text-fg-2");
 
   return (
-    <div className="flush glass-flat rounded-[18px] p-3.5 flat:border-t-0 flat:px-4 flat:pt-0" data-testid="progress-chart">
+    <div className={field ? "flex flex-col" : "glass-flat rounded-[18px] p-3.5"} data-testid="progress-chart">
       <div className="flex items-center gap-2">
         <ExercisePicker
           catalog={exercises}
@@ -77,10 +80,10 @@ export function ProgressChart({
             <button
               type="button"
               aria-label={`Exercise: ${exercise.name}. Change`}
-              className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-[12px] border border-white/10 bg-white/[0.04] px-3 py-1.5 text-left font-semibold"
+              className={cn("flex min-w-0 items-center gap-1.5 text-left", field ? "mr-auto min-h-11 text-[17px] font-bold" : "min-h-10 flex-1 rounded-[12px] border border-white/10 bg-white/[0.04] px-3 py-1.5 font-semibold")}
             >
-              <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{exercise.name}</span>
-              <ChevronDown size={16} className="shrink-0 text-fg-3" aria-hidden />
+              <span className={cn("line-clamp-2 min-w-0 leading-snug", !field && "flex-1")}>{exercise.name}</span>
+              <ChevronDown size={field ? 19 : 16} strokeWidth={field ? 2.6 : 2} className="shrink-0 text-fg-3" aria-hidden />
             </button>
           }
         />
@@ -108,11 +111,11 @@ export function ProgressChart({
         </div>
       ) : null}
 
-      <div className="mt-3" aria-busy={loading || undefined}>
+      <div className={cn("mt-3", field && "[order:2]")} aria-busy={loading || undefined}>
         {!sets ? (
           <p className="py-10 text-center text-sm text-fg-3">{failed ? "Couldn't load this exercise. Try again." : "Loading…"}</p>
         ) : points.length >= 2 ? (
-          <Chart points={points} fmt={fmt} />
+          <Chart points={points} fmt={fmt} field={field} />
         ) : points.length === 1 ? (
           <p className="py-8 text-center text-sm text-fg-2">
             {fmt(points[0].value)} on {shortDay(points[0].date)}. Log it on another day to see a trend{range === "all" ? "" : ", or widen the range"}.
@@ -124,7 +127,7 @@ export function ProgressChart({
         )}
       </div>
 
-      <div className="glide mt-2 flex justify-end gap-1" role="group" aria-label="Range">
+      <div className={cn("glide flex gap-1", field ? "-mx-1 mt-1 [order:1]" : "mt-2 justify-end")} role="group" aria-label="Range">
         <Glider className="rounded-full bg-accent-fill" />
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
           <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)} className={pill(r === range)}>
@@ -140,14 +143,15 @@ export function ProgressChart({
  * The line for one exercise and metric: accent line over a soft fill, the values on the gridlines,
  * the best day marked, and a summary underneath. Touch or hover the chart to read any day.
  */
-function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string }) {
+function Chart({ points, fmt, field }: { points: Point[]; fmt: (v: number) => string; field: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const values = points.map((p) => p.value);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   // A little headroom so the line never sits on the frame.
   const pad = (hi - lo || Math.max(hi, 1)) * 0.12;
-  const min = lo - pad;
+  // On the icy header the area runs on below the line, down to the sheet.
+  const min = lo - (field ? pad * 7 : pad);
   const max = hi + pad;
   const t0 = Date.parse(points[0].date);
   const t1 = Date.parse(points[points.length - 1].date);
@@ -180,8 +184,23 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
     />
   );
 
+  const [amount, ...rest] = fmt(shown.value).split(" ");
+  const since = change === 0 ? "No change" : `${change > 0 ? "+" : "−"}${formatNumber(Math.abs(Math.round(change * 10) / 10))}${pct ? ` (${change > 0 ? "+" : "−"}${Math.abs(pct)}%)` : ""}`;
+
   return (
     <figure>
+      {field ? (
+        <div>
+          <p className="display whitespace-nowrap" style={{ fontSize: amount.length <= 3 ? "clamp(60px, 21vw, 84px)" : amount.length <= 5 ? "clamp(46px, 16vw, 64px)" : "clamp(36px, 12vw, 48px)" }}>
+            {amount}
+            {rest.length ? <span className="ml-2 text-[26px] tracking-normal">{rest.join(" ")}</span> : null}
+          </p>
+          <p className="mt-2 text-[15px] font-medium text-fg-2">
+            {active === null ? null : `${shortDay(shown.date)} · `}
+            {active === 0 ? "First in this range" : <><span className={change > 0 ? "text-success" : change < 0 ? "text-danger" : undefined}>{since}</span> since {shortDay(first.date)}</>}
+          </p>
+        </div>
+      ) : (
       <div className="flex items-end justify-between gap-2 px-0.5">
         <div className="min-w-0">
           <p className="num text-[28px] leading-none text-accent">{fmt(shown.value)}</p>
@@ -189,13 +208,14 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
         </div>
         {active === 0 ? null : (
           <span className={cn("rounded-full px-2 py-0.5 text-[12px] font-semibold tabular", change > 0 ? "bg-success/10 text-success" : change < 0 ? "bg-danger/10 text-danger" : "bg-white/[0.06] text-fg-3")}>
-            {change === 0 ? "No change" : `${change > 0 ? "+" : "−"}${formatNumber(Math.abs(Math.round(change * 10) / 10))}${pct ? ` (${change > 0 ? "+" : "−"}${Math.abs(pct)}%)` : ""}`} since {shortDay(first.date)}
+            {since} since {shortDay(first.date)}
           </span>
         )}
       </div>
+      )}
 
       <div
-        className="relative mt-3 ml-10 mr-1.5 h-[168px] touch-pan-y select-none"
+        className={cn("relative touch-pan-y select-none", field ? "-ml-4 mr-3 mt-5 h-[210px]" : "ml-10 mr-1.5 mt-3 h-[168px]")}
         onPointerDown={pick}
         onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons ? pick(e) : undefined)}
         onPointerLeave={() => setActive(null)}
@@ -203,11 +223,19 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
         role="img"
         aria-label={`From ${fmt(first.value)} on ${shortDay(first.date)} to ${fmt(points[lastI].value)} on ${shortDay(points[lastI].date)}; best ${fmt(hi)} on ${shortDay(points[bestI].date)}`}
       >
-        {ticks.map((v) => (
+        {field ? null : ticks.map((v) => (
           <div key={v} aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/[0.08]" style={{ top: `${fy(v) * 100}%` }}>
             <span className="absolute right-full mr-2 -translate-y-1/2 whitespace-nowrap text-[11px] text-fg-3 tabular">{fmt(v).split(" ")[0]}</span>
           </div>
         ))}
+        {field ? (
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-0 -right-7"
+            // The fill carries on past the last day to the edge (28px); the line stops at the day itself.
+            style={{ background: "var(--field-area)", clipPath: `polygon(0 100%, ${points.map((p) => `calc((100% - 28px) * ${fx(p.date).toFixed(4)}) ${(fy(p.value) * 100).toFixed(2)}%`).join(", ")}, 100% ${(fy(points[lastI].value) * 100).toFixed(2)}%, 100% 100%)` }}
+          />
+        ) : null}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
           <defs>
             <linearGradient id="progress-fill" x1="0" y1="0" x2="0" y2="1">
@@ -215,12 +243,12 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
               <stop offset="1" stopColor="var(--color-accent)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <polygon points={`${fx(first.date) * W},${H} ${line} ${fx(points[lastI].date) * W},${H}`} fill="url(#progress-fill)" />
-          <polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {field ? null : <polygon points={`${fx(first.date) * W},${H} ${line} ${fx(points[lastI].date) * W},${H}`} fill="url(#progress-fill)" />}
+          <polyline points={line} fill="none" stroke="var(--color-accent)" strokeWidth={field ? 4 : 2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
-        {points.length <= 40 ? points.map((p, i) => (i === bestI || i === lastI ? null : <span key={p.date}>{dot(i, "size-[5px] bg-accent/60")}</span>)) : null}
+        {!field && points.length <= 40 ? points.map((p, i) => (i === bestI || i === lastI ? null : <span key={p.date}>{dot(i, "size-[5px] bg-accent/60")}</span>)) : null}
         {bestI !== lastI ? dot(bestI, "size-[11px] border-2 border-accent bg-[var(--color-bg)]") : null}
-        {dot(lastI, "size-[11px] bg-accent ring-4 ring-accent/20")}
+        {dot(lastI, field ? "size-[18px] border-4 border-accent bg-[#fff]" : "size-[11px] bg-accent ring-4 ring-accent/20")}
         {bestI !== lastI ? (
         <span
             aria-hidden
@@ -237,12 +265,12 @@ function Chart({ points, fmt }: { points: Point[]; fmt: (v: number) => string })
           </>
         ) : null}
       </div>
-      <figcaption className="mt-1.5 ml-10 mr-1.5 flex justify-between text-[12px] text-fg-3 tabular">
+      <figcaption className={cn("flex justify-between text-[12px] tabular", field ? "relative -mt-12 mr-3 pr-2 font-semibold text-fg" : "ml-10 mr-1.5 mt-1.5 text-fg-3")}>
         <span>{shortDay(first.date)}</span>
         <span>{shortDay(points[lastI].date)}</span>
       </figcaption>
 
-      <dl className="mt-3 grid grid-cols-3 divide-x divide-white/[0.08] rounded-[14px] bg-accent/[0.07] py-2.5 text-center">
+      <dl className={cn("grid grid-cols-3 text-center", field ? "sr-only" : "mt-3 divide-x divide-white/[0.08] rounded-[14px] bg-accent/[0.07] py-2.5")}>
         <div>
           <dt className="text-[11px] text-fg-3">Best</dt>
           <dd className="num text-[15px] text-fg">{fmt(hi)}</dd>

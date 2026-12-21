@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
-import { PlateIcon } from "@/components/community/plate-bar";
+import { Trash2, ThumbsUp } from "lucide-react";
 import { timeAgo } from "@/components/feed/feed";
 import { ReportButton } from "@/components/report-button";
 import { Avatar } from "@/components/ui/avatar";
@@ -130,7 +129,7 @@ function CommentRow({ c, postId, postMine, canReply, isReply }: { c: Comment; po
             <span className="ml-1.5 text-fg-3">{timeAgo(c.created_at)}</span>
             {c.helpful ? (
               <span className="ml-2 inline-flex items-center gap-1 align-[-1px] text-[13px] font-semibold text-accent">
-                <PlateIcon /> <span>Helpful</span>
+                <ThumbsUp size={13} strokeWidth={2.4} aria-hidden /> <span>Helpful</span>
               </span>
             ) : null}
           </p>

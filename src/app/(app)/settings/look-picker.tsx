@@ -23,7 +23,7 @@ export function LookPicker() {
     syncStatusBar(l);
   };
   return (
-    <section className="flush glass mt-6 rounded-[var(--radius-panel)] p-5 flat:px-4" aria-labelledby="look-heading">
+    <section className="glass mt-6 rounded-[var(--radius-panel)] p-5" aria-labelledby="look-heading">
       <h2 id="look-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
         Appearance
       </h2>

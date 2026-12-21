@@ -32,9 +32,9 @@ export default async function SessionsPage() {
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <PageHeader back="/training" title="Sessions" subtitle="Completed training sessions · only you can see this" />
+      <PageHeader back="/training" title="Sessions" />
       {sessions.length ? (
-        <ul className="flush glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
+        <ul className="glass-flat divide-y divide-white/[0.06] overflow-hidden rounded-[18px]">
           {sessions.map((s) => {
             const sets = (s.result as { sets?: number } | null)?.sets ?? 0;
             const hasNotes = Boolean(s.notes) || Object.keys((s.exercise_notes as object) ?? {}).length > 0;

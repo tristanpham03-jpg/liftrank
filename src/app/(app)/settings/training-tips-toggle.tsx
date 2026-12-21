@@ -10,7 +10,7 @@ export function TrainingTipsToggle({ initial }: { initial: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
   return (
-    <section className="flush glass rounded-[var(--radius-panel)] p-5 flat:px-4" aria-labelledby="tips-heading">
+    <section className="glass rounded-[var(--radius-panel)] p-5" aria-labelledby="tips-heading">
       <h2 id="tips-heading" className="text-[17px] font-semibold tracking-[-0.01em]">
         Training
       </h2>

@@ -15,13 +15,14 @@ import { GlassCard } from "@/components/ui/glass";
 import { EmptyState, SectionTitle } from "@/components/ui/misc";
 import { requireProfile, rpc } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
-import { formatEstimatedMax, formatLift } from "@/lib/scoring";
+import { estimatedMax, formatEstimatedMax, formatLift } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedItem, HomeBoard, HomeData, PublicProfile } from "@/lib/types";
+import { Trend } from "@/components/lifts/trend";
 import { ProfileHead } from "./profile-head";
 import { communitySource } from "@/lib/community/source";
 import { ProfileActions } from "./profile-actions";
-import { formatDate } from "@/lib/dates";
+import { dayKey, formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { getTimeZone } from "@/lib/timezone";
 
@@ -84,6 +85,27 @@ export default async function ProfilePage({
     if (!cur || b.rank < cur.rank || (b.rank === cur.rank && b.total > cur.total)) standing.set(b.exercise_id, b);
   }
   const tz = await getTimeZone();
+  // Community on, your own profile: how the top record got there (best estimate per day, the numbers its history page draws).
+  let topTrend: number[] = [];
+  if (communityEnabled() && isMe && topRecord) {
+    const method = topRecord.ranking_method;
+    const { data } = await supabase
+      .from("lifts")
+      .select("score, performed_at")
+      .eq("user_id", me.id)
+      .eq("exercise_id", topRecord.exercise_id)
+      .eq("is_ranked", true)
+      .is("invalidated_at", null)
+      .not("score", "is", null)
+      .order("performed_at", { ascending: false })
+      .limit(200);
+    const perDay = new Map<string, number>();
+    for (const l of (data ?? []).reverse()) {
+      const day = dayKey(l.performed_at as string, tz);
+      perDay.set(day, Math.max(perDay.get(day) ?? 0, Number(l.score)));
+    }
+    topTrend = [...perDay.values()].map((v) => (method === "max_reps" ? v : (estimatedMax(v, method, unit) ?? 0)));
+  }
   const prDate = (d: string) => formatDate(d, tz);
   // Your own records open that exercise's history (best set, trend, every set); others' open the lift.
   const recordHref = (r: { lift_id: string; exercise_slug: string }) =>
@@ -182,7 +204,7 @@ export default async function ProfilePage({
       {profile.titles?.length ? (
         <section className="mb-8" aria-label="Titles">
           <SectionTitle>Titles</SectionTitle>
-          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {profile.titles.map((t) => (
               <li key={t.board_key} className="flex items-center gap-3 px-4 py-3">
                 <Crown size={18} className="shrink-0 text-silver" aria-hidden />
@@ -234,9 +256,6 @@ export default async function ProfilePage({
         >
           Records
         </SectionTitle>
-        {isMe && topRecord ? (
-          <p className="-mt-1 mb-2.5 px-1 flat:px-0 text-[13px] text-fg-3">Tap a record to see your history for that exercise.</p>
-        ) : null}
         {!profile.can_see_details ? (
           <EmptyState
             title={`${name}'s records aren’t visible to you.`}
@@ -245,9 +264,9 @@ export default async function ProfilePage({
         ) : topRecord ? (
           <>
             {/* The best record, big; the rest as a case of tiles. Your own show where each one stands among friends. */}
-            <GlassCard glow as="article" className="flush animate-rise">
-              <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5 flat:px-4">
-                <RecordMark className="pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
+            <GlassCard glow as="article" className="animate-rise">
+              <Link href={recordHref(topRecord)} className="relative block overflow-hidden p-5">
+                <RecordMark className="comm:hidden pointer-events-none absolute -right-3 -top-2 h-28 text-accent/[0.09]" />
                 <div className="relative flex items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-accent-fill px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-accent-ink">
                     <Crown size={12} aria-hidden />
@@ -264,21 +283,26 @@ export default async function ProfilePage({
                   ) : null}
                   {standing.get(topRecord.exercise_id) ? <RankChip board={standing.get(topRecord.exercise_id)!} /> : null}
                 </div>
+                {topTrend.length >= 2 ? (
+                  <div className="relative mt-4">
+                    <Trend points={topTrend} />
+                  </div>
+                ) : null}
               </Link>
             </GlassCard>
             {otherRecords.length ? (
-              <ul className="mt-2.5 grid grid-cols-2 gap-2.5 flat:-mx-4 flat:mt-0 flat:gap-0" data-testid="record-tiles">
+              <ul className="mt-2.5 grid grid-cols-2 gap-2.5" data-testid="record-tiles">
                 {otherRecords.map((pr, i) => {
                   const e1rm = formatEstimatedMax(pr.score, pr.ranking_method, unit);
                   const board = standing.get(pr.exercise_id);
                   return (
-                    <li key={pr.exercise_id} className="animate-rise flat:border-b flat:border-line flat:odd:border-r flat:last:odd:col-span-2 flat:last:odd:border-r-0" style={{ animationDelay: `${Math.min(i, 8) * 40 + 60}ms` }}>
+                    <li key={pr.exercise_id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 40 + 60}ms` }}>
                       <Link
                         href={recordHref(pr)}
-                        className="glass-flat relative flex h-full min-h-[128px] flex-col overflow-hidden rounded-[18px] p-3.5 flat:rounded-none flat:border-0 flat:p-4 transition-colors hover:bg-white/[0.04]"
+                        className="glass-flat relative flex h-full min-h-[128px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-colors hover:bg-white/[0.04]"
                       >
                         {/* A thin plate-colored edge: records read as a set, not a list. */}
-                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40 flat:hidden" />
+                        <span aria-hidden className="absolute inset-x-3.5 top-0 h-[2px] rounded-b-full bg-accent/40 comm:hidden" />
                         <span className="flex items-start gap-1.5">
                           <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-fg-2">{pr.exercise_name}</span>
                           {pr.verification_status === "verified" ? <BadgeCheck size={15} className="mt-0.5 shrink-0 text-silver" aria-label="Verified" /> : null}
@@ -316,7 +340,7 @@ export default async function ProfilePage({
       {isMe && highlights.length ? (
         <section className="mb-8">
           <SectionTitle>Rankings</SectionTitle>
-          <ul className="flush glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
+          <ul className="glass-flat rounded-[18px] divide-y divide-white/[0.06] overflow-hidden">
             {highlights.map((b) => (
               <li
                 key={`${b.exercise_id}${b.group_id}`}

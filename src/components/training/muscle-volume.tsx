@@ -38,7 +38,7 @@ export function MuscleVolume({ weeks, soFar, className }: { weeks: WeekVolume[];
           </p>
           <p className="text-[12px] text-fg-3">Week of {shortDay(week.start)}</p>
         </div>
-        <div role="radiogroup" aria-label="Week" className="glide flex shrink-0 rounded-full border border-white/10 p-0.5 text-[12px] font-medium">
+        <div role="radiogroup" aria-label="Week" className="glide groove flex shrink-0 rounded-full border border-white/10 p-0.5 text-[12px] font-medium">
           <Glider className="rounded-full bg-white/[0.12]" />
           {(["This week", "Last week"] as const).map((label, b) => (
             <button

@@ -2,6 +2,20 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Depth: icy header on Train and Progress, raised cards elsewhere (staging only, behind COMMUNITY_ENABLED)
+
+- **Owner's pick from two mock-ups:** Train and Progress use the solid icy header with a white sheet over it; the workout screen and Profile use raised cards. The raised icy button is used on both. Community, Friends, Groups, Boards and Settings were never drawn; they got the raised cards too.
+- **How it works (`globals.css`, "Depth"):** `.field` (header, with its own colours so anything on it stays readable) and `.sheet`. `comm:` = Community on. `flat:` and `.flush` now only apply inside `.sheet`; every other page is back to cards. This replaces the edge-to-edge lists described below.
+- **Train:** day name in Archivo (wide), last seven days with the trained ones raised, Start first on the sheet. Sessions, My exercises and Change split are rows at the end.
+- **Progress:** the exercise chart is the header (same picker, metrics, sides, ranges, scrubbing). "Welcome" only shows before the first workout.
+- **Workout:** progress bar, pressed-in fields, and the rest timer as a dark bar showing how much rest is left. Start time is no longer shown here.
+- **Profile:** your own top record shows its trend, from your lifts.
+- **Removed (Community on):** the barbell and plate graphics (`plate-bar.tsx`, the logo's symbol, the record mark). The app icon still uses the plate.
+- **Filler lines under page titles are gone. Not behind the flag:** this copy change reaches production when merged. "Groups are private…" moved next to the Create button.
+- **Tests:** staging, Community on: AB, AD, B, D, E, G, H, I, M, N, Q, U, W. Community off: AB, M, O, P, Q, T, U, X, Z. M, Q and U now know both tab bars. No sideways scroll at 390 or 320 px.
+- **Known bug, not from this change (saving code untouched):** Flow W fails about one run in five. If the page reloads while an autosave is still in flight, the server's version moves past the device copy's `base`, so `ActiveSession` drops the newer unsynced copy and the last edit is lost.
+- **Not checked:** a real iPhone.
+
 ## 2026-12-21 One colour (icy blue), and Friends, Groups, Boards, Settings in the new look (staging only)
 
 - **One colour for the app:** the colour picker in Settings is gone (owner's decision); Light / Dark stays. A colour someone saved before is ignored.

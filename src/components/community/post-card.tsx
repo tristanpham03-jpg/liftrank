@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import { audienceLabel, categoryLabel } from "@/lib/community/rules";
 import type { Audience, Post } from "@/lib/community/types";
-import { PlateBar } from "./plate-bar";
+import { HelpfulCount } from "./helpful";
 import { PostPhotos } from "./post-photos";
 
 export function FixturesBanner() {
@@ -17,9 +17,9 @@ export function FixturesBanner() {
   );
 }
 
-/** Community pages run edge to edge on phones; from tablet width they're one rounded sheet. */
+/** A Community card. */
 export function Sheet({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("-mx-4 border-y border-line bg-surface md:mx-0 md:overflow-hidden md:rounded-[20px] md:border-x", className)} {...props} />;
+  return <div className={cn("glass overflow-hidden rounded-[var(--radius-panel)]", className)} {...props} />;
 }
 
 export const AUDIENCE_ICONS: Record<Audience, typeof Globe> = { community: Globe, followers: Rss, friends: UsersRound };
@@ -78,7 +78,7 @@ export function PostCard({ post }: { post: Post }) {
           {post.comments_enabled ? post.comment_count : "Off"}
           <span className="sr-only">{post.comments_enabled ? (post.comment_count === 1 ? " comment" : " comments") : " comments off"}</span>
         </span>
-        <PlateBar count={post.helpful_count} />
+        <HelpfulCount count={post.helpful_count} />
       </div>
     </article>
   );
@@ -86,15 +86,17 @@ export function PostCard({ post }: { post: Post }) {
 
 export function PostList({ posts }: { posts: Post[] }) {
   return (
-    <Sheet className="divide-y divide-line">
+    <div className="space-y-3">
       {posts.map((p) => (
-        <PostCard key={p.id} post={p} />
+        <Sheet key={p.id}>
+          <PostCard post={p} />
+        </Sheet>
       ))}
-    </Sheet>
+    </div>
   );
 }
 
-/** Nothing to show: said on the same sheet a post would sit on. */
+/** Nothing to show: said on the same card a post would sit on. */
 export function EmptySheet({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {
   return (
     <Sheet className="px-8 py-14 text-center">
