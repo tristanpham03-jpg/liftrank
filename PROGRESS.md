@@ -7,6 +7,8 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Bug (older than the redesign, also in production's code):** edit, autosave leaves, edit again, reload before the response arrives. The server was then one version ahead of the device's copy, so the newer device copy was dropped and the screen said "Saved". This was the occasional Flow W failure after `page.reload()`.
 - **Fix, no schema change:** every edit stamps the draft with `edit: { by, n }` (which open logger, and its count). On load, `restoreLocal` in `lib/session.ts` keeps the device's copy when the server's copy is an earlier edit from the same logger. If another device saved last, the server's copy still wins. Drafts without a stamp behave as before.
 - **Tests:** unit tests for `restoreLocal`; Flow W2 (save landed, response never arrived, reload) and W3 (another device saved in between).
+- **Checks:** typecheck, lint, 161 unit tests; on staging Flow W 10/10, W2 and W3 5/5 each, M and M2 5/5 each. W2 fails on the old code (expected 9, got 8).
+- **Still open:** when a save conflicts, `saveDraft` retries and overwrites, so a delayed save from a closed page can replace another device's newer one unseen. The "Updated from another device" message can also show after this device's own slow save. Checking the `edit` stamp there would likely fix both.
 - **Staging script in a fresh worktree** needs `.env.staging.local`, `supabase/.temp/project-ref` (the guard compares against it) and an `.env.local`, which can be empty: `hostedAdmin()` gives up without the file.
 
 ## 2026-12-21 Depth: icy header on Train and Progress, raised cards elsewhere (staging only, behind COMMUNITY_ENABLED)
