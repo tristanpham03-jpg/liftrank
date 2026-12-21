@@ -8,6 +8,8 @@ const PROTECTED = [
   "/home", "/progress", "/leaderboards", "/lift", "/lifts", "/profile", "/u", "/groups",
   "/friends", "/notifications", "/settings", "/onboarding", "/activity", "/moderation", "/training",
 ];
+// Community routes exist only with COMMUNITY_ENABLED=1; with it off they stay plain 404s, exactly as before.
+if (process.env.COMMUNITY_ENABLED === "1") PROTECTED.push("/community");
 const AUTH_PAGES = ["/login", "/signup"];
 
 function matches(pathname: string, prefixes: string[]) {
@@ -19,6 +21,11 @@ export async function proxy(request: NextRequest) {
   // Dev-only pages (e.g. /dev/break-ui) don't exist in production: a real 404, decided before any page streams.
   if (request.nextUrl.pathname.startsWith("/dev") && process.env.NODE_ENV === "production" && process.env.LR_DEV_ROUTES !== "1") {
     return new NextResponse("Not found", { status: 404 });
+  }
+  // Community off (the default): its routes don't exist. Rewritten to a path with no route, so the visitor gets the
+  // app's own not-found page with a 404, exactly as before these routes were added.
+  if (process.env.COMMUNITY_ENABLED !== "1" && matches(request.nextUrl.pathname, ["/community"])) {
+    return NextResponse.rewrite(new URL("/_community-disabled", request.url));
   }
   const config = supabaseConfig();
   if (!config) return NextResponse.next({ request });

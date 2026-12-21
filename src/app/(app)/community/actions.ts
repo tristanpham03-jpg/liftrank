@@ -1,0 +1,90 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { communitySource } from "@/lib/community/source";
+import { AppError, GENERIC_ERROR, friendlyError } from "@/lib/errors";
+import { postError } from "@/lib/community/rules";
+import type { ActionResult } from "@/lib/types";
+
+async function run<T = undefined>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    const data = await fn();
+    revalidatePath("/community", "layout");
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: e instanceof AppError ? e.message : GENERIC_ERROR };
+  }
+}
+
+const uuid = z.uuid();
+const newPost = z.object({
+  clientId: uuid,
+  body: z.string().max(4000),
+  category: z.enum(["form_check", "physique", "question"]).nullable(),
+  audience: z.enum(["community", "followers", "friends"]),
+  commentsEnabled: z.boolean(),
+  confirmBroad: z.boolean(),
+});
+
+export type ComposerState = { error?: string } | null;
+
+export async function createPostAction(_prev: ComposerState, form: FormData): Promise<ComposerState> {
+  const parsed = newPost.safeParse({
+    clientId: form.get("clientId"),
+    body: String(form.get("body") ?? ""),
+    category: (form.get("category") as string) || null,
+    audience: form.get("audience"),
+    commentsEnabled: form.get("comments") === "on",
+    confirmBroad: form.get("confirmBroad") === "on",
+  });
+  if (!parsed.success) return { error: GENERIC_ERROR };
+  const input = parsed.data;
+  const local = postError(input.body, input.category, input.audience, input.confirmBroad);
+  if (local) return { error: friendlyError({ message: local }) };
+  let id: string;
+  try {
+    id = await (await communitySource()).createPost(input);
+  } catch (e) {
+    return { error: e instanceof AppError ? e.message : GENERIC_ERROR };
+  }
+  revalidatePath("/community", "layout");
+  redirect(`/community/p/${id}`);
+}
+
+export async function deletePostAction(postId: string) {
+  const r = await run(async () => (await communitySource()).deletePost(uuid.parse(postId)));
+  if (r.ok) redirect("/community");
+  return r;
+}
+
+export async function addCommentAction(postId: string, body: string, parentId: string | null) {
+  return run(async () => {
+    await (await communitySource()).addComment(uuid.parse(postId), body.slice(0, 2000), parentId ? uuid.parse(parentId) : null);
+  });
+}
+
+export async function deleteCommentAction(commentId: string) {
+  return run(async () => (await communitySource()).deleteComment(uuid.parse(commentId)));
+}
+
+export async function setHelpfulAction(commentId: string, helpful: boolean) {
+  return run(async () => (await communitySource()).setHelpful(uuid.parse(commentId), helpful));
+}
+
+export async function followAction(username: string, follow: boolean) {
+  return run(async () => {
+    const s = await communitySource();
+    const name = z.string().regex(/^[a-z0-9_]{3,20}$/).parse(username);
+    await (follow ? s.follow(name) : s.unfollow(name));
+  });
+}
+
+export async function reportAction(type: "post" | "comment", id: string, category: string, details: string) {
+  return run(async () => {
+    const t = z.enum(["post", "comment"]).parse(type);
+    const c = z.enum(["spam", "harassment", "inappropriate", "other"]).parse(category);
+    await (await communitySource()).report(t, uuid.parse(id), c, details.slice(0, 500));
+  });
+}

@@ -192,7 +192,7 @@ Read on the official pages on 2026-12-19. Confirm again when you sign up; anythi
   - sends only to members of the project's organization; other addresses fail with "Email address not authorized";
   - 2 emails an hour;
   - not meant for production ([SMTP](https://supabase.com/docs/guides/auth/auth-smtp)).
-  - That's fine for staging. Test accounts there need "Confirm email" off, or team addresses.
+  - That's fine for staging: test accounts are created already confirmed with the staging secret key, so no email is sent.
 - **R2:**
   - free each month: 10 GB-month Standard storage, 1M Class A and 10M Class B operations; no egress fees ([R2 pricing](https://developers.cloudflare.com/r2/pricing/)).
   - **Standard storage rises from $0.015 to $0.0185 per GB-month** on 2027-01-01 for new subscriptions and 2027-03-15 for existing ones.
@@ -205,69 +205,78 @@ Read on the official pages on 2026-12-19. Confirm again when you sign up; anythi
 
 Milestone 1 needs only the Supabase project and Vercel preview (no R2).
 
-**1. Supabase staging project (needed for Milestone 1)**
-- Create a new project in the Supabase dashboard on the Free plan. If that would exceed 2 active free projects, stop: it would require a paid plan, which needs your approval.
-- Region: same as production.
-- **Authentication → Sign In / Providers:**
-  - Email on, Google off.
-  - "Confirm email" may be off on staging only, so `scripts/e2e-supabase.sh` can create test accounts.
-- **Authentication → URL Configuration:**
-  - Site URL = the staging preview URL.
-  - Redirects: that URL's `/auth/confirm`, plus `http://localhost:3000/**` and `http://127.0.0.1:3210/**`.
-- **Email:** leave the built-in sender (team addresses only, 2 an hour; see above). Don't copy production's SMTP credentials.
-- **Migrations:**
-  - I apply all existing migrations with the CLI pointed at staging by connection string (`--db-url`).
-  - **This repo's CLI is linked to production** (`supabase/.temp/project-ref`), so a plain `npx supabase db push` targets production. Don't relink.
-- **Keys:** keep the staging keys in a local `.env.staging.local` (ignored by `.env*` in `.gitignore`) and in Vercel. Never paste them into chat.
+**1. Supabase staging project (you create it; needed for Milestone 1)**
+- New project on the Free plan, same region as production. If it would exceed 2 active free projects, stop: a paid plan needs your approval.
+- **Authentication:** Email on, Google off, **"Confirm email" on, as in production.** Automated tests don't need it off (they create confirmed accounts with the staging secret key and send no email).
+- **URL Configuration:** Site URL = the `community` preview URL. Redirects: its `/auth/confirm`, `http://localhost:3000/**`, `http://127.0.0.1:3212/**`.
+- **Email:** the built-in sender; don't copy production's SMTP credentials.
+- **Keys:** in `.env.staging.local` (ignored by git), and in the Vercel Preview scope. Never in chat. The file holds:
+  - the staging `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`;
+  - `SBLIFT_STAGING_REF` (the staging project ref);
+  - `STAGING_DB_URL` (from Connect → session pooler).
 
-**2. Vercel preview (needed for Milestone 1)**
-- Same project.
-- Create a branch `community`.
-- **Settings → Environment Variables:** Preview, scoped to branch `community`:
-  - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`, all for staging;
-  - `NEXT_PUBLIC_SITE_URL` = the branch preview URL;
+**2. Bootstrap the schema and seed data (I do this, after your approval)**
+- `npx supabase db push --db-url "$STAGING_DB_URL"`, run only after `node scripts/staging-guard.mjs` passes. This applies the 28 existing migrations in order.
+  - The migrations already contain everything the app needs: the exercise catalog, plans and storage buckets.
+  - There's no seed file.
+  - **No production rows are copied**: people, lifts, workouts, gyms and media stay in production. Test accounts and their data are created by the tests on staging.
+- Then `supabase migration list --db-url "$STAGING_DB_URL"` should match the repo.
+- The Milestone 1 SQL isn't applied at this step. It's tested in a rolled-back transaction (step 6) first.
+
+**3. Vercel preview (you set it up, with me reading along)**
+- Create a branch `community`. On the **Preview** scope for that branch, set:
+  - the staging `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`;
+  - `NEXT_PUBLIC_SITE_URL` = the preview URL;
   - `COMMUNITY_ENABLED=1`;
-  - `CRON_SECRET`, a new value.
-- Don't set R2 variables yet.
-- **Settings → Deployment Protection:** Vercel Authentication on for previews. Check it's actually enforced by opening the preview in a signed-out browser.
-- Vercel Cron calls the production deployment, so the daily job shouldn't run against staging (*implied*; the new `CRON_SECRET` is the backstop).
+  - a new `CRON_SECRET`.
+- **Audit inherited variables** (Settings → Environment Variables, check each variable's environments). A production variable that also applies to Preview reaches the staging preview unless overridden.
+  - The variables to check: every service connection the code reads.
+    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY`;
+    - `SUPABASE_SECRET_KEY`, and the fallback `SUPABASE_SERVICE_ROLE_KEY`;
+    - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`;
+    - `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`, `APPLE_TEAM_ID`.
+  - **For each one, the preview must get a staging value, an empty override, or nothing.**
+  - **R2 matters most:** if the production `R2_*` variables apply to Preview, the staging preview would read and write the production bucket. Override them with empty values on the `community` branch until the staging bucket exists.
+  - Removing Preview from a production variable's scope is a production configuration change. I'll list what I'd change and wait for your approval.
+- **Verify protection, don't assume it.** Open the preview URL signed out (`curl -I`). Pass = a Vercel login challenge or 401, never the app. Repeat for the branch alias URL.
+- **Verify scheduled jobs, don't assume them.** After the preview has existed for over 24 hours:
+  - Vercel's Cron Jobs view lists only production;
+  - the preview's logs show no `/api/cron/daily` request;
+  - the staging database has no rows from the daily job.
+  - Until then, the preview's own `CRON_SECRET` is the backstop.
 
-**3. Cloudflare R2 (only from the photos milestone)**
-- A new bucket, `sblift-staging`.
-- A new API token scoped to that bucket only (Object Read & Write).
-- CORS copied from production, with the preview URL as origin.
-- Add the four `R2_*` variables to the `community` Preview scope.
-- Leave the production bucket and token untouched.
+**4. Storage (only from the photos milestone)**
+- Bucket `sblift-staging` and a token scoped to it only.
+- **CORS for the staging origins only:** the `community` preview URL, the branch alias, `http://localhost:3000` and `http://127.0.0.1:3212`. Copy the methods and headers from production's rules. Never add staging origins to the production bucket.
+- `R2_*` variables go on the `community` Preview scope. Check the staging token is refused by the production bucket.
 
-**4. Isolation checks (I run these, read-only, before any test)**
-- The preview's client bundle and `/auth/v1/settings` resolve to the staging project, not production. I compare host names only and don't print keys.
-- Production's environment variables are unchanged: Vercel shows each variable's scope.
-- A probe account created on staging can't sign in on production, and vice versa.
-- `supabase migration list --db-url <staging>` matches the repo, and production's migration list is unchanged afterwards.
-- From R2 on: the staging token is refused by the production bucket.
-- The preview URL needs a Vercel login when signed out.
+**5. Auth-flow validation is separate from automated tests**
+- Automated flows create confirmed accounts directly, so a passing run says nothing about sign-up emails, confirmation links, resend or password reset. Those stay untested until their own pass.
+- That pass is manual, on the preview, with "Confirm email" on.
+  - Built-in email only reaches addresses in your Supabase organization, at 2 an hour, so use team addresses or wait for the chosen SMTP provider.
+  - It follows the onboarding checklist from `af741c4` (PROGRESS.md).
+- It's reported separately, and it doesn't stand in for the production check after the onboarding deploy.
 
-## What I can prepare locally while staging is set up
+**6. Isolation checks, then tests (I run these)**
+- `node scripts/staging-guard.mjs` with `.env.staging.local`. It refuses unless the target is the allow-listed staging project and differs from every production ref on this machine. That means the CLI link file, `.env.local`, and `SBLIFT_PRODUCTION_REF`.
+- The preview's client bundle names the staging host. I compare host names only and don't print keys.
+- `node --env-file=.env.staging.local scripts/staging-sql-test.mjs` runs Milestone 1 SQL plus its test in one transaction, then rolls back.
+- With your approval: copy `milestone1.sql` into `supabase/migrations/` and apply it to staging with `--db-url`. From then on, plain `npx supabase db push` is off-limits on that branch.
+- `bash scripts/e2e-staging.sh` runs Flow AD, plus any existing flows named on the command line. Every service variable it doesn't get from the staging file is blanked, so nothing falls back to `.env.local`.
+- Test-account cleanup (`scripts/cleanup-test-users.mjs`) is run only after the guard passes with the same environment.
 
-None of this needs staging, production or approval:
-- **Finish Migration A's unfinished bodies:**
-  - `submit_report` for posts and comments;
-  - `mod_reports` rendering;
-  - `mod_resolve_reports` (`remove_post`, `remove_comment`);
-  - `my_followers`.
-  - Then write Milestone 1's subset as a ready migration file **outside `supabase/migrations/`** (in `docs/community-v1/`). It's copied into `supabase/migrations/` only at the moment it's applied to staging.
-  - From then on, while a community migration sits in that folder, a plain `npx supabase db push` is forbidden on that branch, because it would target production. Staging is applied only with `--db-url`.
-- **SQL tests** in `tests/sql/` and the security-probe cases (viewer × audience × block × privacy change × direct table reads). They can't run here, since there's no local Postgres, so they're marked not run until staging.
-- **The `COMMUNITY_ENABLED` flag and new tab bar**, with the flag off by default, so the app is identical. Typecheck, lint, unit tests and the existing Playwright flows can run locally against today's behaviour.
-- **Pure helpers with unit tests:**
-  - audience defaults (text → Community, media → Friends);
-  - the physique confirmation rule;
-  - audience explainer copy ("Followers are anyone who follows your public profile; they aren't approved");
-  - feed paging cursors.
-- **Composer, feed, post and comment components**, rendered against fixture data in the local dev server (no database writes).
-- **Playwright specs for Milestone 1**, skipped unless the staging base URL is set.
-- **Seed script** for staging volume (`UNVERIFIED(perf)`), to run there only.
+## Prepared locally (2026-12-19)
 
+- **SQL:** [`milestone1.sql`](milestone1.sql) is complete, with no `UNFINISHED` sections. [`milestone1.test.sql`](milestone1.test.sql) covers direct-write refusal, the audience × viewer × block matrix (functions, direct table reads, feeds), dormant follows, comments, reports and moderation, account deletion, grants and `search_path`. Both ran on staging on 2026-12-21 and passed; `milestone1.sql` is applied there (see PROGRESS.md).
+- **App, behind `COMMUNITY_ENABLED`:**
+  - tab bar (Train · Progress · Community · Profile);
+  - `/community` (Following | Community feeds);
+  - `/community/new` (composer);
+  - `/community/p/[id]` (post, comments, replies, Helpful, report, delete);
+  - `/community/u/[username]` (posts, follow);
+  - Community notifications.
+  - `COMMUNITY_FIXTURES=1` swaps in labelled in-memory fixtures. `/dev/community` previews the screens without sign-in (dev builds only).
+- **Guards:** `scripts/staging-guard.mjs`, `scripts/staging-sql-test.mjs`, `scripts/e2e-staging.sh`, and Flow AD (`tests/e2e/flow-ad-community.spec.ts`), which skips unless the guard accepts the target.
 
 ## Launch dependencies (public)
 

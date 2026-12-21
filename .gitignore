@@ -63,3 +63,7 @@ AGENTS.md
 LIFTRANK_BUILD_PROMPT.md
 /.e2e-r2.log
 design-previews/
+
+# Community staging runs
+/.next-staging/
+/.e2e-staging-server.log

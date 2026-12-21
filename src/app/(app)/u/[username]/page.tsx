@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Clapperboard, Crown, MapPin, Settings } from "lucide-react";
 import { recordingsEnabled } from "@/lib/recordings/r2";
+import { communityEnabled } from "@/lib/community/flag";
 import { Feed } from "@/components/feed/feed";
 import { ShareButton } from "@/components/share-button";
 import { ReportButton } from "@/components/report-button";
@@ -154,6 +155,12 @@ export default async function ProfilePage({
           </header>
 
           {profile.bio ? <p className="mt-4 text-fg-2">{profile.bio}</p> : null}
+
+          {communityEnabled() && profile.relationship !== "blocked" ? (
+            <Link href={`/community/u/${profile.username}`} className="mt-3 inline-block text-sm text-fg-2 underline underline-offset-4 hover:text-fg">
+              Posts
+            </Link>
+          ) : null}
 
           {!isMe ? (
             <div className="mt-5">

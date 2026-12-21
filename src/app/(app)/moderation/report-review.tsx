@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 
 export type OpenReport = {
-  target_type: "profile" | "lift" | "group";
+  target_type: "profile" | "lift" | "group" | "post" | "comment";
   target_id: string;
   count: number;
   categories: string[];
@@ -24,6 +24,11 @@ export type OpenReport = {
     lift_id?: string;
     name?: string;
     description?: string | null;
+    // Community post / comment
+    body?: string | null;
+    post_id?: string;
+    removed?: boolean;
+    deleted?: boolean;
   } | null;
 };
 
@@ -34,6 +39,8 @@ const ACTIONS: Record<OpenReport["target_type"], { action: ReportAction; label: 
   ],
   lift: [{ action: "clear_lift_note", label: "Remove note" }],
   group: [{ action: "clear_group_text", label: "Clear description" }],
+  post: [{ action: "remove_post", label: "Remove post" }],
+  comment: [{ action: "remove_comment", label: "Remove comment" }],
 };
 
 /** One reported thing, with every open report about it. */
@@ -57,7 +64,11 @@ export function ReportReview({ report }: { report: OpenReport }) {
       ? `Profile @${t?.username ?? "deleted"}`
       : report.target_type === "lift"
         ? `${t?.exercise ?? "Lift"} by @${t?.username ?? "deleted"}`
-        : `Group ${t?.name ?? "(deleted)"}`;
+        : report.target_type === "post"
+          ? `Post by @${t?.username ?? "deleted"}${t?.removed ? " (already removed)" : ""}`
+          : report.target_type === "comment"
+            ? `Comment by @${t?.username ?? "deleted"}${t?.deleted ? " (already deleted)" : ""}`
+            : `Group ${t?.name ?? "(deleted)"}`;
 
   if (done) return <div className="glass-flat rounded-[18px] px-4 py-3 text-sm text-fg-2">{title}: {done.toLowerCase()}.</div>;
 
@@ -83,6 +94,9 @@ export function ReportReview({ report }: { report: OpenReport }) {
       {report.target_type === "lift" && t?.notes ? <p className="rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">Note: {t.notes}</p> : null}
       {report.target_type === "group" && t?.description ? (
         <p className="rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">{t.description}</p>
+      ) : null}
+      {(report.target_type === "post" || report.target_type === "comment") && t?.body ? (
+        <p className="whitespace-pre-wrap break-words rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">{t.body}</p>
       ) : null}
       {report.details?.length ? (
         <ul className="space-y-1 text-sm text-fg-3">

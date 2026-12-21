@@ -2,6 +2,32 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Community staging is live (Supabase only); Milestone 1 tested there
+
+- **Staging project:** `sblift-staging`, Free plan, same region as production. Keys are only in the git-ignored `.env.staging.local`. "Confirm email" on, Google off. The CLI stays linked to production; staging is always reached with `--db-url`.
+- **Applied to staging only:** the 28 existing migrations, then `milestone1.sql` as version `20261221000100`, pushed from a temporary copy so the file isn't in `supabase/migrations/` (a plain `db push` would send it to production). When it's promoted, use `20261221000100_community_milestone1.sql`, unchanged. Any later change is a new migration.
+- **Because `milestone1.sql` is now applied there,** `scripts/staging-sql-test.mjs` (which creates it from scratch) will fail with "already exists" on this project.
+- **Fixed on first run:** two PL/pgSQL `if … case when … then` conditions in the rate limiter needed parentheses.
+- **Checks run on staging:** SQL access tests pass, and five deliberate rule breaks were each caught. Browser flows AC, AD, B, D, E, G, H, I, R and V pass. Flow AD now also covers a moderator removing a post, and account deletion leaving a placeholder with other people's replies kept. Signed-in screens and the new tab bar viewed at phone width. All test accounts removed.
+- **Not done:** the Vercel `community` preview (needs the owner's Vercel sign-in), preview protection and cron checks, real email flows, feed performance with realistic data.
+
+## 2026-12-19 Community Milestone 1, prepared locally (behind COMMUNITY_ENABLED; nothing applied, pushed or deployed)
+
+- **Flag:** `COMMUNITY_ENABLED=1` turns on the Train · Progress · Community · Profile tab bar and the `/community` routes. Off (the default, and production): the proxy rewrites every `/community` path to the app's own not-found page (404, as before the routes existed), and the tabs, layout and notifications behave as before. `COMMUNITY_FIXTURES=1` uses labelled, in-memory development fixtures (refused on a Vercel production deployment). `/dev/community` previews the screens without sign-in.
+- **Screens:** feeds (Following | Community, keyset paging), composer (feedback focus, audience with explainer, physique confirmation beyond Friends, server-made client id), post page (comments, one level of replies, Helpful, delete, report), person's posts with Follow, notifications for follows/comments/replies/Helpful. Moderation queue shows post and comment reports with Remove post / Remove comment. Profiles link to their posts (flag on only). Account deletion calls `prepare_community_deletion` whenever the database has it, whatever the flag says (a missing function is ignored), so a cascade never takes other people's replies.
+- **SQL:** `docs/community-v1/milestone1.sql` (complete) and `milestone1.test.sql` (access-control and behaviour test, rolled back). Not executed at this point (run on staging 2026-12-21, above). Kept out of `supabase/migrations/`.
+- **Staging guard:** `scripts/staging-guard.mjs` accepts only the allow-listed `SBLIFT_STAGING_REF` and refuses any ref matching production (the CLI link file, `.env.local`, `SBLIFT_PRODUCTION_REF`), refusing outright if it can't find a production ref. Used by `scripts/staging-sql-test.mjs`, `scripts/e2e-staging.sh` and Flow AD. `e2e-staging.sh` blanks every service variable the staging file doesn't set; a build with a fake staging file contained no production ref or host, and Next's loader keeps the blank values. It runs test-account cleanup on exit, guarded again. Staging keeps "Confirm email" on, like production: test accounts are created already confirmed, and real email flows get a separate manual pass.
+- **Checks run:**
+  - typecheck and lint: clean;
+  - unit tests: 151/151, including the rule matrix, fixtures, cursor, flag and guard;
+  - `next build`: compiles the four Community routes;
+  - curl with the flag off: 404 on every `/community` path, `/friends` unchanged;
+  - guard CLI against this machine's real production config: refused in every form tried;
+  - Flow AD: skips without staging;
+  - `/dev/community` checked in the browser at phone width: feeds, post and comments, and the composer's physique confirmation.
+- **Not built yet:** the followers list with Remove follower (`my_followers` and `remove_follower` exist in SQL), the notice when making a profile non-public, and Find people. The flag-on tab bar hasn't been seen rendered (it needs a sign-in).
+- **Not run:** the SQL (both files), `test:db` (skipped, no `TEST_DATABASE_URL`), Flow AD for real, existing Playwright flows (they need a Supabase target; production is off-limits), and the signed-in screens with fixtures (needs a sign-in, which only production offers today).
+
 ## 2026-12-19 Community v1: design and schema draft (planning only; nothing built, migrated or deployed)
 
 - `docs/community-v1/design.md`: owner's decisions, release-1 scope, access rules, deletion behaviour, media and video costs, sequence, launch dependencies, uncertainties. `docs/community-v1/schema-draft.sql`: follows, posts, attachments (lift references through `_can_view_lift`; workout snapshots), comments, profile context, post media on R2 with the shared quota, Find people; **not a migration, never executed**. It's kept out of `supabase/migrations/` so `db push` can't apply it.

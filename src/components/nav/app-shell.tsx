@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Dumbbell, House, Trophy, User, Users } from "lucide-react";
+import { Bell, Dumbbell, House, MessagesSquare, Trophy, User, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
@@ -17,7 +17,7 @@ import { SessionPill } from "./session-pill";
 import { useCurrentSession, type CurrentSession } from "@/lib/current-session";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
-type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; children: React.ReactNode };
+type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; children: React.ReactNode };
 
 // Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
 // page) is the emphasized tab. Competition is one tab, Boards, which
@@ -31,18 +31,31 @@ const TABS = [
   { href: "/friends", label: "Friends", icon: Users, match: ["/friends"] },
 ];
 const PROFILE = { href: "/profile", label: "Profile", icon: User, match: ["/profile", "/u/", "/settings", "/lifts"] };
-const SIDEBAR_TABS = TABS;
+type Tab = { href: string; label: string; short?: string; icon: typeof House; match: string[]; primary?: boolean };
+
+// With Community on (COMMUNITY_ENABLED=1): Train · Progress · Community · Profile. Friends, Groups and Boards
+// live under Community; their URLs don't change. With it off, TABS above is used unchanged.
+function communityTabs(profileHref: string): Tab[] {
+  return [
+    { href: "/training", label: "Train", icon: Dumbbell, match: ["/training"] },
+    { href: "/progress", label: "Progress", icon: House, match: ["/progress", "/home"], primary: true },
+    { href: "/community", label: "Community", icon: MessagesSquare, match: ["/community", "/friends", "/groups", "/leaderboards", "/lift"] },
+    { href: profileHref, label: "Profile", icon: User, match: PROFILE.match },
+  ];
+}
 
 function isActive(pathname: string, match: string[]) {
   return match.some((m) => pathname === m || pathname.startsWith(m.endsWith("/") ? m : `${m}/`));
 }
 
-export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, children }: Props) {
+export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, children }: Props) {
   const pathname = usePathname();
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
   // Straight to your profile page (/profile would redirect there: one extra round trip on every visit).
   const profileHref = `/u/${encodeURIComponent(username)}`;
+  const tabs: Tab[] = community ? communityTabs(profileHref) : TABS;
+  const sidebar: Tab[] = community ? tabs : [...TABS, PROFILE];
 
   return (
     <div className="relative isolate min-h-dvh md:grid md:grid-cols-[216px_1fr]">
@@ -51,7 +64,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       <NavHistory />
       <LiveActivityKeeper />
       <NativeOpenHandler />
-      <NavSpeed userId={userId} stamp={stamp} tabs={["/progress", "/training", "/leaderboards", "/friends", profileHref]} />
+      <NavSpeed userId={userId} stamp={stamp} tabs={community ? ["/progress", "/training", "/community", profileHref] : ["/progress", "/training", "/leaderboards", "/friends", profileHref]} />
 
       {/* Desktop: compact frosted sidebar */}
       <aside className="hidden md:flex sticky top-0 h-dvh flex-col border-r border-white/[0.06] bg-white/[0.015] px-3.5 py-6">
@@ -62,7 +75,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
           <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {[...SIDEBAR_TABS, PROFILE].map((t) => {
+          {sidebar.map((t) => {
             const active = isActive(pathname, t.match);
             return (
               <Link
@@ -116,7 +129,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
         style={{ bottom: "calc(10px + var(--safe-bottom))" }}
       >
         <ul className="glass grid h-[var(--nav-height)] grid-cols-4 rounded-[26px] px-1">
-          {TABS.map((t) => {
+          {tabs.map((t) => {
             const active = isActive(pathname, t.match);
             return (
               <li key={t.href} className="flex">

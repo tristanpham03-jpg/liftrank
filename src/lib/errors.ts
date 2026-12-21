@@ -106,6 +106,13 @@ const MESSAGES: Record<string, string> = {
   already_reported: "You've already reported this. A moderator will look at it.",
   too_many_reports: "You've sent several reports today. Try again tomorrow.",
   too_many_lifts: "That's a lot of lifts in an hour. Take a breather and try again soon.",
+  post_empty: "Write something first.",
+  post_too_long: "Keep posts under 2,000 characters.",
+  confirm_audience: "Confirm you want to share this physique post beyond Friends.",
+  comment_empty: "Write a comment first.",
+  comment_too_long: "Keep comments under 1,000 characters.",
+  comments_off: "Comments are turned off for this post.",
+  rate_limited: "That's a lot in a short time. Try again a little later.",
 };
 
 export const GENERIC_ERROR = "Something went wrong. Try again.";

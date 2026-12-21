@@ -1,6 +1,9 @@
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- SBLift Community v1 — SCHEMA DRAFT (2026-12-19)
 --
+-- For Milestone 1, docs/community-v1/milestone1.sql SUPERSEDES the matching parts of this file (follows, posts,
+-- comments, rules, feeds, reports, notifications, deletion). This file remains the draft for later milestones.
+--
 -- NOT A MIGRATION. Never executed, not parsed by Postgres, not applied anywhere. It lives in docs/ on purpose:
 -- `supabase db push` applies every file in supabase/migrations/, so a draft there could reach production.
 -- When approved it is split into three migrations (see docs/community-v1/design.md → Sequence):

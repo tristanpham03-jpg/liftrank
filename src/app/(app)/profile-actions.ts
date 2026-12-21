@@ -59,7 +59,7 @@ export async function submitReport(input: {
   }
 }
 
-export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text";
+export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment";
 
 export async function resolveReports(targetType: string, targetId: string, action: ReportAction): Promise<ActionResult> {
   const supabase = await createClient();
