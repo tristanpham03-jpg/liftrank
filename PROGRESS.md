@@ -2,6 +2,10 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Way back to Community from Friends, Groups and Boards
+
+- With Community on, those three pages start with a row: Community (back), Friends, Groups, Boards (`PlacesNav`). It replaces Groups' Back link and the Groups button on Boards. Flow AD covers it at 320 px.
+
 ## 2026-12-21 Community is live in production (owner approved)
 
 - Applied `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` (Production) and redeployed. Read-only checks after: RLS on for all four tables, `post-photos` bucket private, no Community function callable signed out, existing row counts unchanged.
