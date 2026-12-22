@@ -2,6 +2,12 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## 2026-12-21 Community is live in production (owner approved)
+
+- Applied `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` (Production) and redeployed. Read-only checks after: RLS on for all four tables, `post-photos` bucket private, no Community function callable signed out, existing row counts unchanged.
+- **To turn it off:** remove `COMMUNITY_ENABLED` from Production and redeploy. The tables can stay; the redesign stays on through `NEW_LOOK`.
+- **Not checked:** picking photos (HEIC) on a real iPhone.
+
 ## 2026-12-21 Progress chart redrawn (staging; the redesign itself is live since 15:46)
 
 - The owner's real data made the header chart a jagged black line on a heavy block. Now: a thinner curve that never passes the real values (monotone cubic), a light fading fill, ranges under the chart, one quiet pill style, and a scale of at least 25% of the best value so small dips look small.
