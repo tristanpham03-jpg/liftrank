@@ -34,6 +34,7 @@ import {
   parseDraft,
   restoreLocal,
   rowHasInput,
+  sameEdit,
   stampEdit,
   switchOption,
   withSlotOptions,
@@ -120,6 +121,8 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const seq = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ended = useRef(false);
+  // This screen was left (another tab): a save still on its way may finish, but must not touch newer work.
+  const left = useRef(false);
   const [sync, setSync] = useState<Sync>(initial.dirty ? "device" : "saved");
   const [previous, setPrevious] = useState(initialPrevious);
   const [errors, setErrors] = useState<RowError[]>([]);
@@ -246,16 +249,23 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       const res = await saveDraft(session.id, snapshot, base.current);
       if (ended.current) return;
       if (!res.ok) {
+        if (left.current) return; // still on this device; sent when the workout is opened again
         setSync("device");
         timer.current = setTimeout(flush, 5000);
         return;
       }
       base.current = res.data.version;
       const clean = seq.current === mySeq;
+      if (left.current) {
+        // Note the new version only while the device's copy is still this screen's; coming back may have added to it.
+        if (sameEdit(localStorage.getItem(storageKey), draftRef.current)) store(draftRef.current, !clean);
+        return;
+      }
       store(draftRef.current, !clean);
       setSync(res.data.conflict ? "conflict" : clean ? "saved" : "saving");
       if (!clean) schedule();
     } catch {
+      if (left.current) return;
       // Offline: it's on this device; try again shortly.
       setSync("device");
       timer.current = setTimeout(flush, 5000);
@@ -268,8 +278,10 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
 
   // A draft recovered from this device is pushed to the server right away.
   useEffect(() => {
+    left.current = false;
     if (initial.dirty) schedule();
     return () => {
+      left.current = true;
       if (timer.current) clearTimeout(timer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount

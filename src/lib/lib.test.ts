@@ -1128,6 +1128,13 @@ describe("restoreLocal (which copy a reopened session starts from)", () => {
     for (const bad of [null, 5, "x", {}, { draft: draft("9", "me", 5), dirty: true }, { draft: { blocks: "?" }, base: 4, dirty: true }])
       expect(await run(bad, { draft: draft("8", "me", 4), version: 4 })).toBeNull();
   });
+  it("recognises whether storage still holds the same edit", async () => {
+    const { sameEdit } = await import("./session");
+    const raw = (d: unknown) => JSON.stringify({ draft: d, base: 3, dirty: true });
+    expect(sameEdit(raw(draft("9", "me", 5)), draft("9", "me", 5))).toBe(true);
+    for (const other of [raw(draft("10", "me", 6)), raw(draft("9", "other", 5)), raw(draft("9")), null, "{oops"]) expect(sameEdit(other, draft("9", "me", 5))).toBe(false);
+    expect(sameEdit(raw(draft("9")), draft("9"))).toBe(false);
+  });
   it("counts edits per logger, starting over in a new one, and keeps the stamp through storage", async () => {
     const { parseDraft, stampEdit } = await import("./session");
     const one = stampEdit(draft("8"), "me");

@@ -147,6 +147,16 @@ export type StoredDraft = { draft: Draft; base: number; dirty: boolean };
 /** Marks a changed draft as the next edit made by logger `by`. */
 export const stampEdit = (draft: Draft, by: string): Draft => ({ ...draft, edit: { by, n: (draft.edit?.by === by ? draft.edit.n : 0) + 1 } });
 
+/** Whether the copy in storage (raw JSON) is still at the same edit as `draft`. */
+export function sameEdit(raw: string | null, draft: Draft): boolean {
+  try {
+    const edit = parseDraft((JSON.parse(raw ?? "null") as StoredDraft | null)?.draft)?.edit;
+    return Boolean(edit && draft.edit && edit.by === draft.edit.by && edit.n === draft.edit.n);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Which copy a reopened session starts from: this device's (`local`, as read from storage) or the server's.
  * The device's copy is returned only when it's the newer one; null = use the server's.

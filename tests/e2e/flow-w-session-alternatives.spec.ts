@@ -69,13 +69,17 @@ const editDuringSave = async (page: Page, me: string) => {
   await expect(page.getByTestId("active-session")).toBeVisible();
   let landed = () => {};
   let held = false;
+  let release = () => {};
+  const answered = new Promise<void>((resolve) => (release = resolve));
   const saved = new Promise<void>((resolve) => (landed = resolve));
   await page.route("**/training", async (route) => {
     const req = route.request();
     if (held || req.method() !== "POST" || !req.postData()?.includes('"blocks"')) return route.fallback();
     held = true;
-    await route.fetch();
-    landed(); // Never answered. (Unrouting would send the request to the server a second time.)
+    const response = await route.fetch();
+    landed(); // Not answered until release(). (Unrouting would send the request to the server a second time.)
+    await answered;
+    await route.fulfill({ response });
   });
   const reps = block(page, "Lat Pulldown").getByLabel("Set 1 reps");
   await reps.fill("8");
@@ -85,7 +89,7 @@ const editDuringSave = async (page: Page, me: string) => {
   const uid = (await db.from("profiles").select("id").eq("username", me).single()).data!.id as string;
   const row = async () => (await db.from("training_sessions").select("id, draft, draft_version").eq("user_id", uid).eq("status", "active").single()).data!;
   expect(JSON.stringify((await row()).draft)).toContain('"r":"8"');
-  return { reps, row, db };
+  return { reps, row, db, release };
 };
 
 test("Flow W2: an edit made while a save is on its way survives a reload", async ({ page }) => {
@@ -108,4 +112,23 @@ test("Flow W3: another device's newer save isn't overwritten by an unsynced edit
   await page.reload();
   await expect(reps).toHaveValue("12");
   expect(JSON.stringify((await row()).draft)).toContain('"r":"12"');
+});
+
+test("Flow W4: leaving mid-save, coming back and typing again keeps the newest number", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { reps, row, release } = await editDuringSave(page, username("altt"));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await reps.blur(); // The tab bar hides while typing.
+  const tab = (name: string) => page.locator("nav:visible").getByRole("link", { name, exact: true }).last();
+  await tab("Progress").click();
+  await expect(page).toHaveURL(/\/progress/);
+  await tab("Train").click();
+  await expect(reps).toHaveValue("9");
+  await reps.fill("10");
+  release(); // The first screen's save is answered only now.
+  await expect.poll(async () => JSON.stringify((await row()).draft)).toContain('"r":"10"');
+  await page.waitForTimeout(2500); // Longer than an autosave: nothing older may follow it.
+  expect(JSON.stringify((await row()).draft)).toContain('"r":"10"');
+  await page.reload();
+  await expect(reps).toHaveValue("10");
 });
