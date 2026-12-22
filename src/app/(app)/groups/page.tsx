@@ -1,3 +1,5 @@
+import { PlacesNav } from "@/components/community/community-nav";
+import { communityEnabled } from "@/lib/community/flag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Crown } from "lucide-react";
@@ -15,7 +17,9 @@ export default async function GroupsPage() {
   const groups = await rpc<GroupSummary[]>(supabase, "get_my_groups");
   return (
     <>
-      <PageHeader back="/leaderboards"
+      {communityEnabled() ? <PlacesNav current="/groups" /> : null}
+      <PageHeader
+        back={communityEnabled() ? undefined : "/leaderboards"}
         title="Groups"
         action={<Button asChild size="sm"><Link href="/groups/new">New group</Link></Button>}
       />

@@ -208,3 +208,18 @@ test("photos: location removed, private to the audience, and gone with the post"
   await b.page.goto(url);
   await expect(b.page.getByTestId("post-photos")).toHaveCount(0);
 });
+
+test("Friends, Groups and Boards each lead back to Community", async ({ browser }) => {
+  const { page } = await person(browser, "cm_nav");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const [label, url] of [["Friends", /\/friends/], ["Groups", /\/groups/], ["Boards", /\/leaderboards/]] as const) {
+    await page.goto("/community");
+    await page.getByRole("navigation", { name: "People and boards" }).getByRole("link", { name: label }).click();
+    await expect(page).toHaveURL(url);
+    const nav = page.getByRole("navigation", { name: "Community" });
+    await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+    expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    await nav.getByRole("link", { name: "Community" }).click();
+    await expect(page).toHaveURL(/\/community$/);
+  }
+});

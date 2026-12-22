@@ -1,3 +1,5 @@
+import { PlacesNav } from "@/components/community/community-nav";
+import { communityEnabled } from "@/lib/community/flag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
@@ -27,6 +29,7 @@ export default async function FriendsPage() {
 
   return (
     <>
+      {communityEnabled() ? <PlacesNav current="/friends" /> : null}
       <PageHeader title="Friends" />
       <section className="glass space-y-4 rounded-[var(--radius-panel)] p-4" aria-label="Invite and find friends">
         <InviteFriends />

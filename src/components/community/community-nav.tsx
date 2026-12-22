@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ChevronLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { FeedKind } from "@/lib/community/types";
@@ -46,5 +46,21 @@ export function CommunityNav({ feed }: { feed: FeedKind }) {
         ))}
       </nav>
     </header>
+  );
+}
+
+/** On Friends, Groups and Boards: the way back to Community, and across to the other two. Always the same place, whatever page came before. */
+export function PlacesNav({ current }: { current: "/friends" | "/groups" | "/leaderboards" }) {
+  return (
+    <nav aria-label="Community" className="mb-1 flex items-center gap-3 text-[14px] font-medium min-[360px]:gap-6 min-[360px]:text-[15px]">
+      <Link href="/community" className="-ml-1.5 flex min-h-11 items-center gap-0.5 text-fg-2 hover:text-fg">
+        <ChevronLeft size={19} aria-hidden /> Community
+      </Link>
+      {PLACES.map((l) => (
+        <Link key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined} className={cn("flex min-h-11 items-center", l.href === current ? "font-semibold text-fg" : "text-fg-2 hover:text-fg")}>
+          {l.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

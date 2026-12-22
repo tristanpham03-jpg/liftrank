@@ -1,3 +1,5 @@
+import { PlacesNav } from "@/components/community/community-nav";
+import { communityEnabled } from "@/lib/community/flag";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheck, Plus, SlidersHorizontal } from "lucide-react";
@@ -151,6 +153,7 @@ export default async function LeaderboardsPage({
         props={{ exercise: exercise.slug, scope, period, ...(verified ? { verified: "1" } : {}) }}
       />
       {/* Rankings first: a compact header, scope, exercise + period, then the list. */}
+      {communityEnabled() ? <PlacesNav current="/leaderboards" /> : null}
       {/* The actions sit beside the heading, or just below it on the narrowest phones; never off-screen. */}
       <header className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2">
         <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em]">Leaderboards</h1>
@@ -160,9 +163,11 @@ export default async function LeaderboardsPage({
               <Plus size={15} aria-hidden /> Submit lift
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/groups">Groups</Link>
-          </Button>
+          {communityEnabled() ? null : (
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/groups">Groups</Link>
+            </Button>
+          )}
         </span>
       </header>
 
