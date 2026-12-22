@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { hostedAdmin, signUp, username, useTestRoutine as pickTestRoutine } from "./helpers";
+import { hostedAdmin, signIn, signUp, username, useTestRoutine as pickTestRoutine } from "./helpers";
 
 /**
  * Flow W: "Add alternative to routine…" during a workout shows the new choice in that workout straight away,
@@ -126,9 +126,64 @@ test("Flow W4: leaving mid-save, coming back and typing again keeps the newest n
   await expect(reps).toHaveValue("9");
   await reps.fill("10");
   release(); // The first screen's save is answered only now.
+  await expect(page.getByTestId("sync-status")).toHaveText("Saved"); // our own save, not "your other device"
   await expect.poll(async () => JSON.stringify((await row()).draft)).toContain('"r":"10"');
   await page.waitForTimeout(2500); // Longer than an autosave: nothing older may follow it.
   expect(JSON.stringify((await row()).draft)).toContain('"r":"10"');
   await page.reload();
   await expect(reps).toHaveValue("10");
+});
+
+test("Flow W5: a workout open on two devices keeps the sets from both, also when one of them ends it", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const me = username("altd");
+  await signUp(page, me);
+  await pickTestRoutine(page, "ul");
+  await page.getByRole("button", { name: "Start Upper" }).click();
+  await expect(page.getByTestId("active-session")).toBeVisible();
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, me);
+  await other.goto("/training");
+  await expect(other.getByTestId("active-session")).toBeVisible();
+  const log = async (p: Page, name: string, set: number, w: string, r: string) => {
+    await block(p, name).getByLabel(`Set ${set} weight`).first().fill(w);
+    await block(p, name).getByLabel(`Set ${set} reps`).fill(r);
+  };
+  const reps = (p: Page, set: number) => block(p, "Lat Pulldown").getByLabel(`Set ${set} reps`);
+
+  await log(page, "Lat Pulldown", 1, "100", "8");
+  await expect(page.getByTestId("sync-status")).toHaveText("Saved");
+  // The other device never saw that set. Its own set is added to it.
+  await log(other, "Lat Pulldown", 2, "90", "11");
+  await expect(other.getByTestId("sync-status")).toHaveText("Saved, with changes from your other device");
+  await expect(reps(other, 1)).toHaveValue("8");
+  await expect(reps(other, 2)).toHaveValue("11");
+
+  // The first device hasn't seen set 2. Ending there brings it in and asks for a look first.
+  await expect(reps(page, 2)).toHaveValue("");
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await expect(page.getByText("Your other device had changes.")).toBeVisible();
+  await expect(reps(page, 2)).toHaveValue("11");
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await expect(page).toHaveURL(/saved=/);
+  const db = hostedAdmin()!;
+  const uid = (await db.from("profiles").select("id").eq("username", me).single()).data!.id as string;
+  const { data } = await db.from("training_sets").select("reps").eq("user_id", uid);
+  expect((data ?? []).map((x) => x.reps).sort((a, b) => a - b)).toEqual([8, 11]);
+  await other.context().close();
+});
+
+test("Flow W6: End leaves the workout even when the page change stalls", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signUp(page, username("alts"));
+  await pickTestRoutine(page, "ul");
+  await page.getByRole("button", { name: "Start Upper" }).click();
+  await block(page, "Lat Pulldown").getByLabel("Set 1 weight").first().fill("100");
+  await block(page, "Lat Pulldown").getByLabel("Set 1 reps").fill("8");
+  let stalled = 0;
+  await page.route(/\/training\?saved=/, (route) => (route.request().isNavigationRequest() ? route.fallback() : void stalled++)); // in-app requests never answered
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await expect(page).toHaveURL(/saved=/);
+  await expect(page.getByTestId("active-session")).toHaveCount(0);
+  expect(stalled).toBeGreaterThan(0);
 });

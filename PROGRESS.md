@@ -23,6 +23,16 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Tabs without Community:** Train · Progress · Boards · Friends · Profile. No Posts button or follower count on profiles.
 - **Tests on staging with NEW_LOOK=1, Community off:** AB, B, D, H, M, M2, N, W, plus a run through every tab and a workout from Start to saved.
 - **Community needs its database step first:** apply `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` and redeploy. A dry run lists exactly those two.
+## 2026-12-22 One workout open on two devices keeps both sets of numbers (staging)
+
+- **Before:** a save that met another device's newer copy overwrote it whole; End saved only what the ending device knew.
+- **Now:** `saveDraft` never overwrites; it returns the other copy and the logger merges (`mergeDrafts` in `lib/session.ts`, a three-way merge per number against the last shared copy, kept as `synced`). Same number changed on both: the device being typed on wins; on reopening, the server's. Different exercises are never mixed: both are kept. Reopening with unsent changes merges too. End checks for the other device's changes first and asks for a look before saving. No schema change.
+- "Updated from another device" no longer shows for this device's own slow save. After a merge it says "Saved, with changes from your other device".
+- An open screen doesn't refresh by itself: it picks up the other device's sets at its next save, on End, or when reopened.
+- **End could stick on "Saving…"** though the workout was saved (older bug, 1 in 45 on the previous code: the router never finished the page change). After 4 s it now loads the page directly.
+- Tests: unit tests incl. 400 random two-device edits; Flows W4 (no false message), W5 (two sessions), W6 (stalled page change).
+- Owner checked posting and deleting a photo on a real iPhone: works.
+
 ## 2026-12-21 Workout autosave: the last edit survives a reload during a save (live 2026-12-22, owner approved)
 
 - **Bug (older than the redesign, also in production's code):** edit, autosave leaves, edit again, reload before the response arrives. The server was then one version ahead of the device's copy, so the newer device copy was dropped and the screen said "Saved". This was the occasional Flow W failure after `page.reload()`.
