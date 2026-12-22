@@ -123,8 +123,10 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const draftRef = useRef(initial.draft);
   const base = useRef(initial.base);
   const synced = useRef<Draft | null>(initial.synced ?? null);
+  const ending = useRef(false); // End is running: autosave stays out of its way
   const merges = useRef(0); // times another device's changes were brought in
   const seq = useRef(0);
+  const savedSeq = useRef(initial.dirty ? -1 : 0); // the edit the server is known to have
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ended = useRef(false);
   // This screen was left (another tab): a save still on its way may finish, but must not touch newer work.
@@ -249,7 +251,20 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
    * Saves the draft. When the server's copy moved on: this screen's own earlier save (its answer never arrived) is
    * simply built upon; another device's changes are merged in first. "merged" = the other device had something new.
    */
-  const push = async (): Promise<"saved" | "merged" | "failed" | "left"> => {
+  type Pushed = "saved" | "merged" | "failed" | "left";
+  const pushing = useRef<Promise<Pushed> | null>(null);
+  /** One save at a time: End tapped while an autosave is on its way waits for it instead of racing it. */
+  const push = async (): Promise<Pushed> => {
+    while (pushing.current) await pushing.current.catch(() => {});
+    const run = pushOnce();
+    pushing.current = run;
+    try {
+      return await run;
+    } finally {
+      pushing.current = null;
+    }
+  };
+  const pushOnce = async (): Promise<Pushed> => {
     const before = merges.current;
     for (let tries = 0; tries < 4; tries++) {
       const mySeq = seq.current;
@@ -261,6 +276,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
       if (!conflict) {
         base.current = version;
         synced.current = snapshot;
+        savedSeq.current = mySeq;
         const clean = seq.current === mySeq;
         // After leaving, only while the device's copy is still this screen's; coming back may have added to it.
         if (!left.current || sameEdit(localStorage.getItem(storageKey), draftRef.current)) store(draftRef.current, !clean);
@@ -289,7 +305,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
 
   const flush = async () => {
     timer.current = null;
-    if (ended.current) return;
+    if (ended.current || ending.current) return;
     setSync("saving");
     const res = await push().catch(() => (left.current ? "left" : "failed") as "left" | "failed"); // offline
     if (res === "left") return;
@@ -303,6 +319,7 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
     else setSync(timer.current ? "saving" : "saved");
   };
   const schedule = () => {
+    if (ending.current) return; // End saves everything itself, and starts this again if it stops
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, 900);
   };
@@ -477,66 +494,72 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const end = () =>
     start(async () => {
       setFinishError(null);
-      // Sets logged on another device since this screen last saved belong in this workout too: bring them in and
-      // let them be seen before anything is final. If that can't be checked, ending goes on as it would offline.
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-      const seen = merges.current;
-      const found = await push().catch(() => "failed" as const);
-      if (merges.current !== seen) {
-        setSync(found === "merged" ? "merged" : "device");
-        if (found === "failed") schedule();
-        setNotice("Your other device had changes. They've been added here: check them, then tap End again.");
-        window.scrollTo({ top: 0, behavior: "smooth" }); // the message, and the list to check, start at the top
-        return;
-      }
-      if (found === "saved") setSync(timer.current ? "saving" : "saved");
-      const { sets, errors: errs } = draftToSets(draftRef.current, byId, unit);
-      setErrors(errs);
-      if (errs.length) {
-        setFinishError(errs.length === 1 ? "One row needs a fix before saving." : `${errs.length} rows need a fix before saving.`);
-        document.querySelector(`[data-row-error="true"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-        return;
-      }
-      if (!sets.length) {
-        setFinishError("Nothing to save yet. Enter at least one set, or discard the session.");
-        return;
-      }
-      // One finish key per session, kept with the draft, so a retry can't save twice.
-      let key = draftRef.current.finishKey;
-      if (!key) {
-        key = crypto.randomUUID();
-        const k = key;
-        update((d) => ({ ...d, finishKey: k }));
-      }
-      const exerciseNotes: Record<string, string> = {};
-      for (const b of draftRef.current.blocks) if (b.note.trim()) exerciseNotes[b.exerciseId] = [exerciseNotes[b.exerciseId], b.note.trim()].filter(Boolean).join("\n");
-      if (timer.current) clearTimeout(timer.current);
-      let res: Awaited<ReturnType<typeof finishSession>>;
-      try {
-        res = await finishSession(session.id, key, todayLocal(), sets, exerciseNotes);
-      } catch {
-        res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
-      }
-      if (!res.ok) {
-        hapticError();
-        setFinishError(res.error);
-        schedule();
-        return;
-      }
-      hapticSuccess();
-      liveActivityEnd(session.id);
-      setCurrentSession(null);
-      ended.current = true;
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {}
-      router.replace(`/training?saved=${session.id}`); // Back doesn't return to the ended logger
-      router.refresh();
-      // Now and then the router never finishes this change and the button stays on "Saving…", though the workout is
-      // saved. Still here after a few seconds: load the page itself.
-      setTimeout(() => !left.current && window.location.replace(`/training?saved=${session.id}`), 4000);
+      ending.current = true;
+      const saved = await finish().catch(() => false);
+      ending.current = false;
+      if (!saved && seq.current !== savedSeq.current) schedule(); // stopped: autosave carries on
     });
+  /** Everything End does; true = the workout is saved. */
+  const finish = async (): Promise<boolean> => {
+    // Sets logged on another device since this screen last saved belong in this workout too: bring them in and
+    // let them be seen before anything is final. If that can't be checked, ending goes on as it would offline.
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const seen = merges.current;
+    const found = await push().catch(() => "failed" as const);
+    if (merges.current !== seen) {
+      setSync(found === "merged" ? "merged" : "device");
+      setNotice("Your other device had changes. They've been added here: check them, then tap End again.");
+      window.scrollTo({ top: 0, behavior: "smooth" }); // the message, and the list to check, start at the top
+      return false;
+    }
+    if (found === "saved") setSync("saved");
+    const { sets, errors: errs } = draftToSets(draftRef.current, byId, unit);
+    setErrors(errs);
+    if (errs.length) {
+      setFinishError(errs.length === 1 ? "One row needs a fix before saving." : `${errs.length} rows need a fix before saving.`);
+      document.querySelector(`[data-row-error="true"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return false;
+    }
+    if (!sets.length) {
+      setFinishError("Nothing to save yet. Enter at least one set, or discard the session.");
+      return false;
+    }
+    // One finish key per session, kept with the draft, so a retry can't save twice.
+    let key = draftRef.current.finishKey;
+    if (!key) {
+      key = crypto.randomUUID();
+      const k = key;
+      update((d) => ({ ...d, finishKey: k }));
+    }
+    const exerciseNotes: Record<string, string> = {};
+    for (const b of draftRef.current.blocks) if (b.note.trim()) exerciseNotes[b.exerciseId] = [exerciseNotes[b.exerciseId], b.note.trim()].filter(Boolean).join("\n");
+    if (timer.current) clearTimeout(timer.current);
+    let res: Awaited<ReturnType<typeof finishSession>>;
+    try {
+      res = await finishSession(session.id, key, todayLocal(), sets, exerciseNotes);
+    } catch {
+      res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
+    }
+    if (!res.ok) {
+      hapticError();
+      setFinishError(res.error);
+      return false;
+    }
+    hapticSuccess();
+    liveActivityEnd(session.id);
+    setCurrentSession(null);
+    ended.current = true;
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+    router.replace(`/training?saved=${session.id}`); // Back doesn't return to the ended logger
+    router.refresh();
+    // Now and then the router never finishes this change and the button stays on "Saving…", though the workout is
+    // saved. Still here after a few seconds: load the page itself.
+    setTimeout(() => !left.current && window.location.replace(`/training?saved=${session.id}`), 4000);
+    return true;
+  };
 
   // Ask first, outside the transition: a dialog opened inside a pending transition wouldn't render.
   const discard = async () => {

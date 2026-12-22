@@ -188,14 +188,21 @@ export const isOwnSave = (server: Draft, mine: Draft): boolean =>
   Boolean(server.edit && mine.edit && server.edit.by === mine.edit.by && server.edit.n <= mine.edit.n);
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-export const sameBlocks = (a: Draft, b: Draft) => same(a.blocks, b.blocks);
+/** The same exercises and numbers, whatever order the rows are stored in; blank rows don't count. */
+export function sameBlocks(a: Draft, b: Draft): boolean {
+  const plain = (d: Draft) =>
+    parseDraft(d)!.blocks.map((x) => ({ ...x, values: Object.entries(x.values).filter(([, v]) => rowHasInput(v) || v.t).sort(([p], [q]) => (p < q ? -1 : 1)) }));
+  return same(plain(a), plain(b));
+}
 
 /**
  * Two devices changed the same workout: both sets of changes, against the last copy they shared (`synced`).
- * Decided per number, so a set logged here and a set logged there both stay. Only when both changed the very
- * same number does `prefer` decide. Nothing typed on either device is dropped by the other removing its exercise.
+ * Decided per set, so one logged here and one logged there both stay. When both filled in the very same set,
+ * `prefer` decides for the whole set: mixing the two would invent one nobody did. Nothing typed on either device
+ * is dropped or hidden by the other removing, swapping or left/right-splitting its exercise.
  */
-export function mergeDrafts(synced: Draft | null, mine: Draft, theirs: Draft, prefer: "mine" | "theirs"): Draft {
+export function mergeDrafts(syncedRaw: Draft | null, mineRaw: Draft, theirsRaw: Draft, prefer: "mine" | "theirs"): Draft {
+  const [synced, mine, theirs] = [parseDraft(syncedRaw), parseDraft(mineRaw)!, parseDraft(theirsRaw)!]; // one shape, so copies compare equal
   const pick = <T>(b: T | undefined, m: T, t: T): T => (same(m, t) || same(t, b) ? m : same(m, b) ? t : prefer === "mine" ? m : t);
   const find = (d: Draft | null, key: string) => d?.blocks.find((b) => b.key === key);
   const row = (b: DraftBlock | undefined, k: string): RowValues => b?.values[k] ?? EMPTY_ROW;
@@ -204,23 +211,39 @@ export function mergeDrafts(synced: Draft | null, mine: Draft, theirs: Draft, pr
   const typed = (b: DraftBlock, was: DraftBlock | undefined) =>
     blockRows(b).filter((r) => rowHasInput(b.values[r.key]) && !(was?.exerciseId === b.exerciseId && sameRow(b.values[r.key], row(was, r.key))));
 
+  const extraKey = (b: DraftBlock) => `${b.key}+${b.exerciseId}${b.unilateral ? "+lr" : ""}`;
   const extra = new Map<string, { block: DraftBlock; from: "mine" | "theirs" }>(); // block key → the exercise that lost its place there, kept as well
   const both = (was: DraftBlock | undefined, m: DraftBlock, t: DraftBlock): DraftBlock => {
-    if (m.exerciseId !== t.exerciseId) {
-      // One of them switched or swapped the exercise: numbers belong to an exercise, so they're never mixed.
-      const [win, lose] = pick(was?.exerciseId, m.exerciseId, t.exerciseId) === m.exerciseId ? [m, t] : [t, m];
-      if (typed(lose, was).length) extra.set(m.key, { block: { ...lose, key: `${lose.key}+${lose.exerciseId}` }, from: lose === m ? "mine" : "theirs" });
+    const swapped = m.exerciseId !== t.exerciseId;
+    if (swapped || (m.unilateral !== t.unilateral && typed(m, was).length && typed(t, was).length)) {
+      // Numbers belong to one exercise in one mode (both sides, or left/right), so they're never mixed: one keeps
+      // the place, the other is kept beside it. A choice an earlier merge made stands.
+      const mineWins = find(theirs, extraKey(m)) ? false : find(mine, extraKey(t)) ? true
+        : swapped ? pick(was?.exerciseId, m.exerciseId, t.exerciseId) === m.exerciseId : pick(was?.unilateral, m.unilateral, t.unilateral) === m.unilateral;
+      const [win, lose] = mineWins ? [m, t] : [t, m];
+      if (typed(lose, was).length) extra.set(m.key, { block: { ...lose, key: extraKey(lose) }, from: lose === m ? "mine" : "theirs" });
       return win;
     }
     const old = was?.exerciseId === m.exerciseId ? was : undefined;
+    const shows = (d: DraftBlock, k: string) => blockRows(d).some((r) => r.key === k);
+    const mergeRow = (k: string): RowValues => {
+      const [b, x, y] = [row(old, k), row(m, k), row(t, k)];
+      if (sameRow(x, y) || sameRow(y, b)) return x;
+      if (sameRow(x, b)) return y;
+      if (shows(m, k) !== shows(t, k)) return shows(m, k) ? x : y; // hidden by a mode switch there: the one on screen wins
+      // Both changed this set. Parts only one of them filled in are put together (weight here, reps there).
+      const clash = (["w", "r", "rir"] as const).some((f) => x[f].trim() && y[f].trim() && x[f] !== y[f]);
+      if (clash) return prefer === "mine" ? x : y;
+      const type = pick(b.t, x.t, y.t);
+      return { w: x.w || y.w, r: x.r || y.r, rir: x.rir || y.rir, ...(type ? { t: type } : {}) };
+    };
     const values: Record<string, RowValues> = {};
     for (const k of new Set([...Object.keys(m.values), ...Object.keys(t.values)])) {
-      const [b, x, y] = [row(old, k), row(m, k), row(t, k)];
-      const type = pick(b.t, x.t, y.t);
-      const v: RowValues = { w: pick(b.w, x.w, y.w), r: pick(b.r, x.r, y.r), rir: pick(b.rir, x.rir, y.rir), ...(type ? { t: type } : {}) };
+      const v = mergeRow(k);
       if (rowHasInput(v) || v.t) values[k] = v;
     }
-    const unilateral = pick(old?.unilateral, m.unilateral, t.unilateral);
+    // Switching modes hides the other mode's rows: never away from numbers just typed.
+    const unilateral = typed(m, old).length ? m.unilateral : typed(t, old).length ? t.unilateral : pick(old?.unilateral, m.unilateral, t.unilateral);
     // A set removed on one device but filled in on the other stays.
     const needed = [m, t].flatMap((d) => typed(d, old).filter((r) => rowHasInput(values[r.key])).map((r) => r.n));
     const slotFrom = pick(old && { slot: old.slot, alts: old.alts }, { slot: m.slot, alts: m.alts }, { slot: t.slot, alts: t.alts });
@@ -262,7 +285,7 @@ export function mergeDrafts(synced: Draft | null, mine: Draft, theirs: Draft, pr
     const at = blocks.findIndex((b) => b.key === block.key);
     if (at >= 0 && blocks[at] !== block) blocks[at] = from === "mine" ? both(undefined, block, blocks[at]) : both(undefined, blocks[at], block);
   }
-  const finishKey = mine.finishKey ?? theirs.finishKey;
+  const finishKey = mine.finishKey; // never the other device's: End would take its result for this one's
   const lastSetAt = Math.max(mine.lastSetAt ?? 0, theirs.lastSetAt ?? 0);
   return { v: 1, blocks, ...(finishKey ? { finishKey } : {}), ...(lastSetAt ? { lastSetAt } : {}), ...(mine.edit ? { edit: mine.edit } : {}) };
 }
