@@ -564,7 +564,7 @@ html[data-community] {
   --field-fill-ink: #0b2638;
   --field-good: #a5efc8;
   --field-bad: #ffc0c6;
-  --field-area: linear-gradient(180deg, rgba(155, 216, 249, 0.5), rgba(155, 216, 249, 0.12));
+  --field-area: #9bd8f9;
   --sheet-bg: #1b2131;
 }
 html[data-community][data-look="light"] {
@@ -582,7 +582,7 @@ html[data-community][data-look="light"] {
   --field-fill-ink: #ffffff;
   --field-good: #0d4f31;
   --field-bad: #7d1420;
-  --field-area: linear-gradient(180deg, #2f86b3, #5fb4dc);
+  --field-area: #1579ad;
   --sheet-bg: #ffffff;
 }
 /* No coloured glow behind anything, in either look. */
@@ -651,10 +651,6 @@ html[data-community] .field {
   margin-inline: -16px;
   padding: 0 16px 46px;
   background: linear-gradient(180deg, var(--field-top), var(--field-end));
-}
-/* The chart runs down behind the sheet's rounded corners. */
-html[data-community] .field-chart {
-  padding-bottom: 0;
 }
 html[data-community] .sheet {
   --color-bg: var(--sheet-bg);
