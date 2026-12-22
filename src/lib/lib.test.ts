@@ -1086,3 +1086,61 @@ describe("set types", () => {
     expect(sets.map((s) => s.type ?? "normal")).toEqual(["warmup", "normal"]);
   });
 });
+
+describe("restoreLocal (which copy a reopened session starts from)", () => {
+  // Drafts told apart by the reps in their only row; `by`/`n` = the edit stamp (none = saved by older code).
+  const draft = (r: string, by?: string, n = 1) => ({
+    v: 1 as const,
+    blocks: [{ key: "b", exerciseId: "bench", unilateral: false, setCount: 1, values: { "1": { w: "100", r, rir: "" } }, note: "" }],
+    ...(by ? { edit: { by, n } } : {}),
+  });
+  const run = async (local: unknown, server: { draft: unknown; version: number }) => {
+    const { restoreLocal } = await import("./session");
+    const res = restoreLocal(local, server);
+    return res && { reps: res.draft.blocks[0].values["1"].r, base: res.base, dirty: res.dirty };
+  };
+
+  it("keeps the last edit when this device's own save landed after the page closed", async () => {
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("8", "me", 4), version: 4 })).toEqual({ reps: "9", base: 4, dirty: true });
+    // Two saves landed without their responses arriving.
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("8", "me", 4), version: 5 })).toEqual({ reps: "9", base: 5, dirty: true });
+    // A delayed older save landed over a newer one already marked saved.
+    expect(await run({ draft: draft("9", "me", 5), base: 4, dirty: false }, { draft: draft("8", "me", 4), version: 5 })).toEqual({ reps: "9", base: 5, dirty: true });
+  });
+  it("uses the server's copy when another device saved last", async () => {
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("7", "other", 1), version: 4 })).toBeNull();
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("7", "other", 2), version: 5 })).toBeNull(); // on top of one of ours
+  });
+  it("uses the server's copy when it's the same edit or a later one", async () => {
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("9", "me", 5), version: 4 })).toBeNull();
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("10", "me", 6), version: 5 })).toBeNull();
+    expect(await run({ draft: draft("9", "me", 5), base: 4, dirty: false }, { draft: draft("9", "me", 5), version: 4 })).toBeNull();
+  });
+  it("never treats unstamped drafts as this device's own", async () => {
+    expect(await run({ draft: draft("9"), base: 3, dirty: true }, { draft: draft("8"), version: 4 })).toBeNull();
+    expect(await run({ draft: draft("9", "me", 5), base: 3, dirty: true }, { draft: draft("8"), version: 4 })).toBeNull();
+  });
+  it("keeps unsynced changes on the same version, and a copy newer than a cached page", async () => {
+    expect(await run({ draft: draft("9"), base: 4, dirty: true }, { draft: draft("8"), version: 4 })).toEqual({ reps: "9", base: 4, dirty: true });
+    expect(await run({ draft: draft("9", "me", 1), base: 6, dirty: false }, { draft: draft("8", "other", 3), version: 4 })).toEqual({ reps: "9", base: 6, dirty: false });
+  });
+  it("ignores missing or damaged storage", async () => {
+    for (const bad of [null, 5, "x", {}, { draft: draft("9", "me", 5), dirty: true }, { draft: { blocks: "?" }, base: 4, dirty: true }])
+      expect(await run(bad, { draft: draft("8", "me", 4), version: 4 })).toBeNull();
+  });
+  it("recognises whether storage still holds the same edit", async () => {
+    const { sameEdit } = await import("./session");
+    const raw = (d: unknown) => JSON.stringify({ draft: d, base: 3, dirty: true });
+    expect(sameEdit(raw(draft("9", "me", 5)), draft("9", "me", 5))).toBe(true);
+    for (const other of [raw(draft("10", "me", 6)), raw(draft("9", "other", 5)), raw(draft("9")), null, "{oops"]) expect(sameEdit(other, draft("9", "me", 5))).toBe(false);
+    expect(sameEdit(raw(draft("9")), draft("9"))).toBe(false);
+  });
+  it("counts edits per logger, starting over in a new one, and keeps the stamp through storage", async () => {
+    const { parseDraft, stampEdit } = await import("./session");
+    const one = stampEdit(draft("8"), "me");
+    expect(one.edit).toEqual({ by: "me", n: 1 });
+    expect(stampEdit(one, "me").edit).toEqual({ by: "me", n: 2 });
+    expect(stampEdit(one, "other").edit).toEqual({ by: "other", n: 1 });
+    expect(parseDraft(JSON.parse(JSON.stringify(one)))).toEqual(one);
+  });
+});

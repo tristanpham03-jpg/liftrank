@@ -47,6 +47,8 @@ export type Draft = {
   finishKey?: string;
   /** When the most recent set got both its weight and reps (ms since epoch): the set timer counts from here. */
   lastSetAt?: number;
+  /** The latest edit: which open logger made it and its count there. Tells this device's own saves from another's. */
+  edit?: { by: string; n: number };
 };
 
 export type SessionSet = {
@@ -129,7 +131,48 @@ export function parseDraft(raw: unknown): Draft | null {
     }));
   const finishKey = typeof (raw as Draft).finishKey === "string" ? (raw as Draft).finishKey : undefined;
   const lastSetAt = Number((raw as Draft).lastSetAt);
-  return { v: 1, blocks, ...(finishKey ? { finishKey } : {}), ...(Number.isFinite(lastSetAt) && lastSetAt > 0 ? { lastSetAt } : {}) };
+  const edit = (raw as Draft).edit;
+  return {
+    v: 1,
+    blocks,
+    ...(finishKey ? { finishKey } : {}),
+    ...(Number.isFinite(lastSetAt) && lastSetAt > 0 ? { lastSetAt } : {}),
+    ...(edit && typeof edit.by === "string" && edit.by && Number.isInteger(edit.n) ? { edit: { by: edit.by, n: edit.n } } : {}),
+  };
+}
+
+/** The draft as kept on the device: `base` is the server version it builds on, `dirty` = not known to be saved. */
+export type StoredDraft = { draft: Draft; base: number; dirty: boolean };
+
+/** Marks a changed draft as the next edit made by logger `by`. */
+export const stampEdit = (draft: Draft, by: string): Draft => ({ ...draft, edit: { by, n: (draft.edit?.by === by ? draft.edit.n : 0) + 1 } });
+
+/** Whether the copy in storage (raw JSON) is still at the same edit as `draft`. */
+export function sameEdit(raw: string | null, draft: Draft): boolean {
+  try {
+    const edit = parseDraft((JSON.parse(raw ?? "null") as StoredDraft | null)?.draft)?.edit;
+    return Boolean(edit && draft.edit && edit.by === draft.edit.by && edit.n === draft.edit.n);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Which copy a reopened session starts from: this device's (`local`, as read from storage) or the server's.
+ * The device's copy is returned only when it's the newer one; null = use the server's.
+ */
+export function restoreLocal(local: unknown, server: { draft: unknown; version: number }): StoredDraft | null {
+  const stored = local as StoredDraft | null;
+  const draft = parseDraft(stored?.draft);
+  if (!stored || !draft || !Number.isInteger(stored.base)) return null;
+  // Newer than the page it came with (a page shown from the client cache can be a few saves behind), or
+  // unsynced changes on top of the server's version.
+  if (stored.base > server.version || (stored.dirty && stored.base === server.version)) return { draft, base: stored.base, dirty: Boolean(stored.dirty) };
+  // The server moved on, but its copy is an earlier edit from this same logger: a save that was still on its way
+  // when the page closed. A copy last saved by another device carries that device's stamp, and wins.
+  const theirs = parseDraft(server.draft)?.edit;
+  if (draft.edit && theirs && draft.edit.by === theirs.by && draft.edit.n > theirs.n) return { draft, base: server.version, dirty: true };
+  return null;
 }
 
 /**
