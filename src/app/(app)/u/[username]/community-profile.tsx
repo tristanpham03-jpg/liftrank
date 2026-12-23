@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Clapperboard, Columns2, Lock, MapPin, Settings } from "lucide-react";
+import { Camera, Clapperboard, Columns2, Lock, MapPin, MessageCircle, Settings } from "lucide-react";
 import { FollowButton } from "@/app/(app)/community/u/[username]/follow-button";
 import { FriendMenu } from "@/app/(app)/friends/friends-client";
 import { EmptySheet, PostList, Sheet } from "@/components/community/post-card";
@@ -132,6 +132,14 @@ export async function CommunityProfile({ profile, me, query }: { profile: Public
                 </div>
               ) : null}
               <ProfileActions menu={false} beside={canFollow} userId={profile.id} username={profile.username} relationship={profile.relationship} friendshipId={profile.friendship_id} />
+              {blocked ? null : (
+                <Button asChild variant="secondary" size={canFollow ? "icon" : "md"} aria-label={canFollow ? "Message" : undefined} className="shrink-0">
+                  <Link href={`/community/messages/${profile.username}`}>
+                    <MessageCircle size={19} aria-hidden />
+                    {canFollow ? null : "Message"}
+                  </Link>
+                </Button>
+              )}
             </>
           )}
         </div>
