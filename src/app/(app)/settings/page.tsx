@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { MessageNotificationsSetting } from "@/components/community/message-notifications";
 import { PageHeader } from "@/components/ui/misc";
 import { communityEnabled } from "@/lib/community/flag";
 import { requireProfile, rpc } from "@/lib/data";
+import { pushKey } from "@/lib/push/send";
 import { createClient } from "@/lib/supabase/server";
 import type { PersonalRecord } from "@/lib/types";
 import { AvatarField } from "./avatar-field";
@@ -22,6 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const profile = await requireProfile();
   const supabase = await createClient();
   const recordings = recordingsEnabled();
+  const key = pushKey();
   const [prs, { data: settings }, usage, recPage] = await Promise.all([
     rpc<PersonalRecord[]>(supabase, "get_prs", { p_user_id: null }),
     supabase.from("user_settings").select("*").eq("user_id", profile.id).maybeSingle(),
@@ -44,6 +47,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <RestTimerSetting initial={(settings as { rest_timer_seconds?: number | null } | null)?.rest_timer_seconds ?? null} />
         </TabPanel>
         <TabPanel tab="app">
+          {key ? <MessageNotificationsSetting userId={profile.id} pushKey={key} /> : null}
           <LookPicker />
           {usage ? <VideoStorage initialUsage={usage} initial={{ items: recItems.slice(0, 12), more: recItems.length > 12 }} /> : null}
         </TabPanel>

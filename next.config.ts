@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The notification script (public/sw.js): devices always check for a newer one.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+      {
         // Exercise pictures change rarely; cache a week, refresh in the background.
         source: "/exercises/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
