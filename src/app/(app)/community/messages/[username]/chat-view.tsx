@@ -260,7 +260,7 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
               }}
               maxLength={MESSAGE_MAX}
               rows={1}
-              className="field-sizing-content max-h-36 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 !outline-none placeholder:text-fg-3"
+              className="field-sizing-content max-h-36 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 !border-0 !shadow-none placeholder:text-fg-3"
             />
             <Button
               type="submit"
