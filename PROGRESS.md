@@ -18,10 +18,10 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Data:** `docs/community-v1/near_me.sql`; on staging as `20261222000400_near_me.sql`. Go live: SQL first, then code. Needs Finding people first.
 - **Checked:** `near_me.test.sql`; Flows AH, AF, AD, E on staging. Also fixed: the New post button was squashed at 320 px.
 
-## Community message (2026-12-22): on STAGING, not live
+## Community message (2026-12-22): LIVE
 
 - **What:** the first time someone opens the Community page on a device, one message: lift each other up, keep feedback kind and useful, don't screenshot or share other people's photos. A request, not protection; never claim screenshots are blocked. `components/community/community-welcome.tsx`, remembered in `localStorage`. Nowhere else in the app (owner's choice).
-- **Go live:** with the photo-name removal; code only, no SQL.
+- Went live together with the photo-name removal; code only, no SQL.
 - **Checked:** Flow AK, plus AD, AE, AI, AJ, H, R on staging. Other flows start with it already seen (`playwright.config.ts`).
 
 ## Photo privacy names: REMOVED at the owner's request (2026-12-22)
