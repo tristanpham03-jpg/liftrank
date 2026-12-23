@@ -6,7 +6,6 @@ import { Bell, ChartNoAxesColumn, Dumbbell, House, MessagesSquare, Trophy, User,
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
-import { CommunityWelcome } from "./community-welcome";
 import { Logo } from "./logo";
 import { KeyboardFix } from "./keyboard-fix";
 import { LiveActivityKeeper } from "./live-activity-keeper";
@@ -135,7 +134,6 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
       </div>
 
       <SessionPill server={session} />
-      {community ? <CommunityWelcome workout={Boolean(session)} /> : null}
 
       {look ? (
         // Mobile, redesign on: a docked bar. The current tab's icon sits on an icy pill.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommunityNav } from "@/components/community/community-nav";
+import { CommunityWelcome } from "@/components/community/community-welcome";
 import { EmptySheet, FixturesBanner, PostList } from "@/components/community/post-card";
 import { Button } from "@/components/ui/button";
 import { decodeCursor, encodeCursor } from "@/lib/community/cursor";
@@ -18,6 +19,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      <CommunityWelcome />
       <CommunityNav feed={feed} />
       {source.kind === "fixtures" ? <FixturesBanner /> : null}
       {page.items.length === 0 ? (
