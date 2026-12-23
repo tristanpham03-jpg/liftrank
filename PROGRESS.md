@@ -23,7 +23,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Tabs without Community:** Train · Progress · Boards · Friends · Profile. No Posts button or follower count on profiles.
 - **Tests on staging with NEW_LOOK=1, Community off:** AB, B, D, H, M, M2, N, W, plus a run through every tab and a workout from Start to saved.
 - **Community needs its database step first:** apply `20261221000100` and `20261221000200` to production, then set `COMMUNITY_ENABLED=1` and redeploy. A dry run lists exactly those two.
-## 2026-12-22 One workout open on two devices keeps both sets of numbers (staging)
+## 2026-12-22 One workout open on two devices keeps both sets of numbers (live since 16:15, commit `3a70feb` on main)
 
 - **Before:** a save that met another device's newer copy overwrote it whole; End saved only what the ending device knew.
 - **Now:** `saveDraft` never overwrites; it returns the other copy and the logger merges (`mergeDrafts` in `lib/session.ts`, a three-way merge per number against the last shared copy, kept as `synced`). Same set filled in on both: one device's whole set is kept (the one being typed on; on reopening, the server's), so no set is invented. Different exercises or left/right modes are never mixed: both are kept. Reopening with unsent changes merges too. End checks for the other device's changes first and asks for a look before saving. No schema change.
