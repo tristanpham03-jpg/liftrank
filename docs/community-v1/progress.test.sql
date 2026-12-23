@@ -2,8 +2,7 @@
 create function pg_temp.act_as(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', case when p is null then '{"role":"authenticated"}' else json_build_object('sub', p, 'role', 'authenticated')::text end, true)
 $$;
--- Row, big file, small file. Storage itself answers only the owner (photo_privacy.sql); others see the row, and the app
--- serves them the file with their name on it.
+-- Row, big file and small file must always agree.
 create function pg_temp.sees(p_id uuid, p_path text) returns text language sql as $$
   select concat(
     (select count(*) from public.progress_photos where id = p_id),
@@ -69,8 +68,8 @@ begin
     foreach who in array array[a, fr, fo, s, b, m, null] loop
       perform pg_temp.act_as(who);
       r := pg_temp.sees(p, f1);
-      want := case when who = a then '111' when (who = fr and aud <> 'only') or (who = fo and aud in ('followers', 'community'))
-                     or (who in (s, m) and aud = 'community') then '100' else '000' end;
+      want := case when who = a or (who = fr and aud <> 'only') or (who = fo and aud in ('followers', 'community'))
+                     or (who in (s, m) and aud = 'community') then '111' else '000' end;
       if r <> want then raise exception 'R3: % at % saw %, wanted %', coalesce(right(who::text, 2), 'nobody'), aud, r, want; end if;
       if who is distinct from a and pg_temp.sees(p2, f2) <> '000' then raise exception 'R3: the other photo leaked to %', who; end if;
     end loop;
@@ -104,9 +103,7 @@ begin
   perform pg_temp.act_as(fo);
   if pg_temp.sees(p, f1) <> '000' then raise exception 'R4: dormant follower'; end if;
   perform pg_temp.act_as(fr);
-  if pg_temp.sees(p, f1) <> '100' then raise exception 'R4: friend lost it'; end if;
-  perform pg_temp.act_as(a);
-  if pg_temp.sees(p, f1) <> '111' then raise exception 'R4: friend deleted the file'; end if;
+  if pg_temp.sees(p, f1) <> '111' then raise exception 'R4: friend lost it (or deleted the file)'; end if;
 
   -- R5 Reports: only what you can see, never your own; the moderator only while it's open
   perform pg_temp.act_as(s);
@@ -120,7 +117,7 @@ begin
   perform pg_temp.act_as(fr);
   perform public.submit_report('progress_photo', p, 'inappropriate', null);
   perform pg_temp.act_as(m);
-  if pg_temp.sees(p, f1) <> '100' or pg_temp.sees(p2, f2) <> '000' then raise exception 'R5: moderator with report'; end if;
+  if pg_temp.sees(p, f1) <> '111' or pg_temp.sees(p2, f2) <> '000' then raise exception 'R5: moderator with report'; end if;
   select x into j from jsonb_array_elements(public.mod_reports()) x where x->>'target_id' = p::text;
   if j->'target'->>'username' is null then raise exception 'R5: queue %', j; end if;
   perform public.mod_resolve_reports('progress_photo', p, 'dismiss');
@@ -146,6 +143,7 @@ begin
   execute 'reset role';
   if has_function_privilege('authenticated', 'public.progress_photo_orphans()', 'execute')
      or has_function_privilege('authenticated', 'public._can_view_progress_photo(uuid, uuid, public.post_audience)', 'execute')
+     or has_function_privilege('anon', 'public.can_read_progress_file(text)', 'execute')
      or has_function_privilege('anon', 'public.add_progress_photo(text, integer, integer, text, date, public.post_audience, boolean)', 'execute')
      or has_function_privilege('anon', 'public.submit_report(text, uuid, text, text)', 'execute')
      or not has_function_privilege('service_role', 'public.progress_photo_orphans()', 'execute') then raise exception 'R6: grants'; end if;
