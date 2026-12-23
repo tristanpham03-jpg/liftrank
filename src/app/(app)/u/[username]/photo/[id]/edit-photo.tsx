@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Globe, Lock, Rss, Trash2, UsersRound } from "lucide-react";
 import { deletePhotoAction, updatePhotoAction } from "@/app/(app)/photos/actions";
 import { PhotoDetails, canSave, type Details } from "@/app/(app)/photos/photo-details";
@@ -13,8 +12,7 @@ import { photoAudienceLabel, poseLabel } from "@/lib/community/progress";
 const ICON = { only: Lock, friends: UsersRound, followers: Rss, community: Globe };
 
 /** Your own photo: who can see it, always in view; change any of it, or delete it. */
-export function EditPhoto({ id, saved, back }: { id: string; saved: Omit<Details, "confirmBroad">; back: string }) {
-  const router = useRouter();
+export function EditPhoto({ id, saved }: { id: string; saved: Omit<Details, "confirmBroad"> }) {
   const [editing, setEditing] = useState<Details | null>(null);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +38,9 @@ export function EditPhoto({ id, saved, back }: { id: string; saved: Omit<Details
     if (ok !== true) return;
     start(async () => {
       setError(null);
-      const res = await deletePhotoAction(id).catch(() => null);
-      if (res?.ok) router.replace(back);
-      else setError(res?.error ?? "That didn’t delete. Check your connection and try again.");
+      // On success the action goes back to your photos.
+      const res = await deletePhotoAction(id);
+      if (res) setError(res.error);
     });
   }
 

@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { RedirectType, redirect } from "next/navigation";
 import { z } from "zod";
 import { communityEnabled } from "@/lib/community/flag";
 import { PROGRESS_BUCKET, smallPath } from "@/lib/community/progress";
-import { rpc } from "@/lib/data";
+import { getMyProfile, rpc } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -52,11 +53,15 @@ export async function updatePhotoAction(photoId: string, input: z.infer<typeof d
   });
 }
 
+/** Goes back to your photos itself: the deleted photo's page would otherwise refresh into "not found" first. */
 export async function deletePhotoAction(photoId: string) {
-  return run(async (db) => {
+  const res = await run(async (db) => {
     const path = await rpc<string>(db, "delete_progress_photo", { p_id: id.parse(photoId) });
     // The photo is gone either way; the daily job picks up any file this misses.
     const { error } = await db.storage.from(PROGRESS_BUCKET).remove([path, smallPath(path)]);
     if (error) console.warn("[progress photos] couldn't remove files; the daily cleanup will", error.message);
   });
+  if (!res.ok) return res;
+  const me = await getMyProfile();
+  redirect(`/u/${me!.username}?tab=photos`, RedirectType.replace);
 }

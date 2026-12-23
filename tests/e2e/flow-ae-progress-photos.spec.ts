@@ -104,10 +104,28 @@ test("a progress photo is yours alone until you share it, and again when you sto
 
   // Deleted: gone for the owner too, files included.
   await a.page.getByRole("button", { name: "Delete photo" }).click();
+  // Straight back to the profile: "not found" never shows on the way.
+  await a.page.evaluate(() => {
+    const w = window as unknown as { sawMissing: boolean };
+    w.sawMissing = false;
+    const missing = () => /not found|doesn.t exist|isn.t here/i.test(document.querySelector("main")?.textContent ?? "");
+    new MutationObserver(() => (w.sawMissing ||= missing())).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await a.page.getByRole("alertdialog").getByRole("button", { name: "Delete photo" }).click();
   await expect(a.page.getByText("Add your first photo")).toBeVisible();
+  expect(await a.page.evaluate(() => (window as unknown as { sawMissing: boolean }).sawMissing)).toBe(false);
+  await expect(a.page).toHaveURL(new RegExp(`/u/${a.name}\\?tab=photos$`));
   expect((await a.page.request.get(src)).status()).toBe(404);
   expect(await stored(aId)).toBe(0);
+
+  // A profile nobody can follow: Add friend leads, and there's one "…" menu, not two.
+  expect((await db().from("profiles").update({ profile_visibility: "private" }).eq("id", aId)).error).toBeNull();
+  await b.page.setViewportSize({ width: 320, height: 640 });
+  await b.page.goto(`/u/${a.name}`);
+  await expect(b.page.getByRole("button", { name: "Add friend" })).toBeVisible();
+  await expect(b.page.getByRole("button", { name: "Follow", exact: true })).toHaveCount(0);
+  await expect(b.page.getByRole("button", { name: `More options for @${a.name}` })).toHaveCount(1);
+  if (process.env.SHOTS) await b.page.screenshot({ path: `${process.env.SHOTS}/private-320.png` });
 });
 
 /** Adds a photo as that person, through the same storage and database rules as the app. */

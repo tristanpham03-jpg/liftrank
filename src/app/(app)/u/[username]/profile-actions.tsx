@@ -15,13 +15,16 @@ export function ProfileActions({
   relationship,
   friendshipId,
   beside = false,
+  menu = true,
 }: {
   userId: string;
   username: string;
   relationship: Relationship;
   friendshipId: string | null;
-  /** Community on: sits next to Follow, so it's the quieter button and the "…" menu is in the top bar. */
+  /** Sits next to Follow, so it's the quieter button. */
   beside?: boolean;
+  /** Off where the page already has the "…" menu (Community on: in its top bar). */
+  menu?: boolean;
 }) {
   // The button changes the moment you tap; the server's answer (a refreshed page) confirms it, or it changes back.
   const [shown, show] = useOptimistic(relationship);
@@ -70,7 +73,7 @@ export function ProfileActions({
           <Button variant="secondary" onClick={() => run("none", () => unblockUser(userId))}>
             Unblock
           </Button>
-        ) : beside ? null : (
+        ) : !menu ? null : (
           <FriendMenu userId={userId} username={username} isFriend={shown === "friends"} />
         )}
       </div>

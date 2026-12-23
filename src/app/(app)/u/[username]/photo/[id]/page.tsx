@@ -45,7 +45,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ username
           />
         </div>
         {mine ? (
-          <EditPhoto id={photo.id} saved={{ pose: photo.pose, takenOn: photo.taken_on, audience: photo.audience }} back={back} />
+          <EditPhoto id={photo.id} saved={{ pose: photo.pose, takenOn: photo.taken_on, audience: photo.audience }} />
         ) : (
           <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2.5">
             <p className="text-[15px] font-semibold">

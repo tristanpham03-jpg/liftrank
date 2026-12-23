@@ -131,7 +131,7 @@ export async function CommunityProfile({ profile, me, query }: { profile: Public
                   <FollowButton username={profile.username} following={follow!.following} />
                 </div>
               ) : null}
-              <ProfileActions beside={canFollow || blocked} userId={profile.id} username={profile.username} relationship={profile.relationship} friendshipId={profile.friendship_id} />
+              <ProfileActions menu={false} beside={canFollow} userId={profile.id} username={profile.username} relationship={profile.relationship} friendshipId={profile.friendship_id} />
             </>
           )}
         </div>
