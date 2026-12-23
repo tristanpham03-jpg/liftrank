@@ -18,7 +18,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Data:** `docs/community-v1/near_me.sql`; on staging as `20261222000400_near_me.sql`. Go live: SQL first, then code. Needs Finding people first.
 - **Checked:** `near_me.test.sql`; Flows AH, AF, AD, E on staging. Also fixed: the New post button was squashed at 320 px.
 
-## Photo privacy: your name on what you look at (2026-12-22): on STAGING, not live
+## Photo privacy: your name on what you look at (2026-12-22): code LIVE; its SQL waits for a photo check
 
 - **What:** everyone but the owner sees physique photos (all progress photos, and photos on physique posts) with THEIR OWN username faintly repeated across, in the grid and full size. Drawn on the server into the picture itself (`lib/community/mark.ts`, `watermark.ts`, `serve-photo.ts`). Form checks and other post photos stay clean. The sharing form says so, and still says screenshots can't be stopped.
 - **No way around it:** the storage buckets now answer only the owner (`docs/community-v1/photo_privacy.sql`); the app checks access, then reads the file itself. If the mark can't be drawn, the photo isn't served.
@@ -35,7 +35,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Data:** `docs/community-v1/people.sql` (one setting `suggest_me`, read-only functions). Applied to staging and production as `20261222000200_find_people.sql`.
 - **Checked:** `people.test.sql`; Flows AF, AD, AE, D, H, R on staging.
 
-## 2026-12-22 Deleted account on another device: sign-in works again (branch `fix/deleted-account-login`, not live)
+## 2026-12-22 Deleted account on another device: sign-in works again (LIVE)
 
 - **Bug:** a deleted account's token stays valid for up to an hour. `/login` saw "signed in" and went Home; Home found no profile and went to `/login`, forever.
 - **Now:** a signed-in visitor with no profile goes to `/login?ended=1`. There the proxy asks Auth and clears the session only on a definite answer (`user_not_found`, or the session is gone); outages and rate limits keep it. That page never redirects Home. Onboarding does the same.
