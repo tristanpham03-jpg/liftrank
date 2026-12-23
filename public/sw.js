@@ -10,19 +10,19 @@ self.addEventListener("push", (event) => {
   } catch {}
   event.waitUntil(
     self.registration.showNotification(data.title || "SBLift", {
-      body: data.body || "You have a new message",
-      tag: data.tag || "message", // one per chat: the newest replaces the last
+      body: data.body || "You have something new",
+      tag: data.tag || "sblift", // one per chat: the newest replaces the last
       renotify: true,
       icon: "/icons/icon-192.png",
-      data: { url: data.url || "/community/messages" },
+      data: { url: data.url || "/notifications" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  let url = new URL((event.notification.data && event.notification.data.url) || "/community/messages", self.location.origin);
-  if (url.origin !== self.location.origin) url = new URL("/community/messages", self.location.origin);
+  let url = new URL((event.notification.data && event.notification.data.url) || "/notifications", self.location.origin);
+  if (url.origin !== self.location.origin) url = new URL("/notifications", self.location.origin);
   event.waitUntil(
     (async () => {
       const [open] = await self.clients.matchAll({ type: "window" });

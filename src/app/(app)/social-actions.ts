@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
+import { after } from "next/server";
 import { getUserId, rpc, track } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
 import { SITE_URL } from "@/lib/env";
+import { notifyActivity } from "@/lib/push/send";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult, UserSearchResult } from "@/lib/types";
 import { groupSchema } from "@/lib/validation";
@@ -37,13 +39,18 @@ export async function sendFriendRequest(userId: string) {
   return run(async (s) => {
     const status = await rpc<string>(s, "send_friend_request", { p_user_id: userId });
     const me = await getUserId();
+    if (me) after(() => notifyActivity(me));
     if (me) await track(s, me, "friend_request_sent");
     return status;
   });
 }
 
 export async function respondFriendRequest(friendshipId: string, accept: boolean) {
-  return run((s) => rpc(s, "respond_friend_request", { p_friendship_id: friendshipId, p_accept: accept }));
+  return run(async (s) => {
+    await rpc(s, "respond_friend_request", { p_friendship_id: friendshipId, p_accept: accept });
+    const me = accept ? await getUserId() : null;
+    if (me) after(() => notifyActivity(me));
+  });
 }
 
 export async function cancelFriendRequest(friendshipId: string) {
@@ -163,6 +170,7 @@ export async function acceptFriendInvite(token: string): Promise<ActionResult<{ 
   const supabase = await createClient();
   try {
     const res = await rpc<{ status: string; username: string }>(supabase, "accept_friend_invite", { p_token: token });
+    if (res.status === "friends") after(() => notifyActivity(userId));
     if (res.status === "friends") await track(supabase, userId, "friend_invite_accepted");
     revalidatePath("/", "layout");
     return { ok: true, data: { username: res.username } };

@@ -42,18 +42,18 @@ const HELP: Partial<Record<PushState, string>> = {
 };
 
 /** Settings → App. Applies to this device only, right away. */
-export function MessageNotificationsSetting(props: Props) {
+export function DeviceNotificationsSetting(props: Props) {
   const { state, error, pending, set } = usePush(props);
   const help = state ? HELP[state] : undefined;
   return (
-    <section className="glass mt-4 rounded-[20px] px-4 py-2.5" aria-label="Message notifications">
+    <section className="glass mt-4 rounded-[20px] px-4 py-2.5" aria-label="Phone notifications">
       <div className="flex items-center justify-between gap-4">
-        <label htmlFor="push-messages" className="text-fg">
-          Messages on this device
+        <label htmlFor="push-device" className="text-fg">
+          Notifications on this device
         </label>
         {help ? null : (
           <Switch.Root
-            id="push-messages"
+            id="push-device"
             checked={state === "on"}
             disabled={pending || state === null}
             onCheckedChange={set}
@@ -71,17 +71,17 @@ export function MessageNotificationsSetting(props: Props) {
 
 const DISMISSED = "sblift:push-offer";
 
-/** In the inbox, until it's on or closed. */
-export function MessageNotificationsOffer(props: Props) {
+/** In the inbox and under the bell, until it's on or closed. */
+export function DeviceNotificationsOffer(props: Props) {
   const { state, error, pending, set } = usePush(props);
   const [closed, setClosed] = useState(false);
   if (closed || (state !== "off" && state !== "install") || dismissed()) return null;
   return (
-    <section aria-label="Message notifications" className="glass mb-5 rounded-[var(--radius-panel)] p-4">
+    <section aria-label="Phone notifications" className="glass mb-5 rounded-[var(--radius-panel)] p-4">
       <div className="flex items-start gap-3">
         <Bell size={22} strokeWidth={1.8} aria-hidden className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Get notified about new messages</p>
+          <p className="font-semibold">Get notified on this device</p>
           {state === "install" ? <p className="mt-1 text-sm text-fg-2">{INSTALL}</p> : null}
         </div>
         <button

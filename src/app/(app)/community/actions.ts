@@ -2,10 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { communitySource } from "@/lib/community/source";
 import { AppError, GENERIC_ERROR, friendlyError } from "@/lib/errors";
 import { postError } from "@/lib/community/rules";
+import { getUserId } from "@/lib/data";
+import { notifyActivity } from "@/lib/push/send";
 import type { ActionResult } from "@/lib/types";
 
 async function run<T = undefined>(fn: () => Promise<T>): Promise<ActionResult<T>> {
@@ -17,6 +20,12 @@ async function run<T = undefined>(fn: () => Promise<T>): Promise<ActionResult<T>
   } catch (e) {
     return { ok: false, error: e instanceof AppError ? e.message : GENERIC_ERROR };
   }
+}
+
+/** Phones hear about what you just did (when there is anything to hear about). */
+async function tellPhones() {
+  const me = await getUserId();
+  if (me) after(() => notifyActivity(me));
 }
 
 const uuid = z.uuid();
@@ -79,6 +88,7 @@ export async function deletePostAction(postId: string) {
 export async function addCommentAction(postId: string, body: string, parentId: string | null) {
   return run(async () => {
     await (await communitySource()).addComment(uuid.parse(postId), body.slice(0, 2000), parentId ? uuid.parse(parentId) : null);
+    await tellPhones();
   });
 }
 
@@ -95,6 +105,7 @@ export async function followAction(username: string, follow: boolean) {
     const s = await communitySource();
     const name = z.string().regex(/^[a-z0-9_]{3,20}$/).parse(username);
     await (follow ? s.follow(name) : s.unfollow(name));
+    if (follow) await tellPhones();
   });
 }
 

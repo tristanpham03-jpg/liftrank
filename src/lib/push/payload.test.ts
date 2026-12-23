@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPushHost, pushPayload, type Claim } from "./payload";
+import { activityPayload, isPushHost, pushPayload, type Claim } from "./payload";
 
 const claim: Claim = { chat_id: "c1", username: "sam_1", name: "Sam", body: "hi", devices: [] };
 
@@ -11,6 +11,11 @@ describe("push", () => {
   it("shows the words of a chat, but never of a request", () => {
     expect(pushPayload(claim)).toEqual({ title: "Sam", body: "hi", url: "/community/messages/sam_1", tag: "chat-c1" });
     expect(pushPayload({ ...claim, body: null }).body).toBe("Sent you a message request");
+  });
+  it("says what someone did and opens it", () => {
+    const a = { id: "n1", type: "post_comment" as const, post_id: "p1", username: "sam_1", name: "Sam", devices: [] };
+    expect(activityPayload(a)).toEqual({ title: "Sam", body: "Commented on your post", url: "/community/p/p1", tag: "activity-n1" });
+    expect(activityPayload({ ...a, type: "friend_request", post_id: null })).toMatchObject({ body: "Sent you a friend request", url: "/u/sam_1" });
   });
   it("cuts a long message without breaking an emoji", () => {
     const body = pushPayload({ ...claim, body: "💪".repeat(500) }).body;

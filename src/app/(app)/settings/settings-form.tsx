@@ -81,6 +81,8 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
     passed: s.notify_passed,
     firstPlace: s.notify_first_place,
     groupJoins: s.notify_group_joins,
+    follows: s.notify_follows !== false,
+    comments: s.notify_comments !== false,
   });
   const [featured, setFeatured] = useState<string[]>(s.featured_exercise_ids ?? []);
   // Only with Community on, and a database that has the setting.
@@ -115,6 +117,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
         notifyFirstPlace: notify.firstPlace,
         notifyGroupJoins: notify.groupJoins,
         featuredExerciseIds: featured,
+        ...(community ? { community: { follows: notify.follows, comments: notify.comments } } : {}),
         ...(canSuggest ? { suggestMe } : {}),
       });
       setMsg(b.ok ? { tone: "success", text: "Settings saved." } : { tone: "error", text: b.error });
@@ -228,6 +231,12 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
         <h2 className="text-lg font-semibold mb-2">Notifications</h2>
         <div className="divide-y divide-white/[0.06] comm:rounded-[20px] comm:px-4 comm:shadow-[var(--raised-shadow)] comm:[background:var(--raised)]">
           <Toggle id="n-friends" label="Friend requests" checked={notify.friendRequests} onChange={(v) => setNotify({ ...notify, friendRequests: v })} />
+          {community ? (
+            <>
+              <Toggle id="n-follows" label="New followers" checked={notify.follows} onChange={(v) => setNotify({ ...notify, follows: v })} />
+              <Toggle id="n-comments" label="Comments and replies" checked={notify.comments} onChange={(v) => setNotify({ ...notify, comments: v })} />
+            </>
+          ) : null}
           <Toggle id="n-passed" label="Someone passes you" checked={notify.passed} onChange={(v) => setNotify({ ...notify, passed: v })} />
           <Toggle id="n-first" label="Someone takes your first place" checked={notify.firstPlace} onChange={(v) => setNotify({ ...notify, firstPlace: v })} />
           <Toggle id="n-joins" label="New members in groups you run" checked={notify.groupJoins} onChange={(v) => setNotify({ ...notify, groupJoins: v })} />

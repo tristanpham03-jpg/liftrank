@@ -154,6 +154,8 @@ export type UserSettings = {
   notify_passed: boolean;
   notify_first_place: boolean;
   notify_group_joins: boolean;
+  notify_follows?: boolean;
+  notify_comments?: boolean;
   featured_exercise_ids: string[];
   /** Community (people.sql): appear in Suggested. Missing until the database has it. */
   suggest_me?: boolean;
