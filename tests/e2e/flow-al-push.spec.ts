@@ -160,8 +160,9 @@ test("Flow AL: a message really arrives (REAL_PUSH=1)", async ({ page, baseURL }
     const phone = await context.newPage();
     await phone.goto(`${baseURL}/community/messages`);
     // A brand-new Chrome can take a while to register; then it says to try again, so do.
+    const button = phone.getByRole("button", { name: "Turn on" });
+    await expect(button).toBeVisible();
     await expect(async () => {
-      const button = phone.getByRole("button", { name: "Turn on" });
       if (await button.isVisible()) await button.click({ timeout: 1000 });
       await expect(phone.getByRole("button", { name: /Turn/ })).toHaveCount(0, { timeout: 32_000 });
     }).toPass({ timeout: 70_000 });
