@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 
 export type OpenReport = {
-  target_type: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo";
+  target_type: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo" | "message";
   target_id: string;
   count: number;
   categories: string[];
@@ -42,6 +42,7 @@ const ACTIONS: Record<OpenReport["target_type"], { action: ReportAction; label: 
   post: [{ action: "remove_post", label: "Remove post" }],
   comment: [{ action: "remove_comment", label: "Remove comment" }],
   progress_photo: [{ action: "remove_progress_photo", label: "Remove photo" }],
+  message: [{ action: "remove_message", label: "Remove message" }],
 };
 
 /** One reported thing, with every open report about it. */
@@ -73,7 +74,9 @@ export function ReportReview({ report, photos }: { report: OpenReport; photos?: 
               ? t
                 ? `Progress photo by @${t.username}`
                 : "Progress photo (already deleted)"
-              : `Group ${t?.name ?? "(deleted)"}`;
+              : report.target_type === "message"
+                ? `Message from @${t?.username ?? "deleted"}${t?.removed ? " (already removed)" : ""}`
+                : `Group ${t?.name ?? "(deleted)"}`;
 
   if (done) return <div className="glass-flat rounded-[18px] px-4 py-3 text-sm text-fg-2">{title}: {done.toLowerCase()}.</div>;
 
@@ -100,7 +103,7 @@ export function ReportReview({ report, photos }: { report: OpenReport; photos?: 
       {report.target_type === "group" && t?.description ? (
         <p className="rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">{t.description}</p>
       ) : null}
-      {(report.target_type === "post" || report.target_type === "comment") && t?.body ? (
+      {(report.target_type === "post" || report.target_type === "comment" || report.target_type === "message") && t?.body ? (
         <p className="whitespace-pre-wrap break-words rounded-[12px] bg-white/[0.05] px-3 py-2 text-sm text-fg-2">{t.body}</p>
       ) : null}
       {photos?.length ? (

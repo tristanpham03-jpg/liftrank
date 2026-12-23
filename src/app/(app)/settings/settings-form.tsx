@@ -277,7 +277,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
           <div className="mt-3 space-y-3">
             <p className="text-sm text-fg-2">
               This permanently deletes your profile, lifts, friends and notifications. Groups you own pass to another member, or are deleted
-              if you’re the only one. Past group records stay, shown as “Deleted user”.
+              if you’re the only one. Past group records stay, shown as “Deleted user”.{community ? " Your posts, photos and comments go too, and your chats are removed for both people." : ""}
             </p>
             <div>
               <Label htmlFor="confirm">Type your username to confirm</Label>

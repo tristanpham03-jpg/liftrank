@@ -38,7 +38,7 @@ export async function setAvatar(path: string | null): Promise<ActionResult> {
 export type ReportCategory = "spam" | "harassment" | "inappropriate" | "other";
 
 export async function submitReport(input: {
-  targetType: "profile" | "lift" | "group" | "progress_photo";
+  targetType: "profile" | "lift" | "group" | "progress_photo" | "message";
   targetId: string;
   category: ReportCategory;
   details: string;
@@ -61,7 +61,7 @@ export async function submitReport(input: {
   }
 }
 
-export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment" | "remove_progress_photo";
+export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment" | "remove_progress_photo" | "remove_message";
 
 export async function resolveReports(targetType: string, targetId: string, action: ReportAction): Promise<ActionResult> {
   const supabase = await createClient();

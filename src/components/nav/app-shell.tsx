@@ -8,6 +8,7 @@ import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
 import { Logo } from "./logo";
 import { KeyboardFix } from "./keyboard-fix";
+import { MessagesLink } from "./messages-link";
 import { LiveActivityKeeper } from "./live-activity-keeper";
 import { NavSpeed } from "./nav-speed";
 import { NavHistory } from "./nav-history";
@@ -17,7 +18,7 @@ import { SessionPill } from "./session-pill";
 import { useCurrentSession, type CurrentSession } from "@/lib/current-session";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
-type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; look?: boolean; children: React.ReactNode };
+type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; unreadChats?: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; look?: boolean; children: React.ReactNode };
 
 // Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
 // page) is the emphasized tab. Competition is one tab, Boards, which
@@ -60,7 +61,7 @@ function isActive(pathname: string, match: string[]) {
   return match.some((m) => pathname === m || pathname.startsWith(m.endsWith("/") ? m : `${m}/`));
 }
 
-export function AppShell({ username, userId, displayName, avatarPath, unread, stamp, recordings = false, session = null, community = false, look = community, children }: Props) {
+export function AppShell({ username, userId, displayName, avatarPath, unread, unreadChats = 0, stamp, recordings = false, session = null, community = false, look = community, children }: Props) {
   const pathname = usePathname();
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
@@ -84,7 +85,10 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
           <Link href="/progress" aria-label="SBLift home">
             <Logo />
           </Link>
-          <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
+          <div className="flex">
+            {community ? <MessagesLink unread={unreadChats} active={isActive(pathname, ["/community/messages"])} /> : null}
+            <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
+          </div>
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {sidebar.map((t) => {
@@ -116,6 +120,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, st
             <Logo />
           </Link>
           <div className="flex items-center gap-1">
+            {community ? <MessagesLink unread={unreadChats} active={isActive(pathname, ["/community/messages"])} /> : null}
             <BellLink unread={unread} active={isActive(pathname, ["/notifications", "/activity"])} />
             {/* With the redesign on, your picture is the Profile tab instead. */}
             {look ? null : <Link

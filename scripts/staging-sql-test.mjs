@@ -18,8 +18,8 @@ requireStaging({ ...process.env, NEXT_PUBLIC_SUPABASE_URL: undefined });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = "docs/community-v1/";
 // Each schema file runs only if this database doesn't have it yet (its table or function exists); every test always runs, each from a clean slate.
-const schemas = [["milestone1.sql", "public.posts"], ["photos.sql", "public.post_photos"], ["progress.sql", "public.progress_photos"], ["people.sql", "public.find_people"], ["photo_privacy.sql", "!public.can_read_post_photo"], ["near_me.sql", "public.near_me"]];
-const tests = [["milestone1.test.sql", "milestone1: all passed"], ["photos.test.sql", "photos: all passed"], ["progress.test.sql", "progress: all passed"], ["people.test.sql", "people: all passed"], ["near_me.test.sql", "near_me: all passed"]];
+const schemas = [["milestone1.sql", "public.posts"], ["photos.sql", "public.post_photos"], ["progress.sql", "public.progress_photos"], ["people.sql", "public.find_people"], ["photo_privacy.sql", "!public.can_read_post_photo"], ["near_me.sql", "public.near_me"], ["messages.sql", "public.messages"]];
+const tests = [["milestone1.test.sql", "milestone1: all passed"], ["photos.test.sql", "photos: all passed"], ["progress.test.sql", "progress: all passed"], ["people.test.sql", "people: all passed"], ["near_me.test.sql", "near_me: all passed"], ["messages.test.sql", "messages: all passed"]];
 const client = new pg.Client({ connectionString: process.env.STAGING_DB_URL, ssl: { rejectUnauthorized: false } });
 const notices = [];
 client.on("notice", (n) => notices.push(n.message));

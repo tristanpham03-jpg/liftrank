@@ -17,13 +17,16 @@ const CATEGORIES: { value: ReportCategory; label: string }[] = [
 
 /** A quiet "Report" link that opens a short form. Moderators see reports at /moderation. */
 /** `send`: an alternative server action (Community posts and comments); defaults to submitReport. */
-export function ReportButton({ targetType, targetId, what, send }: {
-  targetType: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo";
+export function ReportButton({ targetType, targetId, what, send, defaultOpen = false, onClose }: {
+  targetType: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo" | "message";
   targetId: string;
   what: string;
   send?: (category: ReportCategory, details: string) => Promise<ActionResult<unknown>>;
+  /** Opened from a menu: starts as the form, and Cancel closes it for good. */
+  defaultOpen?: boolean;
+  onClose?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [details, setDetails] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export function ReportButton({ targetType, targetId, what, send }: {
         >
           Send report
         </Button>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
+        <Button size="sm" variant="ghost" disabled={pending} onClick={() => (onClose ? onClose() : setOpen(false))}>
           Cancel
         </Button>
       </div>

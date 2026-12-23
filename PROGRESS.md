@@ -2,6 +2,15 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## Messages (2026-12-22): on STAGING, not live
+
+- **What:** `/community/messages`, from the icon beside the bell and from any profile. Friends write freely; anyone else sends one request that waits for Accept (or a reply). Declined: closed, and the sender only ever sees "waiting". Unsend, delete the chat for yourself, block, report. Text only.
+- **Privacy:** only the two people can read a chat (row-level security and functions using `auth.uid()`). Moderators see only a reported message, never the chat. Messages are not end-to-end encrypted; don't claim it. Blocking hides the chat from both. Deleting an account deletes its chats for both people (Settings says so).
+- **Limits:** 20 messages a minute; 15 new requests a day (3 on an account's first day).
+- **How it updates:** an open chat asks every 5 s, the inbox every 15 s, the badge every 60 s, only while on screen. No phone notifications: none exist in the app yet.
+- **Data:** `docs/community-v1/messages.sql`; on staging as `20261222000500_messages.sql`. It replaces the three report functions. Go live: SQL first, then code. Needs Finding people, Photo privacy and SBL near me first (same files).
+- **Checked:** `messages.test.sql`; `messages.test.ts`; Flows AI, AD, AG, H, R on staging. **Not checked:** typing with a real iPhone keyboard open.
+
 ## SBL near me (2026-12-22): on STAGING, not live
 
 - **What:** `/community/near`, from Find people. Off until someone turns on "Show me here", then they pick what shows: their gym, or only its city. Groups: at this gym, elsewhere in the city, within 25 miles. "Look elsewhere" searches around another gym without changing yours.
