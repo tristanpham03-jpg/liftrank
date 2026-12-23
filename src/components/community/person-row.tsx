@@ -8,13 +8,13 @@ import { AddFriendButton } from "@/app/(app)/friends/friends-client";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
-import { followersLabel, type PersonCard } from "@/lib/community/people";
+import { followersLabel, type NearPerson, type PersonCard } from "@/lib/community/people";
 
 /**
  * People in a list, each with Follow (or Add friend, where the profile isn't public). Following someone keeps them
  * in the list until you leave the page, so a mistaken tap can be undone in place.
  */
-export function PeopleList({ people, removable = false }: { people: PersonCard[]; removable?: boolean }) {
+export function PeopleList({ people, removable = false }: { people: (PersonCard | NearPerson)[]; removable?: boolean }) {
   // The list as it was when the page opened: a refresh after following would otherwise drop the row under your finger.
   const [shown] = useState(people);
   const [gone, setGone] = useState<string[]>([]);
@@ -29,7 +29,7 @@ export function PeopleList({ people, removable = false }: { people: PersonCard[]
   );
 }
 
-function PersonRow({ person: p, onRemoved }: { person: PersonCard; onRemoved?: () => void }) {
+function PersonRow({ person: p, onRemoved }: { person: PersonCard | NearPerson; onRemoved?: () => void }) {
   const name = p.display_name || p.username;
   const [dialog, ask] = useConfirm();
   const [pending, start] = useTransition();
@@ -46,6 +46,12 @@ function PersonRow({ person: p, onRemoved }: { person: PersonCard; onRemoved?: (
               @{p.username}
               {p.followers ? <span className="tabular"> · {followersLabel(p.followers)}</span> : null}
             </span>
+            {"place" in p && p.match !== "gym" ? (
+              <span className="block truncate text-sm text-fg-2">
+                {p.place}
+                {p.within ? `, within ${p.within} miles` : null}
+              </span>
+            ) : null}
             {p.bio ? <span className="block truncate text-sm text-fg-3">{p.bio}</span> : null}
           </span>
         </Link>

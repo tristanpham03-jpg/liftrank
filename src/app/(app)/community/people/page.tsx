@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight, MapPin } from "lucide-react";
 import { PageBar } from "@/components/community/post-card";
 import { PeopleList } from "@/components/community/person-row";
 import { BackButton } from "@/components/nav/back-button";
@@ -20,6 +22,11 @@ export default async function PeoplePage() {
     <>
       <PageBar title="Find people" back={<BackButton fallback="/community" />} />
       <PeopleSearch>
+        <Link href="/community/near" className="glass mb-6 flex min-h-14 items-center gap-3 rounded-[var(--radius-panel)] px-4">
+          <MapPin size={20} className="shrink-0 text-accent" aria-hidden />
+          <span className="flex-1 font-semibold">SBL near me</span>
+          <ChevronRight size={18} className="shrink-0 text-fg-3" aria-hidden />
+        </Link>
         {suggested.length ? (
           <section>
             <SectionTitle>Suggested</SectionTitle>

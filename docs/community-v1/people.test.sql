@@ -10,7 +10,7 @@ declare
   j jsonb; n int;
 begin
   insert into auth.users (id, email) select id, 'cd' || right(id::text, 2) || '@example.com' from unnest(array[v, a, b, c, d, e]) id;
-  update public.profiles set username = 'cdp_' || right(id::text, 2), display_name = 'Zyx Quill' || right(id::text, 2), bio = 'bio', profile_visibility = 'public',
+  update public.profiles set username = 'cdp_' || right(id::text, 2), display_name = 'Zyx Vlorp' || right(id::text, 2), bio = 'bio', profile_visibility = 'public',
     created_at = now() - interval '3 days' where id in (v, a, b, c, d, e);
   update public.profiles set profile_visibility = 'friends' where id = c;
   insert into public.user_settings (user_id) select id from unnest(array[v, a, b, c, d, e]) id on conflict do nothing;
@@ -31,8 +31,8 @@ begin
 
   -- F2 Search: username, any word of a name, "@"; a non-public profile is findable but shows no bio or count
   if public.find_people('cdp_02')->0->>'id' <> a::text or public.find_people('@CDP_02')->0->>'id' <> a::text then raise exception 'F2: username'; end if;
-  if jsonb_array_length(public.find_people('quill')) <> 5 then raise exception 'F2: second word %', public.find_people('quill'); end if;
-  if public.find_people('uill') <> '[]' or public.find_people('c') <> '[]' or public.find_people('%%') <> '[]' then raise exception 'F2: too loose'; end if;
+  if jsonb_array_length(public.find_people('vlorp')) <> 5 then raise exception 'F2: second word %', public.find_people('vlorp'); end if;
+  if public.find_people('lorp') <> '[]' or public.find_people('c') <> '[]' or public.find_people('%%') <> '[]' then raise exception 'F2: too loose'; end if;
   j := public.find_people('cdp_04')->0;
   if j->>'bio' is not null or j->>'followers' is not null or (j->>'can_follow')::boolean then raise exception 'F2: private card %', j; end if;
 

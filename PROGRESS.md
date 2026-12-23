@@ -2,6 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## SBL near me (2026-12-22): on STAGING, not live
+
+- **What:** `/community/near`, from Find people. Off until someone turns on "Show me here", then they pick what shows: their gym, or only its city. Groups: at this gym, elsewhere in the city, within 25 miles. "Look elsewhere" searches around another gym without changing yours.
+- **Privacy:** never a phone location; only the approved gym on a public profile. Going private, blocking or switching off removes someone at once. City-only people never appear in gym or distance results (that would give the gym away). Distances only as 5/10/25 miles, measured from the gym being looked at. 120 searches an hour. Looking doesn't require being listed.
+- **Data:** `docs/community-v1/near_me.sql`; on staging as `20261222000400_near_me.sql`. Go live: SQL first, then code. Needs Finding people first.
+- **Checked:** `near_me.test.sql`; Flows AH, AF, AD, E on staging. Also fixed: the New post button was squashed at 320 px.
+
 ## Photo privacy: your name on what you look at (2026-12-22): on STAGING, not live
 
 - **What:** everyone but the owner sees physique photos (all progress photos, and photos on physique posts) with THEIR OWN username faintly repeated across, in the grid and full size. Drawn on the server into the picture itself (`lib/community/mark.ts`, `watermark.ts`, `serve-photo.ts`). Form checks and other post photos stay clean. The sharing form says so, and still says screenshots can't be stopped.

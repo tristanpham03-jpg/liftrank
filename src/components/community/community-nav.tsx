@@ -26,13 +26,13 @@ export function CommunityNav({ feed }: { feed: FeedKind }) {
               key={f.kind}
               href={f.href}
               aria-current={f.kind === feed ? "page" : undefined}
-              className={cn("flex min-h-11 items-center text-[25px] font-bold tracking-[-0.03em] transition-colors", f.kind === feed ? "text-fg" : "text-fg-3 hover:text-fg-2")}
+              className={cn("flex min-h-11 items-center text-[22px] font-bold min-[360px]:text-[25px] tracking-[-0.03em] transition-colors", f.kind === feed ? "text-fg" : "text-fg-3 hover:text-fg-2")}
             >
               {f.label}
             </Link>
           ))}
         </nav>
-        <Button asChild size="icon" aria-label="New post">
+        <Button asChild size="icon" aria-label="New post" className="shrink-0">
           <Link href="/community/new">
             <Plus size={21} strokeWidth={2.2} />
           </Link>
