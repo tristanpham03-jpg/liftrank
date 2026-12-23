@@ -2,14 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## Message notifications (2026-12-23): on STAGING, not live
+## Message notifications (2026-12-23): LIVE
 
 - **What:** standard Web Push. On Android, computers, and iPhones where SBLift was added to the Home Screen from Safari. **Not in the installed iPhone app** (`ios-app/`): Apple allows push only with a paid developer account, and the app is signed with a free one. Settings there says how to get them instead. Don't add the push entitlement: it breaks free signing.
 - **In the app:** an offer in the Messages inbox, and Settings → App → "Messages on this device" (this device only, saved at once). Asked only on a tap.
 - **What it says:** the sender's name and up to 140 characters. A request says only "Sent you a message request". Nothing for messages already read, unsent, declined or blocked. Sent after 7 s, so an open chat doesn't buzz.
 - **How:** `public/sw.js` (notifications only, no caching), `lib/push/*`, `docs/community-v1/push.sql`. The database decides who is told, once per message. Addresses are limited to the real push services. Signing out forgets all of the account's devices.
 - **Keys:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, different per environment; without both, nothing about notifications appears. Changing them turns notifications off for everyone.
-- **Go live:** SQL (`20261222000800_push.sql`) → keys in Vercel production → code (`package.json` changes: `web-push`).
+- **Applied:** `20261222000800_push.sql` on staging and production; production has its own keys in Vercel.
 - **Checked:** `push.test.sql`, `payload.test.ts`, Flow AL on staging, including a real delivery through Google to Chrome (`REAL_PUSH=1`). **Not checked:** a real iPhone or Android phone, and Apple's service.
 
 ## Messages (2026-12-23): LIVE
