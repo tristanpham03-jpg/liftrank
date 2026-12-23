@@ -2,14 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## Progress photos, the new profile and Compare (2026-12-22): on STAGING, not live
+## Progress photos, the new profile and Compare (2026-12-22): LIVE
 
 - **Approved design:** mock-up 1's profile (photo grid; tabs Photos, Posts, Lifts) with mock-up 2's Compare (two photos side by side, plus est. 1RM and weekly sets per muscle). Only with Community on; otherwise the profile is unchanged.
-- **Data:** `docs/community-v1/progress.sql`: `progress_photos` (pose, date taken, audience; null = Only you, the default) and a private bucket `progress-photos` holding each photo and a 480 px copy (`-s`). One rule, `_can_view_progress_photo`, for the row and both files; a moderator only while a report is open. Beyond Friends needs an explicit yes. Applied to staging as `20261222000100`; NOT in `supabase/migrations/`.
+- **Data:** `docs/community-v1/progress.sql`: `progress_photos` (pose, date taken, audience; null = Only you, the default) and a private bucket `progress-photos` holding each photo and a 480 px copy (`-s`). One rule, `_can_view_progress_photo`, for the row and both files; a moderator only while a report is open. Beyond Friends needs an explicit yes. Applied to staging and production as `20261222000100_progress_photos.sql`; never edit it, any change is a new migration.
 - **App:** `/photos/new`, `/u/<name>/photo/<id>`, `/photos/compare` (yours only), `/photos/file/…` (checks access on every request). `/community/u/<name>` now goes to the Posts tab. Account deletion, the daily job and moderation cover the new photos.
 - **Compare's numbers:** the four weeks up to each photo (first four weeks of logging for someone who started around their first photo). Nothing is shown when the two overlap or one is empty. No sharing of the comparison yet.
 - **Checked on staging:** `progress.test.sql` (owner, friend, follower, stranger, blocked, moderator, signed out, at every audience), Flows AD, AE, D, G, H, I, R, V; O, H, R with Community off; the daily job once with a leftover file. S and Y skipped (no recording storage on staging). Not checked on a real iPhone.
-- **To go live:** promote `progress.sql` unchanged to `supabase/migrations/20261222000100_progress_photos.sql`, apply it to production FIRST, then push the code. Both need approval.
+- **Released 2026-12-22:** migration applied to production first, then the code pushed to `main` as `d72956b`. Checked after: deployment Ready, `/login` loads, the photo pages send signed-out visitors to log in. Not checked: the signed-in screens on production, a real iPhone.
 
 ## 2026-12-21 Way back to Community from Friends, Groups and Boards
 
