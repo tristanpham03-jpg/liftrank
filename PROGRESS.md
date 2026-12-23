@@ -20,7 +20,7 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 
 ## Community message (2026-12-22): on STAGING, not live
 
-- **What:** the first time the signed-in app opens on a device, one message: lift each other up, keep feedback kind and useful, don't screenshot or share other people's photos. A request, not protection; never claim screenshots are blocked. `components/nav/community-welcome.tsx`, remembered in `localStorage`, only with Community on, never when the app opens mid-workout.
+- **What:** the first time someone opens the Community page on a device, one message: lift each other up, keep feedback kind and useful, don't screenshot or share other people's photos. A request, not protection; never claim screenshots are blocked. `components/community/community-welcome.tsx`, remembered in `localStorage`. Nowhere else in the app (owner's choice).
 - **Go live:** with the photo-name removal; code only, no SQL.
 - **Checked:** Flow AK, plus AD, AE, AI, AJ, H, R on staging. Other flows start with it already seen (`playwright.config.ts`).
 

@@ -17,11 +17,10 @@ function notSeen() {
   }
 }
 
-/** What this community is about, the first time someone opens the app. It asks; it can't stop anyone taking a screenshot, so it never says so. */
-export function CommunityWelcome({ workout }: { workout: boolean }) {
+/** What this community is about, the first time someone opens the Community page. It asks; it can't stop anyone taking a screenshot, so it never says so. */
+export function CommunityWelcome() {
   const fresh = useSyncExternalStore(noSubscribe, notSeen, () => false);
-  // Opened the app mid-workout: it waits for the next opening, rather than appearing the moment the workout is saved.
-  const [closed, setClosed] = useState(workout);
+  const [closed, setClosed] = useState(false);
   const close = () => {
     try {
       localStorage.setItem(WELCOME_KEY, "1");
