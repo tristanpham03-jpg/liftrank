@@ -2,6 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## SBL near me (2026-12-23): LIVE
+
+- **What:** `/community/near`, from Find people. Off until someone turns on "Show me here", then they pick what shows: their gym, or only its city. Groups: at this gym, elsewhere in the city, within 25 miles. "Look elsewhere" searches around another gym without changing yours.
+- **Privacy:** never a phone location; only the approved gym on a public profile. Going private, blocking or switching off removes someone at once. City-only people never appear in gym or distance results (that would give the gym away). Distances only as 5/10/25 miles, measured from the gym being looked at. 120 searches an hour. Looking doesn't require being listed.
+- **Data:** applied to staging and production as `20261222000400_near_me.sql`.
+- **Checked:** `near_me.test.sql`; Flows AH, AF, AD, E on staging. Also fixed: the New post button was squashed at 320 px.
+
 ## Community message (2026-12-22): LIVE
 
 - **What:** the first time someone opens the Community page on a device, one message: lift each other up, keep feedback kind and useful, don't screenshot or share other people's photos. A request, not protection; never claim screenshots are blocked. `components/community/community-welcome.tsx`, remembered in `localStorage`. Nowhere else in the app (owner's choice).

@@ -10,6 +10,9 @@ export type PersonCard = PersonRef & {
   relationship: Relationship;
 };
 
+/** Someone in SBL near me (near_me.sql). `within`: miles, only for people outside this gym's city. */
+export type NearPerson = PersonCard & { match: "gym" | "city" | "near"; within: 5 | 10 | 25 | null; place: string };
+
 export type FollowList = "followers" | "following";
 export const FOLLOW_PAGE = 50;
 
