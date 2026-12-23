@@ -2,16 +2,6 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## Photo privacy: your name on what you look at (2026-12-22): code LIVE; its SQL waits for a photo check
-
-- **What:** everyone but the owner sees physique photos (all progress photos, and photos on physique posts) with THEIR OWN username faintly repeated across, in the grid and full size. Drawn on the server into the picture itself (`lib/community/mark.ts`, `watermark.ts`, `serve-photo.ts`). Form checks and other post photos stay clean. The sharing form says so, and still says screenshots can't be stopped.
-- **No way around it:** the storage buckets now answer only the owner (`docs/community-v1/photo_privacy.sql`); the app checks access, then reads the file itself. If the mark can't be drawn, the photo isn't served.
-- **Order to go live is the other way round:** push the CODE first, then apply `20261222000300_photo_privacy.sql`. The old code would lose other people's photos if the SQL came first. `package.json` / `package-lock.json` change too (`sharp`, already installed through Next, is now a direct dependency).
-- **Checked:** photo and progress SQL tests; Flows AG, AD, AE on staging.
-- **Not checked: Vercel's own servers.** The preview needs the owner's Vercel sign-in. If the image library failed to load there, other people's physique photos would show as unavailable (never unmarked). So at go-live: push the code, wait for Ready, open someone else's progress photo and see the mark, and only THEN apply the SQL. Going back to the old code is safe only before that SQL.
-- **One release, one migration:** `supabase db push` applies every pending file, so copy only that release's file into `supabase/migrations/`.
-- **Not done:** hiding photos during an iPhone screenshot. Apple has no supported way to do it; the known trick needs a native build and a real phone to test. Nothing in the app claims it.
-
 ## Finding people (2026-12-22): LIVE
 
 - **What:** `/community/people` (search by username or any word of a name; Suggested), `/community/followers` (your followers and who you follow; remove a follower). Reached from the Community row and the follower count on your own profile. Nobody can open someone else's lists.

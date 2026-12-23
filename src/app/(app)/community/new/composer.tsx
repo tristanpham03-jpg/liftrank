@@ -216,7 +216,7 @@ export function Composer({ clientId, userId, canAddPhotos = true }: { clientId: 
               <input type="checkbox" checked={confirmBroad} onChange={(e) => setConfirmBroad(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-accent" />
               <span>
                 Share this physique post with <strong>{audience === "community" ? "everyone signed in to SBLift" : "your followers and friends"}</strong>, not
-                just friends.{photos.length ? " Each person sees their own username across the photos, but people can still screenshot" : " People can screenshot"} anything they can see.
+                just friends. People can screenshot anything they can see.
               </span>
             </label>
           ) : null}
