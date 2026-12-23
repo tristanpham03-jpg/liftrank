@@ -1,11 +1,13 @@
 "use server";
 
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { communityEnabled } from "@/lib/community/flag";
 import { MESSAGE_MAX, type Message } from "@/lib/community/messages";
 import { rpc } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
+import { notifyMessage } from "@/lib/push/send";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
@@ -23,7 +25,9 @@ async function run<T>(fn: (db: ServerSupabase) => Promise<T>): Promise<ActionRes
 
 /** `clientId` is made once per message, so trying again after a lost answer doesn't send it twice. */
 export async function sendMessage(to: string, clientId: string, body: string) {
-  return run((db) => rpc<Pick<Message, "id" | "created_at"> & { chat_id: string }>(db, "send_message", { p_to: uuid.parse(to), p_client_id: uuid.parse(clientId), p_body: z.string().max(MESSAGE_MAX * 2).parse(body) }));
+  const res = await run((db) => rpc<Pick<Message, "id" | "created_at"> & { chat_id: string }>(db, "send_message", { p_to: uuid.parse(to), p_client_id: uuid.parse(clientId), p_body: z.string().max(MESSAGE_MAX * 2).parse(body) }));
+  if (res.ok) after(() => notifyMessage(res.data.id));
+  return res;
 }
 const onChat = (fn: string) => async (id: string) => run<void>((db) => rpc(db, fn, { p_chat: uuid.parse(id) }));
 export async function acceptChat(id: string) {

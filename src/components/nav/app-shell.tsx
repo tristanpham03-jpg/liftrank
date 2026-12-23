@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, ChartNoAxesColumn, Dumbbell, House, MessagesSquare, Trophy, User, Users } from "lucide-react";
+import { PushKeeper } from "@/components/community/message-notifications";
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";
@@ -18,7 +19,7 @@ import { SessionPill } from "./session-pill";
 import { useCurrentSession, type CurrentSession } from "@/lib/current-session";
 import { UploadProvider } from "@/components/recordings/upload-manager";
 
-type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; unreadChats?: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; look?: boolean; children: React.ReactNode };
+type Props = { username: string; userId: string; displayName: string | null; avatarPath: string | null; unread: number; unreadChats?: number; stamp: string; recordings?: boolean; session?: CurrentSession | null; community?: boolean; push?: boolean; look?: boolean; children: React.ReactNode };
 
 // Home | Training | Boards | Friends. Home (the Progress page at /progress, the default landing
 // page) is the emphasized tab. Competition is one tab, Boards, which
@@ -61,7 +62,7 @@ function isActive(pathname: string, match: string[]) {
   return match.some((m) => pathname === m || pathname.startsWith(m.endsWith("/") ? m : `${m}/`));
 }
 
-export function AppShell({ username, userId, displayName, avatarPath, unread, unreadChats = 0, stamp, recordings = false, session = null, community = false, look = community, children }: Props) {
+export function AppShell({ username, userId, displayName, avatarPath, unread, unreadChats = 0, stamp, recordings = false, session = null, community = false, push = false, look = community, children }: Props) {
   const pathname = usePathname();
   // Room under the page for the floating current-session pill (shown everywhere but the workout itself).
   const pill = Boolean(useCurrentSession()) && pathname !== "/training";
@@ -77,6 +78,7 @@ export function AppShell({ username, userId, displayName, avatarPath, unread, un
       <NavHistory />
       <LiveActivityKeeper />
       <NativeOpenHandler />
+      {push ? <PushKeeper userId={userId} /> : null}
       <NavSpeed userId={userId} stamp={stamp} tabs={community ? ["/progress", "/training", "/community", profileHref] : ["/progress", "/training", "/leaderboards", "/friends", profileHref]} />
 
       {/* Desktop: compact frosted sidebar */}
