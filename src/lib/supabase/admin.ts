@@ -9,8 +9,8 @@ import { requireSupabaseConfig } from "@/lib/env";
  * recording cleanup, guarded by CRON_SECRET); and marking a personal recording
  * ready (finalize_recording) after the server itself checked the stored file,
  * for the signed-in caller's own recording; removing photos a moderator took
- * down; and notifying about a message just sent (lib/push/send.ts), where the
- * database, not the sender, decides who is told. Never for anything else a user's
+ * down; and notifying about a message, friend request, follow or comment
+ * just made (lib/push/send.ts), where the database, not the sender, decides who is told. Never for anything else a user's
  * request can steer.
  */
 export function createAdminClient() {

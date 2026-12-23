@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeviceNotificationsOffer } from "@/components/community/device-notifications";
 import { timeAgo } from "@/components/feed/feed";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/misc";
 import { SocialTabs } from "@/components/nav/social-tabs";
 import { cn } from "@/lib/cn";
 import { requireProfile, rpc } from "@/lib/data";
+import { pushKey } from "@/lib/push/send";
 import { formatLift } from "@/lib/scoring";
 import { createClient } from "@/lib/supabase/server";
 import type { NotificationItem, WeightUnit } from "@/lib/types";
@@ -99,6 +101,7 @@ function href(n: NotificationItem) {
 
 export default async function NotificationsPage() {
   const profile = await requireProfile();
+  const key = pushKey();
   const tz = await getTimeZone();
   const supabase = await createClient();
   const items = await rpc<NotificationItem[]>(supabase, "get_notifications", {
@@ -110,6 +113,7 @@ export default async function NotificationsPage() {
     <>
       <h1 className="sr-only">Notifications</h1>
       <SocialTabs active="notifications" unread={unread} />
+      {key ? <DeviceNotificationsOffer userId={profile.id} pushKey={key} /> : null}
       {unread ? (
         <div className="-mt-2 mb-3 flex justify-end">
           <MarkAllRead />

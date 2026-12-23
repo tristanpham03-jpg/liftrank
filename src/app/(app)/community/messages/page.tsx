@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { MessageNotificationsOffer } from "@/components/community/message-notifications";
+import { DeviceNotificationsOffer } from "@/components/community/device-notifications";
 import { PageBar } from "@/components/community/post-card";
 import { BackButton } from "@/components/nav/back-button";
 import { communityEnabled } from "@/lib/community/flag";
@@ -22,7 +22,7 @@ export default async function MessagesPage() {
   return (
     <>
       <PageBar title="Messages" back={<BackButton fallback="/community" />} />
-      {key ? <MessageNotificationsOffer userId={me.id} pushKey={key} /> : null}
+      {key ? <DeviceNotificationsOffer userId={me.id} pushKey={key} /> : null}
       <InboxList initial={{ chats, requests }} tz={tz} />
     </>
   );

@@ -6,7 +6,7 @@ import { checkStagingTarget, guardInputs } from "../../scripts/staging-guard.mjs
 import { hostedAdmin, signUp, signedInClient, username } from "./helpers";
 
 /**
- * Flow AL — message notifications on a device. STAGING ONLY, like Flow AD. The push service itself is stubbed (a test
+ * Flow AL — phone notifications (messages, friend requests, comments, follows). STAGING ONLY, like Flow AD. The push service itself is stubbed (a test
  * browser can't register with one); the real script (public/sw.js) is run with messages delivered by the browser's debugger.
  */
 const guard = checkStagingTarget(guardInputs());
@@ -45,7 +45,7 @@ test("Flow AL: turn on, off, sign out, and come back", async ({ page }) => {
   const id = (await (await signedInClient(name)).auth.getUser()).data.user!.id;
 
   await page.goto("/community/messages");
-  const offer = page.getByRole("region", { name: "Message notifications" });
+  const offer = page.getByRole("region", { name: "Phone notifications" });
   await expect(offer).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/push-inbox.png` });
   expect(await devices(id)).toBe(0); // nothing until asked for
@@ -54,7 +54,7 @@ test("Flow AL: turn on, off, sign out, and come back", async ({ page }) => {
   expect(await devices(id)).toBe(1);
 
   await page.goto("/settings?tab=app");
-  const toggle = page.getByRole("switch", { name: "Messages on this device" });
+  const toggle = page.getByRole("switch", { name: "Notifications on this device" });
   await expect(toggle).toBeChecked();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/push-settings.png` });
   await toggle.click();
@@ -113,7 +113,7 @@ test("Flow AL: the notification shows and opens the chat; iPhones are told how",
   await deliver(JSON.stringify({ title: "Sam", body: "hi", tag: "chat-1", url }));
   await expect.poll(shown).toEqual([{ title: "Sam", body: "hi", tag: "chat-1", url }]);
   await deliver("not json"); // still shows something
-  await expect.poll(async () => (await shown())[1]).toEqual({ title: "SBLift", body: "You have a new message", tag: "message", url: "/community/messages" });
+  await expect.poll(async () => (await shown())[1]).toEqual({ title: "SBLift", body: "You have something new", tag: "sblift", url: "/notifications" });
 
   // A tap, minus the operating system: bringing a window forward needs a real one.
   await worker.evaluate((to) => {
@@ -131,6 +131,66 @@ test("Flow AL: the notification shows and opens the chat; iPhones are told how",
   await iphone.reload();
   await expect(iphone.getByText("No messages yet")).toBeVisible();
   await expect(iphone.getByText(/Add to Home Screen/)).toBeHidden();
+});
+
+test("Flow AL: friend requests, answers, invites, follows, comments and replies each notify the right person", async ({ page: a, browser }) => {
+  test.setTimeout(120_000);
+  const [an, bn, cn] = [username("psh_g"), username("psh_h"), username("psh_i")];
+  const [b, c] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()));
+  await Promise.all([signUp(a, an), signUp(b, bn), signUp(c, cn)]);
+  const clients = await Promise.all([an, bn, cn].map(signedInClient));
+  const [ai, bi, ci] = await Promise.all(clients.map(async (x) => (await x.auth.getUser()).data.user!.id));
+  const admin = hostedAdmin()!;
+  const log = async () => {
+    const { data, error } = await admin.from("push_log").select("actor_id, recipient_id, type, sent").in("actor_id", [ai, bi, ci]);
+    expect(error).toBeNull();
+    const who = { [ai]: "a", [bi]: "b", [ci]: "c" };
+    return data!.map((r) => `${r.type} ${who[r.actor_id]}>${who[r.recipient_id]}${r.sent ? "" : " held"}`).sort();
+  };
+  const post = await admin.from("posts").insert({ author_id: ai, client_id: crypto.randomUUID(), body: "How is my squat?", audience: "community" }).select("id").single();
+  expect(post.error).toBeNull();
+  const invite = await clients[0].rpc("create_friend_invite");
+  expect(invite.error).toBeNull();
+
+  await b.goto(`/u/${an}`);
+  await b.getByRole("button", { name: "Follow", exact: true }).click();
+  await expect(b.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect.poll(log, { timeout: 20_000 }).toEqual(["new_follower b>a"]);
+
+  await b.goto("/friends");
+  await b.getByLabel("Search people by username").fill(an);
+  await b.getByRole("button", { name: "Add friend" }).click();
+  await expect(b.getByText("Requested")).toBeVisible();
+  await expect(b.locator('[aria-busy="true"]')).toHaveCount(0); // the request has reached the server
+  await c.goto(`/f/${invite.data}`);
+  await c.getByRole("button", { name: /friend/i }).click();
+  await expect(c).toHaveURL(new RegExp(`/u/${an}$`));
+  await b.goto(`/community/p/${post.data!.id}`);
+  await b.getByLabel("Add a comment").fill("Looks deep to me");
+  await b.getByRole("button", { name: "Comment" }).click();
+  await expect(b.getByTestId("comment")).toBeVisible();
+
+  await a.goto("/notifications");
+  await expect(a.getByRole("region", { name: "Phone notifications" })).toBeVisible();
+  if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/push-bell.png` });
+  // Under way before the answers, so the request isn't already settled when its turn comes.
+  await expect.poll(log, { timeout: 20_000 }).toEqual(["friend_accepted c>a", "friend_request b>a", "new_follower b>a", "post_comment b>a"]);
+  await a.getByRole("button", { name: "Accept" }).click();
+  await a.goto(`/community/p/${post.data!.id}`);
+  await a.getByRole("button", { name: "Reply" }).click();
+  await a.getByLabel("Reply").fill("Thanks!");
+  await a.getByRole("button", { name: "Reply" }).last().click();
+  await expect.poll(log, { timeout: 20_000 }).toEqual(["comment_reply a>b", "friend_accepted a>b", "friend_accepted c>a", "friend_request b>a", "new_follower b>a", "post_comment b>a"]);
+
+  // Follows and comments can be switched off, and stay off.
+  await a.goto("/settings?tab=app");
+  for (const name of ["New followers", "Comments and replies"]) await a.getByRole("switch", { name }).click();
+  if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/push-kinds.png`, fullPage: true });
+  await a.getByRole("button", { name: "Save settings" }).click();
+  await expect(a.getByText("Settings saved.")).toBeVisible();
+  await a.reload();
+  for (const name of ["New followers", "Comments and replies"]) await expect(a.getByRole("switch", { name })).not.toBeChecked();
+  await expect(a.getByRole("switch", { name: "Friend requests" })).toBeChecked();
 });
 
 /**
@@ -176,6 +236,13 @@ test("Flow AL: a message really arrives (REAL_PUSH=1)", async ({ page, baseURL }
     const shown = () => phone.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body} -> ${n.data.url}`));
     await expect.poll(shown, { timeout: 30_000 }).toEqual([`${b}: Leg day tomorrow? -> /community/messages/${b}`]);
     await expect.poll(() => devices(ida), { timeout: 15_000 }).toBe(1);
+
+    const post = await admin.from("posts").insert({ author_id: ida, client_id: crypto.randomUUID(), body: "How is my squat?", audience: "community" }).select("id").single();
+    expect(post.error).toBeNull();
+    await page.goto(`/community/p/${post.data!.id}`);
+    await page.getByLabel("Add a comment").fill("Looks deep to me");
+    await page.getByRole("button", { name: "Comment" }).click();
+    await expect.poll(shown, { timeout: 30_000 }).toContain(`${b}: Commented on your post -> /community/p/${post.data!.id}`);
   } finally {
     await real?.close();
     chrome.kill();

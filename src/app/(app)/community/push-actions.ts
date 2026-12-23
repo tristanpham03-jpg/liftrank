@@ -20,7 +20,7 @@ async function run(fn: string, args: () => Record<string, string>): Promise<Acti
   }
 }
 
-/** Notifies you on this device about new messages. */
+/** Notifies you on this device from now on. */
 export async function savePush(input: unknown) {
   return run("save_push_subscription", () => {
     const d = device.parse(input);

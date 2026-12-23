@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, ChartNoAxesColumn, Dumbbell, House, MessagesSquare, Trophy, User, Users } from "lucide-react";
-import { PushKeeper } from "@/components/community/message-notifications";
+import { PushKeeper } from "@/components/community/device-notifications";
 import { Avatar } from "@/components/ui/avatar";
 import { AmbientBackground } from "@/components/ui/glass";
 import { cn } from "@/lib/cn";

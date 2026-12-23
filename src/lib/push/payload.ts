@@ -1,10 +1,22 @@
+export type Device = { id: string; endpoint: string; p256dh: string; auth: string };
+
 /** What the server's claim_message_push returns (docs/community-v1/push.sql). `body` is null for a request. */
 export type Claim = {
   chat_id: string;
   username: string;
   name: string;
   body: string | null;
-  devices: { id: string; endpoint: string; p256dh: string; auth: string }[];
+  devices: Device[];
+};
+
+/** One of what claim_activity_push returns (docs/community-v1/push_activity.sql). It never carries a comment's words. */
+export type Activity = {
+  id: string;
+  type: "friend_request" | "friend_accepted" | "new_follower" | "post_comment" | "comment_reply";
+  post_id: string | null;
+  username: string;
+  name: string;
+  devices: Device[];
 };
 
 /**
@@ -33,5 +45,23 @@ export function pushPayload(c: Claim) {
     body: c.body === null ? "Sent you a message request" : chars.length > PREVIEW ? `${chars.slice(0, PREVIEW - 1).join("").trimEnd()}…` : chars.join(""),
     url: `/community/messages/${encodeURIComponent(c.username)}`,
     tag: `chat-${c.chat_id}`,
+  };
+}
+
+const SAYS: Record<Activity["type"], string> = {
+  friend_request: "Sent you a friend request",
+  friend_accepted: "You’re now friends",
+  new_follower: "Followed you",
+  post_comment: "Commented on your post",
+  comment_reply: "Replied to your comment",
+};
+
+/** Opens the same place as the row under the bell. */
+export function activityPayload(a: Activity) {
+  return {
+    title: a.name,
+    body: SAYS[a.type],
+    url: a.post_id ? `/community/p/${a.post_id}` : `/u/${encodeURIComponent(a.username)}`,
+    tag: `activity-${a.id}`,
   };
 }

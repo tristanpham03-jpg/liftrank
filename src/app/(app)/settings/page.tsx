@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MessageNotificationsSetting } from "@/components/community/message-notifications";
+import { DeviceNotificationsSetting } from "@/components/community/device-notifications";
 import { PageHeader } from "@/components/ui/misc";
 import { communityEnabled } from "@/lib/community/flag";
 import { requireProfile, rpc } from "@/lib/data";
@@ -47,7 +47,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <RestTimerSetting initial={(settings as { rest_timer_seconds?: number | null } | null)?.rest_timer_seconds ?? null} />
         </TabPanel>
         <TabPanel tab="app">
-          {key ? <MessageNotificationsSetting userId={profile.id} pushKey={key} /> : null}
+          {key ? <DeviceNotificationsSetting userId={profile.id} pushKey={key} /> : null}
           <LookPicker />
           {usage ? <VideoStorage initialUsage={usage} initial={{ items: recItems.slice(0, 12), more: recItems.length > 12 }} /> : null}
         </TabPanel>
