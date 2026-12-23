@@ -41,6 +41,7 @@ export async function saveSettings(input: {
   notifyFirstPlace: boolean;
   notifyGroupJoins: boolean;
   featuredExerciseIds: string[];
+  suggestMe?: boolean;
 }): Promise<ActionResult> {
   const userId = await getUserId();
   if (!userId) return { ok: false, error: "Sign in to continue." };
@@ -58,6 +59,7 @@ export async function saveSettings(input: {
       notify_first_place: Boolean(input.notifyFirstPlace),
       notify_group_joins: Boolean(input.notifyGroupJoins),
       featured_exercise_ids: featured,
+      ...(input.suggestMe === undefined ? {} : { suggest_me: Boolean(input.suggestMe) }),
     })
     .eq("user_id", userId);
   if (error) return { ok: false, error: GENERIC_ERROR };

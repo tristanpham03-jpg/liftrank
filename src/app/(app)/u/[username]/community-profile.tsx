@@ -94,7 +94,7 @@ export async function CommunityProfile({ profile, me, query }: { profile: Public
           <Avatar name={name} seed={profile.id} path={profile.avatar_path} size={84} className="shadow-[0_0_0_4px_var(--ring),0_14px_22px_-8px_rgba(8,40,62,0.6)] [--ring:#2a3246] [[data-look=light]_&]:[--ring:#fff]" />
           <div className="flex min-w-0 flex-1">
             {postCount != null ? <Stat n={postCount} label={postCount === 1 ? "Post" : "Posts"} href={`${base}?tab=posts`} /> : null}
-            {follow?.followers != null ? <Stat n={follow.followers} label={follow.followers === 1 ? "Follower" : "Followers"} /> : null}
+            {follow?.followers != null ? <Stat n={follow.followers} label={follow.followers === 1 ? "Follower" : "Followers"} href={isMe ? "/community/followers" : undefined} /> : null}
             <Stat n={profile.friend_count} label={profile.friend_count === 1 ? "Friend" : "Friends"} href={isMe ? "/friends" : undefined} />
           </div>
         </div>
