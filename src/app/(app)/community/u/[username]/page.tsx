@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { EmptySheet, FixturesBanner, PageBar, PostList } from "@/components/community/post-card";
 import { BackButton } from "@/components/nav/back-button";
 import { Avatar } from "@/components/ui/avatar";
@@ -23,9 +23,12 @@ export default async function UserPostsPage({
   const { username } = await params;
   if (!/^[a-z0-9_]{3,20}$/.test(username)) notFound();
   const source = await communitySource();
+  const { before } = await searchParams;
+  // Posts live on the profile now; this page is kept for old links and the development fixtures.
+  if (source.kind === "database") redirect(`/u/${username}?tab=posts${before ? `&before=${encodeURIComponent(before)}` : ""}`);
   const [person, page, follow] = await Promise.all([
     source.person(username),
-    source.userPosts(username, decodeCursor((await searchParams).before)),
+    source.userPosts(username, decodeCursor(before)),
     source.followState(username),
   ]);
   if (!person || !page) notFound();
@@ -55,11 +58,6 @@ export default async function UserPostsPage({
         </div>
         <div className="mt-4 flex gap-2 [&>*]:flex-1">
           {canFollow ? <FollowButton username={person.username} following={follow.following} /> : null}
-          {source.kind === "database" ? (
-            <Button asChild variant="secondary">
-              <Link href={`/u/${person.username}`}>Profile and lifts</Link>
-            </Button>
-          ) : null}
         </div>
       </section>
 

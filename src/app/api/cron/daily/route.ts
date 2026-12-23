@@ -9,7 +9,7 @@ import { deleteObjects, recordingsEnabled } from "@/lib/recordings/r2";
  *     has closed (close_monthly_records; idempotent, catches up 3 months).
  *  2. Removes proof videos nobody uses any more (proof_orphans decides which).
  *  3. Removes profile pictures nobody uses any more (avatar_orphans).
- *  3b. Removes Community photos no post uses (post_photo_orphans).
+ *  3b. Removes photos no post or profile uses (post_photo_orphans, progress_photo_orphans).
  *  4. My Recordings: drops lapsed upload reservations and removes queued files
  *     from R2 (cancelled, failed, deleted, or their account deleted). Never a
  *     recording someone still has: only keys whose database row is gone.
@@ -42,13 +42,17 @@ export async function GET(request: Request) {
     const res = await admin.storage.from("avatars").remove(stale.slice(i, i + 100));
     if (res.error) return Response.json({ ok: false, step: "avatars", error: res.error.message }, { status: 500 });
   }
-  // Photos no Community post uses (removed posts, abandoned uploads). Skipped where that schema isn't applied.
-  const photos = await admin.rpc("post_photo_orphans");
-  if (photos.error && photos.error.code !== "PGRST202") return Response.json({ ok: false, step: "photos", error: photos.error.message }, { status: 500 });
-  const unused = (photos.data ?? []) as string[];
-  for (let i = 0; i < unused.length; i += 100) {
-    const res = await admin.storage.from("post-photos").remove(unused.slice(i, i + 100));
-    if (res.error) return Response.json({ ok: false, step: "photos", error: res.error.message }, { status: 500 });
+  // Photos no Community post or profile uses (removed, or abandoned uploads). Skipped where that schema isn't applied.
+  let photosRemoved = 0;
+  for (const [fn, bucket] of [["post_photo_orphans", "post-photos"], ["progress_photo_orphans", "progress-photos"]] as const) {
+    const photos = await admin.rpc(fn);
+    if (photos.error && photos.error.code !== "PGRST202") return Response.json({ ok: false, step: bucket, error: photos.error.message }, { status: 500 });
+    const unused = (photos.data ?? []) as string[];
+    for (let i = 0; i < unused.length; i += 100) {
+      const res = await admin.storage.from(bucket).remove(unused.slice(i, i + 100));
+      if (res.error) return Response.json({ ok: false, step: bucket, error: res.error.message }, { status: 500 });
+    }
+    photosRemoved += unused.length;
   }
   let recordingsRemoved = 0;
   if (recordingsEnabled()) {
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
       if (gone.length < keys.length) break; // R2 refused some: try again tomorrow
     }
   }
-  return Response.json({ ok: true, monthly_champions: months.data ?? 0, proofs_removed: removed, avatars_removed: stale.length, photos_removed: unused.length, recordings_removed: recordingsRemoved });
+  return Response.json({ ok: true, monthly_champions: months.data ?? 0, proofs_removed: removed, avatars_removed: stale.length, photos_removed: photosRemoved, recordings_removed: recordingsRemoved });
 }
 
 /** Constant-time comparison, so response timing can't reveal how much of the secret was right. */

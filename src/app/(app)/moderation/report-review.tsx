@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 
 export type OpenReport = {
-  target_type: "profile" | "lift" | "group" | "post" | "comment";
+  target_type: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo";
   target_id: string;
   count: number;
   categories: string[];
@@ -41,6 +41,7 @@ const ACTIONS: Record<OpenReport["target_type"], { action: ReportAction; label: 
   group: [{ action: "clear_group_text", label: "Clear description" }],
   post: [{ action: "remove_post", label: "Remove post" }],
   comment: [{ action: "remove_comment", label: "Remove comment" }],
+  progress_photo: [{ action: "remove_progress_photo", label: "Remove photo" }],
 };
 
 /** One reported thing, with every open report about it. */
@@ -68,7 +69,11 @@ export function ReportReview({ report, photos }: { report: OpenReport; photos?: 
           ? `Post by @${t?.username ?? "deleted"}${t?.removed ? " (already removed)" : ""}`
           : report.target_type === "comment"
             ? `Comment by @${t?.username ?? "deleted"}${t?.deleted ? " (already deleted)" : ""}`
-            : `Group ${t?.name ?? "(deleted)"}`;
+            : report.target_type === "progress_photo"
+              ? t
+                ? `Progress photo by @${t.username}`
+                : "Progress photo (already deleted)"
+              : `Group ${t?.name ?? "(deleted)"}`;
 
   if (done) return <div className="glass-flat rounded-[18px] px-4 py-3 text-sm text-fg-2">{title}: {done.toLowerCase()}.</div>;
 

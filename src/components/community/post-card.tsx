@@ -3,6 +3,7 @@ import { Globe, MessageCircle, Rss, UsersRound } from "lucide-react";
 import { timeAgo } from "@/components/feed/feed";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
+import { personHref } from "@/lib/community/flag";
 import { audienceLabel, categoryLabel } from "@/lib/community/rules";
 import type { Audience, Post } from "@/lib/community/types";
 import { HelpfulCount } from "./helpful";
@@ -29,11 +30,11 @@ export function PostAuthor({ post }: { post: Post }) {
   const Icon = AUDIENCE_ICONS[post.audience];
   return (
     <div className="flex items-center gap-3">
-      <Link href={`/community/u/${a.username}`} className="relative z-10 shrink-0 rounded-full" aria-hidden tabIndex={-1}>
+      <Link href={personHref(a.username)} className="relative z-10 shrink-0 rounded-full" aria-hidden tabIndex={-1}>
         <Avatar name={a.display_name || a.username} seed={a.id} path={a.avatar_path} size={40} />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link href={`/community/u/${a.username}`} className="relative z-10 flex max-w-full items-baseline gap-1.5">
+        <Link href={personHref(a.username)} className="relative z-10 flex max-w-full items-baseline gap-1.5">
           <span className="truncate text-[15px] font-semibold">{a.display_name || a.username}</span>
           {a.display_name && a.display_name !== a.username ? <span className="truncate text-sm text-fg-3">@{a.username}</span> : null}
         </Link>

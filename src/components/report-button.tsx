@@ -18,7 +18,7 @@ const CATEGORIES: { value: ReportCategory; label: string }[] = [
 /** A quiet "Report" link that opens a short form. Moderators see reports at /moderation. */
 /** `send`: an alternative server action (Community posts and comments); defaults to submitReport. */
 export function ReportButton({ targetType, targetId, what, send }: {
-  targetType: "profile" | "lift" | "group" | "post" | "comment";
+  targetType: "profile" | "lift" | "group" | "post" | "comment" | "progress_photo";
   targetId: string;
   what: string;
   send?: (category: ReportCategory, details: string) => Promise<ActionResult<unknown>>;

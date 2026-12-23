@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PROGRESS_BUCKET, smallPath } from "@/lib/community/progress";
 import { getUserId, rpc, track } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,7 +38,7 @@ export async function setAvatar(path: string | null): Promise<ActionResult> {
 export type ReportCategory = "spam" | "harassment" | "inappropriate" | "other";
 
 export async function submitReport(input: {
-  targetType: "profile" | "lift" | "group";
+  targetType: "profile" | "lift" | "group" | "progress_photo";
   targetId: string;
   category: ReportCategory;
   details: string;
@@ -60,7 +61,7 @@ export async function submitReport(input: {
   }
 }
 
-export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment";
+export type ReportAction = "dismiss" | "remove_avatar" | "clear_profile_text" | "clear_lift_note" | "clear_group_text" | "remove_post" | "remove_comment" | "remove_progress_photo";
 
 export async function resolveReports(targetType: string, targetId: string, action: ReportAction): Promise<ActionResult> {
   const supabase = await createClient();
@@ -69,7 +70,10 @@ export async function resolveReports(targetType: string, targetId: string, actio
     const photos =
       targetType === "post" && action === "remove_post"
         ? ((await supabase.from("post_photos").select("path").eq("post_id", targetId)).data ?? []).map((f) => f.path as string)
-        : [];
+        : targetType === "progress_photo" && action === "remove_progress_photo"
+          ? ((await supabase.from("progress_photos").select("path").eq("id", targetId)).data ?? []).flatMap((f) => [f.path as string, smallPath(f.path as string)])
+          : [];
+    const bucket = targetType === "progress_photo" ? PROGRESS_BUCKET : "post-photos";
     const res = await rpc<{ remove_paths: string[] }>(supabase, "mod_resolve_reports", {
       p_target_type: targetType,
       p_target_id: targetId,
@@ -78,7 +82,7 @@ export async function resolveReports(targetType: string, targetId: string, actio
     await removeAvatarFiles(supabase, res.remove_paths);
     if (photos.length) {
       // Their rows are gone, so nobody else can open them; this deletes the files too. The daily job is the backstop.
-      const { error } = await createAdminClient().storage.from("post-photos").remove(photos);
+      const { error } = await createAdminClient().storage.from(bucket).remove(photos);
       if (error) console.warn("[photos] couldn't remove files; the daily cleanup will", error.message);
     }
     return { ok: true, data: undefined };

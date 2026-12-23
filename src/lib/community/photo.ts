@@ -16,10 +16,10 @@ export function frameRatio(width: number, height: number): number {
   return Math.min(1.91, Math.max(0.8, width / height));
 }
 
-/** Upright, about 1,600 px, re-encoded. Drawing to a canvas drops the location and camera details. */
-export async function preparePhoto(file: Blob): Promise<PreparedPhoto> {
+/** Upright, at most `max` px, re-encoded. Drawing to a canvas drops the location and camera details. */
+export async function preparePhoto(file: Blob, max = PHOTO_PX): Promise<PreparedPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const { width, height } = fitWithin(bitmap.width, bitmap.height);
+  const { width, height } = fitWithin(bitmap.width, bitmap.height, max);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

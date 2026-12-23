@@ -9,7 +9,7 @@ const PROTECTED = [
   "/friends", "/notifications", "/settings", "/onboarding", "/activity", "/moderation", "/training",
 ];
 // Community routes exist only with COMMUNITY_ENABLED=1; with it off they stay plain 404s, exactly as before.
-if (process.env.COMMUNITY_ENABLED === "1") PROTECTED.push("/community");
+if (process.env.COMMUNITY_ENABLED === "1") PROTECTED.push("/community", "/photos");
 const AUTH_PAGES = ["/login", "/signup"];
 
 function matches(pathname: string, prefixes: string[]) {
@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
   }
   // Community off (the default): its routes don't exist. Rewritten to a path with no route, so the visitor gets the
   // app's own not-found page with a 404, exactly as before these routes were added.
-  if (process.env.COMMUNITY_ENABLED !== "1" && matches(request.nextUrl.pathname, ["/community"])) {
+  if (process.env.COMMUNITY_ENABLED !== "1" && matches(request.nextUrl.pathname, ["/community", "/photos"])) {
     return NextResponse.rewrite(new URL("/_community-disabled", request.url));
   }
   const config = supabaseConfig();

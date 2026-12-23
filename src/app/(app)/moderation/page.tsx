@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/ui/misc";
+import { photoUrl } from "@/lib/community/progress";
 import { requireProfile, rpc } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { ReportReview, type OpenReport } from "./report-review";
@@ -23,6 +24,12 @@ export default async function ModerationPage() {
   if (postIds.length) {
     const { data } = await supabase.from("post_photos").select("post_id, path").in("post_id", postIds).order("position");
     for (const f of data ?? []) photos.set(f.post_id, [...(photos.get(f.post_id) ?? []), `/community/photo/${f.path}`]);
+  }
+
+  const progressIds = reports.filter((r) => r.target_type === "progress_photo").map((r) => r.target_id);
+  if (progressIds.length) {
+    const { data } = await supabase.from("progress_photos").select("id, path").in("id", progressIds);
+    for (const f of data ?? []) photos.set(f.id, [photoUrl(f.path)]);
   }
 
   return (

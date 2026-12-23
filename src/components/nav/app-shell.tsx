@@ -40,7 +40,7 @@ function communityTabs(profileHref: string): Tab[] {
     { href: "/training", label: "Train", icon: Dumbbell, match: ["/training"] },
     { href: "/progress", label: "Progress", icon: ChartNoAxesColumn, match: ["/progress", "/home"] },
     { href: "/community", label: "Community", icon: MessagesSquare, match: ["/community", "/friends", "/groups", "/leaderboards", "/lift"] },
-    { href: profileHref, label: "Profile", icon: User, match: [profileHref, "/profile", "/settings", "/lifts"] }, // yours only, not every /u/…
+    { href: profileHref, label: "Profile", icon: User, match: [profileHref, "/profile", "/settings", "/lifts", "/photos"] }, // yours only, not every /u/…
   ];
 }
 

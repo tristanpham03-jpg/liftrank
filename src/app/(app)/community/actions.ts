@@ -11,7 +11,8 @@ import type { ActionResult } from "@/lib/types";
 async function run<T = undefined>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     const data = await fn();
-    revalidatePath("/community", "layout");
+    // Everywhere: profiles show posts and followers too.
+    revalidatePath("/", "layout");
     return { ok: true, data };
   } catch (e) {
     return { ok: false, error: e instanceof AppError ? e.message : GENERIC_ERROR };
@@ -65,7 +66,7 @@ export async function createPostAction(_prev: ComposerState, form: FormData): Pr
   } catch (e) {
     return { error: e instanceof AppError ? e.message : GENERIC_ERROR };
   }
-  revalidatePath("/community", "layout");
+  revalidatePath("/", "layout");
   redirect(`/community/p/${id}`);
 }
 
