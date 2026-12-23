@@ -65,6 +65,11 @@ const GUARDS: Guard[] = [
     },
   },
   {
+    // RLS on progress_photos is the visibility rule (public.can_view_progress_photo).
+    re: /^\/u\/[^/]+\/photo\/([^/]+)$/,
+    check: async (db, id) => UUID.test(id) && exists(db.from("progress_photos").select("id").eq("id", id).maybeSingle()),
+  },
+  {
     re: /^\/u\/([^/]+)$/,
     check: async (db, username) => {
       let name: string;

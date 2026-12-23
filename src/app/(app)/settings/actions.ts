@@ -101,6 +101,8 @@ export async function deleteAccount(confirmUsername: string): Promise<ActionResu
     // Photos on Community posts (a database without the Community schema has none).
     const { data: photos } = await supabase.rpc("my_post_photo_paths");
     if (Array.isArray(photos) && photos.length) await supabase.storage.from("post-photos").remove(photos);
+    const { data: progress } = await supabase.rpc("my_progress_photo_paths");
+    if (Array.isArray(progress) && progress.length) for (let i = 0; i < progress.length; i += 100) await supabase.storage.from("progress-photos").remove(progress.slice(i, i + 100));
     // Personal recordings: removed from R2 now; deleting the account queues them again as a backstop for the daily job.
     if (recordingsEnabled()) {
       const keys = await rpc<string[]>(supabase, "my_recording_keys").catch(() => [] as string[]);

@@ -20,3 +20,6 @@ export function newLook(env: Record<string, string | undefined> = process.env): 
 export function communityFixtures(env: Record<string, string | undefined> = process.env): boolean {
   return communityEnabled(env) && env.COMMUNITY_FIXTURES === "1" && env.VERCEL_ENV !== "production";
 }
+
+/** Someone's profile. Development fixtures' made-up people only have the old posts page. */
+export const personHref = (username: string) => (communityFixtures() ? `/community/u/${username}` : `/u/${username}`);

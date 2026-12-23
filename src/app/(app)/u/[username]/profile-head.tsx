@@ -3,13 +3,12 @@ import { Clapperboard, MapPin, Settings } from "lucide-react";
 import { ShareButton } from "@/components/share-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { communityEnabled } from "@/lib/community/flag";
 import { SITE_URL } from "@/lib/env";
 import { recordingsEnabled } from "@/lib/recordings/r2";
 import type { PublicProfile } from "@/lib/types";
 import { ProfileActions } from "./profile-actions";
 
-function Stat({ n, label, href }: { n: number; label: string; href?: string }) {
+export function Stat({ n, label, href }: { n: number; label: string; href?: string }) {
   const inner = (
     <>
       <span className="num block text-[19px] leading-none">{n}</span>
@@ -25,8 +24,8 @@ function Stat({ n, label, href }: { n: number; label: string; href?: string }) {
   );
 }
 
-/** Community on: the profile's header, straight on the page. Picture and counts, who they are, then what you can do. */
-export function ProfileHead({ profile, name, isMe, followers }: { profile: PublicProfile; name: string; isMe: boolean; followers: number | null }) {
+/** The redesign without Community: the profile's header, straight on the page. Picture and counts, who they are, then what you can do. */
+export function ProfileHead({ profile, name, isMe }: { profile: PublicProfile; name: string; isMe: boolean }) {
   return (
     <header className="mb-7 pt-1">
       {isMe ? (
@@ -52,7 +51,6 @@ export function ProfileHead({ profile, name, isMe, followers }: { profile: Publi
         <Avatar name={name} seed={profile.id} path={profile.avatar_path} size={84} className="shadow-[0_0_0_4px_var(--ring),0_14px_22px_-8px_rgba(8,40,62,0.6)] [--ring:#2a3246] [[data-look=light]_&]:[--ring:#fff]" />
         <div className="flex min-w-0 flex-1">
           {profile.can_see_details ? <Stat n={profile.prs.length} label={profile.prs.length === 1 ? "Record" : "Records"} /> : null}
-          {followers != null ? <Stat n={followers} label={followers === 1 ? "Follower" : "Followers"} /> : null}
           <Stat n={profile.friend_count} label={profile.friend_count === 1 ? "Friend" : "Friends"} href={isMe ? "/friends" : undefined} />
         </div>
       </div>
@@ -69,11 +67,6 @@ export function ProfileHead({ profile, name, isMe, followers }: { profile: Publi
       ) : null}
       <div className={isMe ? "mt-4 flex gap-2 [&>*]:flex-1 [&>button]:h-11 [&>button]:rounded-[var(--radius-control)] [&>button]:text-[15px]" : "mt-4 flex flex-wrap items-start gap-2"}>
         {isMe ? null : <ProfileActions userId={profile.id} username={profile.username} relationship={profile.relationship} friendshipId={profile.friendship_id} />}
-        {profile.relationship === "blocked" || !communityEnabled() ? null : (
-          <Button asChild variant="secondary">
-            <Link href={`/community/u/${profile.username}`}>Posts</Link>
-          </Button>
-        )}
         {isMe ? (
             <ShareButton url={`${SITE_URL}/u/${profile.username}`} title={`${name} on SBLift`} label="Share profile" event="profile_shared" size="sm" variant="secondary" />
         ) : null}

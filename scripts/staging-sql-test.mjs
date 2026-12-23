@@ -18,8 +18,8 @@ requireStaging({ ...process.env, NEXT_PUBLIC_SUPABASE_URL: undefined });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = "docs/community-v1/";
 // Each schema file runs only if this database doesn't have it yet; every test always runs, each from a clean slate.
-const schemas = [["milestone1.sql", "public.posts"], ["photos.sql", "public.post_photos"]];
-const tests = [["milestone1.test.sql", "milestone1: all passed"], ["photos.test.sql", "photos: all passed"]];
+const schemas = [["milestone1.sql", "public.posts"], ["photos.sql", "public.post_photos"], ["progress.sql", "public.progress_photos"]];
+const tests = [["milestone1.test.sql", "milestone1: all passed"], ["photos.test.sql", "photos: all passed"], ["progress.test.sql", "progress: all passed"]];
 const client = new pg.Client({ connectionString: process.env.STAGING_DB_URL, ssl: { rejectUnauthorized: false } });
 const notices = [];
 client.on("notice", (n) => notices.push(n.message));

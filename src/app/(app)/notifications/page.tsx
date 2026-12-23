@@ -89,7 +89,7 @@ function href(n: NotificationItem) {
     case "achievement":
       return "/profile";
     case "new_follower":
-      return n.actor ? `/community/u/${n.actor.username}` : "/community";
+      return n.actor ? `/u/${n.actor.username}` : "/community";
     case "post_comment":
     case "comment_reply":
     case "comment_helpful":
