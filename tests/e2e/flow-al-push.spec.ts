@@ -140,7 +140,7 @@ test("Flow AL: the notification shows and opens the chat; iPhones are told how",
 test("Flow AL: a message really arrives (REAL_PUSH=1)", async ({ page, baseURL }) => {
   test.skip(process.env.REAL_PUSH !== "1", "set REAL_PUSH=1");
   test.setTimeout(150_000);
-  const [a, b] = [username("psh_a"), username("psh_b")];
+  const [a, b] = [username("psh_e"), username("psh_f")];
   await signUp(page, a);
   const cookies = await page.context().cookies();
   await page.context().clearCookies();
