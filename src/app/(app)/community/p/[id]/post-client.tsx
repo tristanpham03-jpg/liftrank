@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, ThumbsUp } from "lucide-react";
 import { timeAgo } from "@/components/feed/feed";
+import { VerifiedBadge } from "@/components/community/verified";
 import { ReportButton } from "@/components/report-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -125,6 +126,11 @@ function CommentRow({ c, postId, postMine, canReply, isReply }: { c: Comment; po
               <Link href={`/community/u/${a.username}`} className="font-semibold hover:underline">
                 {a.display_name || a.username}
               </Link>
+            ) : null}
+            {a ? (
+              <span className="ml-1 inline-block align-[-2px]">
+                <VerifiedBadge id={a.id} size={14} />
+              </span>
             ) : null}
             <span className="ml-1.5 text-fg-3">{timeAgo(c.created_at)}</span>
             {c.helpful ? (

@@ -9,6 +9,7 @@ import { blockUser } from "@/app/(app)/social-actions";
 import { BackButton } from "@/components/nav/back-button";
 import { MESSAGES_READ } from "@/components/nav/messages-link";
 import { ReportButton } from "@/components/report-button";
+import { VerifiedBadge } from "@/components/community/verified";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
@@ -165,6 +166,7 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
           <Link href={`/u/${person.username}`} className="flex min-h-11 items-center gap-2">
             <Avatar name={name} seed={person.id} path={person.avatar_path} size={30} />
             <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{name}</span>
+            <VerifiedBadge id={person.id} />
           </Link>
         </h1>
         <div className="flex justify-end">

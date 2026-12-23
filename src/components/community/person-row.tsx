@@ -8,6 +8,7 @@ import { AddFriendButton } from "@/app/(app)/friends/friends-client";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
+import { VerifiedBadge } from "./verified";
 import { followersLabel, type NearPerson, type PersonCard } from "@/lib/community/people";
 
 /**
@@ -41,7 +42,10 @@ function PersonRow({ person: p, onRemoved }: { person: PersonCard | NearPerson; 
         <Link href={`/u/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={name} seed={p.id} path={p.avatar_path} size={46} />
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold">{name}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-[15px] font-semibold">{name}</span>
+              <VerifiedBadge id={p.id} />
+            </span>
             <span className="block truncate text-sm text-fg-2">
               @{p.username}
               {p.followers ? <span className="tabular"> · {followersLabel(p.followers)}</span> : null}

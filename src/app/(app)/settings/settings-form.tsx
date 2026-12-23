@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Switch } from "radix-ui";
 import { useEffect, useState, useTransition } from "react";
+import { useVerified } from "@/components/community/verified";
 import { GymBoardOptIn } from "@/components/gyms/gym-opt-in";
 import { GymPicker } from "@/components/gyms/gym-picker";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
 
 export function SettingsForm({ profile, prExercises, community = false }: { profile: MyProfile; community?: boolean; prExercises: { id: string; name: string }[] }) {
   const s = profile.settings;
+  const verified = useVerified(profile.id);
   const [gym, setGym] = useState<Gym | null>(profile.primary_gym);
   const [displayName, setDisplayName] = useState(profile.display_name ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -83,6 +85,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
     groupJoins: s.notify_group_joins,
     follows: s.notify_follows !== false,
     comments: s.notify_comments !== false,
+    likes: s.notify_likes !== false,
   });
   const [featured, setFeatured] = useState<string[]>(s.featured_exercise_ids ?? []);
   // Only with Community on, and a database that has the setting.
@@ -117,7 +120,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
         notifyFirstPlace: notify.firstPlace,
         notifyGroupJoins: notify.groupJoins,
         featuredExerciseIds: featured,
-        ...(community ? { community: { follows: notify.follows, comments: notify.comments } } : {}),
+        ...(community ? { community: { follows: notify.follows, comments: notify.comments, likes: notify.likes } } : {}),
         ...(canSuggest ? { suggestMe } : {}),
       });
       setMsg(b.ok ? { tone: "success", text: "Settings saved." } : { tone: "error", text: b.error });
@@ -138,6 +141,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
             <Link href="/onboarding" className="tap underline underline-offset-4">
               Change it
             </Link>
+            {verified ? <span className="mt-1 block">Changing your name or username removes your verified badge.</span> : null}
           </Hint>
         </div>
         <div>
@@ -235,6 +239,7 @@ export function SettingsForm({ profile, prExercises, community = false }: { prof
             <>
               <Toggle id="n-follows" label="New followers" checked={notify.follows} onChange={(v) => setNotify({ ...notify, follows: v })} />
               <Toggle id="n-comments" label="Comments and replies" checked={notify.comments} onChange={(v) => setNotify({ ...notify, comments: v })} />
+              <Toggle id="n-likes" label="Likes" checked={notify.likes} onChange={(v) => setNotify({ ...notify, likes: v })} />
             </>
           ) : null}
           <Toggle id="n-passed" label="Someone passes you" checked={notify.passed} onChange={(v) => setNotify({ ...notify, passed: v })} />

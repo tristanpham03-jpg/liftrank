@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { timeAgo } from "@/components/feed/feed";
+import { VerifiedBadge } from "@/components/community/verified";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState, SectionTitle } from "@/components/ui/misc";
@@ -63,7 +64,10 @@ function ChatRows({ chats, tz }: { chats: Chat[]; tz: string }) {
               <Avatar name={name} seed={c.person.id} path={c.person.avatar_path} size={48} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className={cn("min-w-0 flex-1 truncate text-[15px]", c.unread ? "font-bold" : "font-semibold")}>{name}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className={cn("truncate text-[15px]", c.unread ? "font-bold" : "font-semibold")}>{name}</span>
+                    <VerifiedBadge id={c.person.id} />
+                  </span>
                   <span className="shrink-0 text-[13px] text-fg-3">{timeAgo(c.last_at, tz)}</span>
                 </span>
                 <span className={cn("mt-0.5 flex items-center gap-2 text-sm", c.unread ? "font-medium text-fg" : "text-fg-2")}>

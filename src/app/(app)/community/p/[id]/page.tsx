@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HelpfulCount } from "@/components/community/helpful";
+import { LikeButton } from "@/components/community/like-button";
 import { FixturesBanner, PageBar, PostAuthor, Sheet } from "@/components/community/post-card";
 import { PostPhotos } from "@/components/community/post-photos";
 import { BackButton } from "@/components/nav/back-button";
@@ -39,12 +40,15 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
           </div>
           <PostPhotos photos={post.photos} by={post.author.display_name || post.author.username} className="mt-3" />
           <div className="mt-3 flex min-h-9 flex-wrap items-center justify-between gap-3 px-4">
+            <span className="flex items-center gap-4">
+              {post.removed ? null : <LikeButton postId={post.id} liked={post.liked} count={post.like_count} />}
+              <HelpfulCount count={post.helpful_count} />
+            </span>
             {post.mine ? (
               <DeletePostButton postId={post.id} />
             ) : (
               <ReportButton targetType="post" targetId={post.id} what="post" send={reportAction.bind(null, "post", post.id)} />
             )}
-            <HelpfulCount count={post.helpful_count} />
           </div>
         </article>
         <Comments postId={post.id} postMine={post.mine} open={post.comments_enabled && !post.removed} threads={threadComments(post.comments)} />

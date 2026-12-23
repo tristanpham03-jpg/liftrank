@@ -22,6 +22,7 @@ export interface CommunitySource {
   addComment(postId: string, body: string, parentId: string | null): Promise<string>;
   deleteComment(id: string): Promise<void>;
   setHelpful(id: string, helpful: boolean): Promise<void>;
+  setLike(postId: string, like: boolean): Promise<void>;
   followState(username: string): Promise<FollowState | null>;
   follow(username: string): Promise<void>;
   unfollow(username: string): Promise<void>;
@@ -63,6 +64,7 @@ function fixtures(me: PersonRef): CommunitySource {
     deletePost: (id) => wrap(() => s.deletePost(id)),
     addComment: (postId, body, parentId) => wrap(() => s.addComment(postId, body, parentId)),
     deleteComment: (id) => wrap(() => s.deleteComment(id)),
+    setLike: (postId, like) => wrap(() => s.setLike(postId, like)),
     setHelpful: (id, helpful) => wrap(() => s.setHelpful(id, helpful)),
     followState: (username) => wrap(() => s.followState(username, me)),
     follow: (username) => wrap(() => s.follow(username)),
@@ -123,6 +125,7 @@ function database(): CommunitySource {
     },
     addComment: (postId, body, parentId) => call<string>("add_comment", { p_post: postId, p_body: body, p_parent: parentId }),
     deleteComment: (id) => call("delete_comment", { p_id: id }),
+    setLike: (postId, like) => call("set_post_like", { p_post: postId, p_like: like }),
     setHelpful: (id, helpful) => call("set_comment_helpful", { p_id: id, p_helpful: helpful }),
     followState: async (username) => {
       const uid = await userId(username);

@@ -16,7 +16,7 @@ import type { Comment, Cursor, FeedKind, FollowState, NewPost, Page, PersonRef, 
 export const FIXTURE_ME = "00000000-0000-4000-8000-00000000f000";
 
 type Person = PersonRef & { profile: "public" | "friends" | "private" };
-type StoredPost = Omit<Post, "mine" | "author" | "comment_count" | "helpful_count"> & { author_id: string; client_id: string };
+type StoredPost = Omit<Post, "mine" | "author" | "comment_count" | "helpful_count" | "like_count" | "liked"> & { author_id: string; client_id: string };
 type StoredComment = Omit<Comment, "mine" | "author"> & { post_id: string; author_id: string | null };
 
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -27,6 +27,7 @@ export class FixtureCommunity {
   posts: StoredPost[] = [];
   comments: StoredComment[] = [];
   follows = new Set<string>(); // "follower>followee"
+  likes = new Set<string>(); // "person>post"
   friends = new Set<string>(); // sorted "a|b"
   blocks = new Set<string>(); // sorted "a|b"
   reports: { reporter: string; type: "post" | "comment"; id: string; category: ReportCategory }[] = [];
@@ -65,6 +66,8 @@ export class FixtureCommunity {
     post(0xa005, lee, 400, "Followers-only from Lee — you don't follow Lee, so you shouldn't see this.", "followers");
     post(0xa006, rio, 90, "Rio's followers-only post — your follow is dormant because Rio's profile isn't public.", "followers");
     post(0xa007, kai, 30, "Blocked person's post — must never appear.", "community");
+
+    this.likes.add(`${lee}>${p1}`).add(`${kai}>${p1}`);
 
     const c1 = comment(0xc001, p1, lee, 20, "Sounds like your hips are shooting up first. Try a slower first inch off the floor.");
     comment(0xc002, p1, maya, 15, "Thanks, I'll film the next session from the side.", c1);
@@ -106,6 +109,8 @@ export class FixtureCommunity {
       author: this.person(p.author_id, me)!,
       comment_count: this.shownComments(FIXTURE_ME, p.id).filter((c) => !c.deleted).length,
       helpful_count: this.shownComments(FIXTURE_ME, p.id).filter((c) => !c.deleted && c.helpful).length,
+      like_count: [...this.likes].filter((l) => l.endsWith(`>${p.id}`) && !this.blocks.has(pair(FIXTURE_ME, l.split(">")[0]))).length,
+      liked: this.likes.has(`${FIXTURE_ME}>${p.id}`),
       photos: p.photos,
     };
   }
@@ -205,6 +210,13 @@ export class FixtureCommunity {
     const p = c && this.posts.find((x) => x.id === c.post_id);
     if (!c || !p || p.author_id !== FIXTURE_ME || p.removed) throw new Error("not_found");
     c.helpful = helpful;
+  }
+
+  setLike(postId: string, like: boolean) {
+    const p = this.posts.find((x) => x.id === postId);
+    if (!like) return void this.likes.delete(`${FIXTURE_ME}>${postId}`);
+    if (!p || p.removed || !this.visible(FIXTURE_ME, p)) throw new Error("not_found");
+    this.likes.add(`${FIXTURE_ME}>${postId}`);
   }
 
   followState(username: string, me: PersonRef): FollowState | null {
