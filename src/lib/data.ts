@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { ENDED_LOGIN_PATH } from "./ended-session";
 import { AppError, errorCode, friendlyError } from "./errors";
 import { createServerClient } from "@supabase/ssr";
 import { requireSupabaseConfig } from "./env";
@@ -31,10 +32,20 @@ export const getMyProfile = cache(async (): Promise<MyProfile | null> => {
   return rpc<MyProfile | null>(supabase, "get_my_profile");
 });
 
+/**
+ * The signed-in account's profile, or sign-in. A signed-in visitor with no profile row (every account has one)
+ * belongs to a deleted account: plain /login would send them straight back here, so they go to ENDED_LOGIN_PATH.
+ * A database error throws (rpc) and shows the error page; it never leads to sign-in.
+ */
+export async function requireAccount(): Promise<MyProfile> {
+  const profile = await getMyProfile();
+  if (!profile) redirect((await getUserId()) ? ENDED_LOGIN_PATH : "/login");
+  return profile;
+}
+
 /** For pages inside the app: signed in and onboarded, or redirect. */
 export async function requireProfile(): Promise<MyProfile & { username: string }> {
-  const profile = await getMyProfile();
-  if (!profile) redirect("/login");
+  const profile = await requireAccount();
   if (!profile.username) redirect("/onboarding");
   return profile as MyProfile & { username: string };
 }
