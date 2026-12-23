@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/env";
 import { isAppUserAgent } from "@/lib/auth-links";
+import { ENDED_PARAM, sessionIsDead } from "@/lib/ended-session";
 import { isDocumentRequest, resourceVisible } from "@/lib/route-guard";
 
 const PROTECTED = [
@@ -70,6 +71,16 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     return redirectWithCookies(url, response);
+  }
+  // Sent here because the session has no profile (lib/data requireAccount): usually an account deleted on another
+  // device. Auth decides; only a definite answer clears the session. Whatever it says, sign-in renders and never
+  // redirects to Home, so the two can't bounce between each other. A POST is the sign-in form itself: left alone.
+  if (signedIn && pathname === "/login" && request.nextUrl.searchParams.has(ENDED_PARAM)) {
+    if (request.method === "GET") {
+      const { error } = await supabase.auth.getUser();
+      if (sessionIsDead(error)) await supabase.auth.signOut({ scope: "local" });
+    }
+    return response;
   }
   // Signed in: the marketing landing page and the auth pages go straight to Home.
   if (signedIn && (pathname === "/" || matches(pathname, AUTH_PAGES))) {

@@ -9,6 +9,12 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Data:** `docs/community-v1/people.sql` (one setting `suggest_me`, read-only functions). Applied to staging and production as `20261222000200_find_people.sql`.
 - **Checked:** `people.test.sql`; Flows AF, AD, AE, D, H, R on staging.
 
+## 2026-12-22 Deleted account on another device: sign-in works again (LIVE)
+
+- **Bug:** a deleted account's token stays valid for up to an hour. `/login` saw "signed in" and went Home; Home found no profile and went to `/login`, forever.
+- **Now:** a signed-in visitor with no profile goes to `/login?ended=1`. There the proxy asks Auth and clears the session only on a definite answer (`user_not_found`, or the session is gone); outages and rate limits keep it. That page never redirects Home. Onboarding does the same.
+- Tests: Flow AJ (staging) and `ended-session.test.ts`.
+
 ## Progress photos, the new profile and Compare (2026-12-22): LIVE
 
 - **Approved design:** mock-up 1's profile (photo grid; tabs Photos, Posts, Lifts) with mock-up 2's Compare (two photos side by side, plus est. 1RM and weekly sets per muscle). Only with Community on; otherwise the profile is unchanged.
