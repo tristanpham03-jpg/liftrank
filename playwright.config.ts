@@ -24,6 +24,8 @@ export default defineConfig({
   use: {
     ...devices["Pixel 7"],
     baseURL: external ?? "http://127.0.0.1:3210",
+    // The one-time community message is already seen, so it isn't in the way (Flow AK tests it).
+    storageState: { cookies: [], origins: [{ origin: new URL(external ?? "http://127.0.0.1:3210").origin, localStorage: [{ name: "sblift:community-welcome", value: "1" }] }] },
     trace: "retain-on-failure",
     // Fail fast on a stalled page instead of waiting out the whole test (diagnostics: LR_NET_DEBUG in the server log).
     actionTimeout: 20_000,

@@ -2,6 +2,17 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## Community message (2026-12-22): LIVE
+
+- **What:** the first time the signed-in app opens on a device, one message: lift each other up, keep feedback kind and useful, don't screenshot or share other people's photos. A request, not protection; never claim screenshots are blocked. `components/nav/community-welcome.tsx`, remembered in `localStorage`, only with Community on, never when the app opens mid-workout.
+- **Go live:** with the photo-name removal; code only, no SQL.
+- **Checked:** Flow AK, plus AD, AE, AI, AJ, H, R on staging. Other flows start with it already seen (`playwright.config.ts`).
+
+## Photo privacy names: REMOVED at the owner's request (2026-12-22)
+
+- The viewer's username across physique photos made posting feel policed. The code is taken out; photos show clean to whoever may see them, as before.
+- Its SQL (`photo_privacy.sql`) never reached production and must not be applied. Staging had it, and got `20261222000700_photo_files_restore.sql`, which puts the original file rules back. Production needs no SQL.
+
 ## Finding people (2026-12-22): LIVE
 
 - **What:** `/community/people` (search by username or any word of a name; Suggested), `/community/followers` (your followers and who you follow; remove a follower). Reached from the Community row and the follower count on your own profile. Nobody can open someone else's lists.
