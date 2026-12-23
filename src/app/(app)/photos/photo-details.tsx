@@ -71,8 +71,8 @@ export function PhotoDetails({ value, onChange, saved, disabled }: { value: Deta
           <label className="mt-3 flex items-start gap-3 rounded-[13px] bg-warning/10 p-3.5 text-sm">
             <input type="checkbox" checked={value.confirmBroad} onChange={(e) => onChange({ ...value, confirmBroad: e.target.checked })} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-accent" />
             <span>
-              Share this photo with <strong>{value.audience === "community" ? "everyone signed in to SBLift" : "your followers and friends"}</strong>, not just friends. People can screenshot
-              anything they can see.
+              Share this photo with <strong>{value.audience === "community" ? "everyone signed in to SBLift" : "your followers and friends"}</strong>, not just friends. Each person sees their own
+              username across it, but people can still screenshot anything they can see.
             </span>
           </label>
         ) : null}

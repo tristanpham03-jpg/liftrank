@@ -55,29 +55,31 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', fr, 'role', 'authenticated')::text, true);
   j := public.get_post(pf);
   if jsonb_array_length(j->'photos') <> 2 or j->'photos'->0->>'path' <> f1 then raise exception 'P3: friend photos %', j; end if;
-  if (select count(*) from storage.objects where bucket_id = 'post-photos' and name in (f1, f2)) <> 2 then raise exception 'P3: friend cannot read files'; end if;
+  if (select count(*) from public.post_photos where path in (f1, f2)) <> 2 then raise exception 'P3: friend cannot see photos'; end if;
+  -- Storage itself answers only the owner (photo_privacy.sql); the app serves everyone else.
+  if exists (select 1 from storage.objects where bucket_id = 'post-photos') then raise exception 'P3: friend reads files directly'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
   if public.get_post(pf) is not null then raise exception 'P3: stranger post'; end if;
   if exists (select 1 from storage.objects where bucket_id = 'post-photos' and name in (f1, f2)) then raise exception 'P3: stranger file'; end if;
   if exists (select 1 from public.post_photos where post_id = pf) then raise exception 'P3: stranger row'; end if;
-  if not exists (select 1 from storage.objects where bucket_id = 'post-photos' and name = f3) then raise exception 'P3: community file hidden'; end if;
+  if not exists (select 1 from public.post_photos where path = f3) then raise exception 'P3: community photo hidden'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', m, 'role', 'authenticated')::text, true);
-  if exists (select 1 from storage.objects where bucket_id = 'post-photos' and name = f1) then raise exception 'P3: moderator without report'; end if;
+  if exists (select 1 from public.post_photos where path = f1) then raise exception 'P3: moderator without report'; end if;
 
   -- P4 Reported: the moderator can look; removing the post takes the photos away from everyone else
   perform set_config('request.jwt.claims', json_build_object('sub', fr, 'role', 'authenticated')::text, true);
   perform public.submit_report('post', pf, 'inappropriate', null);
   perform set_config('request.jwt.claims', json_build_object('sub', m, 'role', 'authenticated')::text, true);
-  if not exists (select 1 from storage.objects where bucket_id = 'post-photos' and name = f1) then raise exception 'P4: moderator cannot see reported photo'; end if;
+  if not exists (select 1 from public.post_photos where path = f1) then raise exception 'P4: moderator cannot see reported photo'; end if;
   perform public.mod_resolve_reports('post', pf, 'remove_post');
   perform set_config('request.jwt.claims', json_build_object('sub', fr, 'role', 'authenticated')::text, true);
-  if exists (select 1 from storage.objects where bucket_id = 'post-photos' and name = f1) then raise exception 'P4: removed photo readable'; end if;
+  if exists (select 1 from public.post_photos where path = f1) then raise exception 'P4: removed photo readable'; end if;
 
   -- P5 Blocking hides photos
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform public.block_user(s);
   perform set_config('request.jwt.claims', json_build_object('sub', s, 'role', 'authenticated')::text, true);
-  if exists (select 1 from storage.objects where bucket_id = 'post-photos' and name = f3) then raise exception 'P5: blocked viewer reads file'; end if;
+  if exists (select 1 from public.post_photos where path = f3) then raise exception 'P5: blocked viewer reads file'; end if;
 
   -- P6 Clean-up and grants
   execute 'reset role';
@@ -85,11 +87,10 @@ begin
   update storage.objects set created_at = now() - interval '2 hours' where bucket_id = 'post-photos' and name in (f1, f3);
   if not (f1 = any (public.post_photo_orphans())) or f3 = any (public.post_photo_orphans()) then raise exception 'P6: orphans'; end if;
   if has_function_privilege('authenticated', 'public.post_photo_orphans()', 'execute')
-     or has_function_privilege('anon', 'public.can_read_post_photo(text)', 'execute')
      or has_function_privilege('authenticated', 'public._post_json(uuid, uuid)', 'execute')
      or not has_function_privilege('service_role', 'public.post_photo_orphans()', 'execute') then raise exception 'P6: grants'; end if;
   select count(*) into n from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef
-    and p.proname in ('can_view_post_photos', 'can_read_post_photo', 'can_upload_post_photo', '_removed_post_drops_photos', 'create_post', '_post_json', 'my_post_photo_paths', 'post_photo_orphans')
+    and p.proname in ('can_view_post_photos', 'can_upload_post_photo', '_removed_post_drops_photos', 'create_post', '_post_json', 'my_post_photo_paths', 'post_photo_orphans')
     and not coalesce(p.proconfig @> array['search_path=""'], false);
   if n <> 0 then raise exception 'P6: search_path'; end if;
   raise notice 'photos: all passed';

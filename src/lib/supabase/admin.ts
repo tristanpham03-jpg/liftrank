@@ -4,11 +4,12 @@ import { requireSupabaseConfig } from "@/lib/env";
 
 /**
  * Privileged client using the secret (service-role) key. Server-only, and used
- * for exactly three things: deleting the caller's own auth user; the daily
+ * for exactly these things: deleting the caller's own auth user; the daily
  * maintenance job (/api/cron/daily: monthly champions, proof-video, picture and
  * recording cleanup, guarded by CRON_SECRET); and marking a personal recording
  * ready (finalize_recording) after the server itself checked the stored file,
- * for the signed-in caller's own recording. Never for anything else a user's
+ * for the signed-in caller's own recording; deleting the files of a photo a moderator removed; and reading a photo
+ * that row-level security has just said this viewer may see (lib/community/serve-photo.ts). Never for anything else a user's
  * request can steer.
  */
 export function createAdminClient() {
