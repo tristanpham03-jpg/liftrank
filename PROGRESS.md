@@ -11,11 +11,11 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Data:** `docs/community-v1/messages.sql`; on staging as `20261222000500_messages.sql` plus `20261222000600_messages_send_lock.sql` (one send at a time per person, so parallel sends can't pass the limits; `messages.sql` already includes it, so live needs only the one file). It replaces the three report functions. Go live: SQL first, then code. Needs Finding people, Photo privacy and SBL near me first (same files).
 - **Checked:** `messages.test.sql`; `messages.test.ts`; Flows AI, AD, AG, H, R on staging. Checked in the iOS Simulator (Safari, on-screen keyboard): opens at the newest message, the field sits above the keyboard, the keyboard stays up between messages. **Not checked:** a real iPhone or the installed app.
 
-## SBL near me (2026-12-22): on STAGING, not live
+## SBL near me (2026-12-23): LIVE
 
 - **What:** `/community/near`, from Find people. Off until someone turns on "Show me here", then they pick what shows: their gym, or only its city. Groups: at this gym, elsewhere in the city, within 25 miles. "Look elsewhere" searches around another gym without changing yours.
 - **Privacy:** never a phone location; only the approved gym on a public profile. Going private, blocking or switching off removes someone at once. City-only people never appear in gym or distance results (that would give the gym away). Distances only as 5/10/25 miles, measured from the gym being looked at. 120 searches an hour. Looking doesn't require being listed.
-- **Data:** `docs/community-v1/near_me.sql`; on staging as `20261222000400_near_me.sql`. Go live: SQL first, then code. Needs Finding people first.
+- **Data:** applied to staging and production as `20261222000400_near_me.sql`.
 - **Checked:** `near_me.test.sql`; Flows AH, AF, AD, E on staging. Also fixed: the New post button was squashed at 320 px.
 
 ## Community message (2026-12-22): LIVE
