@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { checkStagingTarget, guardInputs } from "../../scripts/staging-guard.mjs";
-import { hostedAdmin, signUp, username } from "./helpers";
+import { hostedAdmin, signUp, signedInClient, username } from "./helpers";
 
 /** Flow AI — messages: friends write freely, others send one request; block, unsend, report. STAGING ONLY, like Flow AD. */
 const guard = checkStagingTarget(guardInputs());
@@ -58,6 +58,16 @@ test("a request waits, accepting opens it, and messages arrive on their own", as
   expect(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await shot(a.page, "dm-320");
   await a.page.setViewportSize({ width: 390, height: 844 });
+
+  // A long chat opens at the newest message, with the field in reach.
+  const db = await signedInClient(b.name);
+  const aId = await id(a.name);
+  for (let i = 1; i <= 12; i++) await db.rpc("send_message", { p_to: aId, p_client_id: crypto.randomUUID(), p_body: `Line ${i} of a longer conversation, enough to scroll` });
+  await a.page.reload();
+  await expect(bubble(a.page, "Line 12 of")).toBeInViewport();
+  await expect(a.page.getByPlaceholder("Message", { exact: true })).toBeInViewport();
+  await expect(bubble(a.page, "warm-ups")).not.toBeInViewport();
+  await shot(a.page, "dm-long");
 
   // A lost connection: nothing vanishes, and trying again sends it once.
   await a.page.route("**/community/messages/**", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
@@ -131,7 +141,18 @@ test("declining, blocking, reporting, and nobody else's eyes", async ({ browser 
   await a.page.getByRole("button", { name: "Block" }).click();
   await expect(a.page.getByText("No messages yet")).toBeVisible();
   await expect(c.page.getByText("You can’t message this person anymore.")).toBeVisible({ timeout: 15_000 });
+  await expect(c.page.getByTestId("message")).toHaveCount(0);
   expect((await c.page.request.get(`/community/messages/data?with=${aId}`)).status()).toBe(404);
+
+  // Asking many people at once can't slip past the first-day limit of 3.
+  const others = await admin.from("profiles").select("id").not("username", "is", null).not("id", "in", `(${aId},${cId},${modId})`).limit(6);
+  const crowd = (others.data ?? []).map((p) => p.id as string);
+  if (crowd.length >= 5) {
+    const db = await signedInClient(mod.name);
+    const sent = await Promise.all(crowd.map((to) => db.rpc("send_message", { p_to: to, p_client_id: crypto.randomUUID(), p_body: "limit test" })));
+    expect(sent.filter((r) => !r.error).length).toBeLessThanOrEqual(3);
+    expect(sent.some((r) => r.error?.message.includes("too_many_message_requests"))).toBe(true);
+  }
 
   // Signed out: nothing.
   const out = await browser.newContext();

@@ -111,6 +111,8 @@ begin
   if public._blocked(v_uid, p_to) or not exists (select 1 from public.profiles where id = p_to and username is not null) then
     raise exception 'not_found';
   end if;
+  -- One send at a time per person, so the limits below count every one of them. Always before the pair's lock.
+  perform pg_advisory_xact_lock(hashtextextended('message-sender:' || v_uid::text, 0));
   -- One at a time per pair, so two first messages at the same moment become one chat.
   perform pg_advisory_xact_lock(hashtextextended('chat:' || least(v_uid, p_to)::text || greatest(v_uid, p_to)::text, 0));
 

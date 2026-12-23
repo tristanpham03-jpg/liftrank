@@ -40,7 +40,13 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
   const load = useCallback(async () => {
     const mine = changes.current;
     const r = await fetch(`/community/messages/data?with=${person.id}`, { cache: "no-store" });
-    if (r.status === 404) return setGone(true);
+    if (r.status === 404) {
+      // Blocked, or the account is gone: the words go too, not only the field.
+      setThread((t) => ({ ...t, chat: null, messages: [] }));
+      setOutgoing([]);
+      setOlder(false);
+      return setGone(true);
+    }
     if (!r.ok || mine !== changes.current) return;
     const next = (await r.json()) as Thread;
     if (mine !== changes.current) return;
@@ -60,19 +66,35 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
     void markChatRead(chatId).then((r) => r.ok && window.dispatchEvent(new Event(MESSAGES_READ)));
   }, [chatId, unread, newestAt]);
 
-  // Stay at the newest message, unless they've scrolled up to read.
-  const count = messages.length + outgoing.length;
+  // The chat is a pane of its own that fills what the keyboard leaves free, and only its messages scroll.
+  const pane = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
+  const toEnd = () => {
+    if (list.current && atEnd.current) list.current.scrollTop = list.current.scrollHeight;
+  };
+  const count = messages.length + outgoing.length;
+  useLayoutEffect(toEnd, [count, newestAt, reporting]);
   useEffect(() => {
-    const onScroll = () => {
-      atEnd.current = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+    const vv = window.visualViewport;
+    const el = pane.current;
+    if (!vv || !el) return;
+    const fit = () => {
+      // iOS lays the keyboard over the page and slides the page under it: follow what's actually visible.
+      el.style.setProperty("--pane-top", `${vv.offsetTop}px`);
+      el.style.setProperty("--pane-height", `${vv.height}px`);
+      el.toggleAttribute("data-keyboard", document.documentElement.clientHeight - vv.height > 120);
+      toEnd();
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
   }, []);
-  useLayoutEffect(() => {
-    if (atEnd.current) window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
-  }, [count, newestAt]);
 
   const deliver = async (m: Outgoing) => {
     setOutgoing((o) => [...o.filter((x) => x.clientId !== m.clientId), { ...m, error: undefined }]);
@@ -87,6 +109,7 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
     const body = draft.trim();
     if (!body) return;
     atEnd.current = true;
+    field.current?.focus();
     setDraft("");
     void deliver({ clientId: crypto.randomUUID(), body, at: new Date().toISOString() });
   };
@@ -109,7 +132,7 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
   };
   const loadOlder = () =>
     start(async () => {
-      const before = document.documentElement.scrollHeight;
+      const before = list.current?.scrollHeight ?? 0;
       const r = await fetch(`/community/messages/data?with=${person.id}&before=${encodeURIComponent(messages[0].created_at)}`, { cache: "no-store" }).catch(() => null);
       if (!r?.ok) return setError("Couldn’t load earlier messages. Try again.");
       const page = (await r.json()) as Thread;
@@ -117,7 +140,9 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
       setThread((t) => ({ ...t, messages: mergeOlder(t.messages, page.messages) }));
       setOlder(page.messages.length === MESSAGES_PAGE);
       // Keep the message they were reading where it was.
-      requestAnimationFrame(() => window.scrollBy({ top: document.documentElement.scrollHeight - before, behavior: "instant" }));
+      requestAnimationFrame(() => {
+        if (list.current) list.current.scrollTop += list.current.scrollHeight - before;
+      });
     });
 
   const theirRequest = chat?.status === "pending" && !chat.mine;
@@ -125,10 +150,14 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
   const first = !friends && !chat;
 
   return (
-    // The composer stays at the bottom even with only a line or two above it.
-    <div className="flex min-h-[calc(100dvh-var(--nav-height)-var(--safe-bottom)-env(safe-area-inset-top)-94px)] flex-col md:min-h-[calc(100dvh-140px)]">
+    // Phones: over the page, above the tab bar (which steps aside for the keyboard). Desktop: in the page.
+    <div
+      ref={pane}
+      data-testid="chat-pane"
+      className="bottom-action flex flex-col max-md:fixed max-md:inset-x-0 max-md:top-[var(--pane-top,0px)] max-md:z-30 max-md:h-[var(--pane-height,100dvh)] max-md:bg-[image:var(--page)] max-md:pb-[calc(60px+var(--safe-bottom)+10px)] max-md:pt-safe max-md:data-[keyboard]:pb-2 md:h-[calc(100dvh-104px)]"
+    >
       {dialog}
-      <header className="grid min-h-12 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 pb-2">
+      <header className="mx-auto grid min-h-12 w-full max-w-[600px] shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-4 py-1">
         <div className="[&>a]:mb-0">
           <BackButton fallback="/community/messages" />
         </div>
@@ -164,7 +193,15 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col justify-end pb-3">
+      <div
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+      <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-end px-4 pb-3">
         {older ? (
           <Button size="sm" variant="ghost" className="mx-auto mb-3" disabled={pending} onClick={loadOlder}>
             Earlier messages
@@ -217,11 +254,13 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
         </ol>
         {error ? <p className="mt-2 text-center text-sm text-danger" role="alert">{error}</p> : null}
       </div>
+      </div>
 
+      <div className="mx-auto w-full max-w-[600px] shrink-0 px-4">
       {gone ? (
         <p className="py-4 text-center text-sm text-fg-2" role="status">You can’t message this person anymore.</p>
       ) : theirRequest ? (
-        <section className="glass sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+16px)] rounded-[var(--radius-panel)] p-4 md:bottom-4" aria-label="Message request">
+        <section className="glass rounded-[var(--radius-panel)] p-4" aria-label="Message request">
           <p className="text-[15px] font-semibold">@{person.username} wants to message you</p>
           <p className="mt-1 text-sm text-fg-2">If you decline, they can’t message you again. They aren’t told.</p>
           <div className="mt-3 flex gap-2 [&>*]:flex-1">
@@ -239,7 +278,6 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
         </p>
       ) : (
         <form
-          className="bottom-action sticky bottom-[calc(var(--nav-height)+var(--safe-bottom)+16px)] md:bottom-4"
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -248,6 +286,7 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
           {first ? <p className="mb-2 px-1 text-center text-sm text-fg-2">You aren’t friends, so this goes as a request. You can send one message until they accept.</p> : null}
           <div className="glass flex items-end gap-2 rounded-[26px] p-1.5 pl-4 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent">
             <textarea
+              ref={field}
               aria-label={`Message ${name}`}
               placeholder="Message"
               value={draft}
@@ -269,13 +308,14 @@ export function ChatView({ initial, tz }: { initial: Thread; tz: string }) {
               className="shrink-0 rounded-full"
               disabled={!draft.trim()}
               // Keeps the keyboard up between messages.
-              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
             >
               <ArrowUp size={20} strokeWidth={2.4} />
             </Button>
           </div>
         </form>
       )}
+      </div>
     </div>
   );
 }

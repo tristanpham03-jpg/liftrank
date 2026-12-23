@@ -8,8 +8,8 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **Privacy:** only the two people can read a chat (row-level security and functions using `auth.uid()`). Moderators see only a reported message, never the chat. Messages are not end-to-end encrypted; don't claim it. Blocking hides the chat from both. Deleting an account deletes its chats for both people (Settings says so).
 - **Limits:** 20 messages a minute; 15 new requests a day (3 on an account's first day).
 - **How it updates:** an open chat asks every 5 s, the inbox every 15 s, the badge every 60 s, only while on screen. No phone notifications: none exist in the app yet.
-- **Data:** `docs/community-v1/messages.sql`; on staging as `20261222000500_messages.sql`. It replaces the three report functions. Go live: SQL first, then code. Needs Finding people, Photo privacy and SBL near me first (same files).
-- **Checked:** `messages.test.sql`; `messages.test.ts`; Flows AI, AD, AG, H, R on staging. **Not checked:** typing with a real iPhone keyboard open.
+- **Data:** `docs/community-v1/messages.sql`; on staging as `20261222000500_messages.sql` plus `20261222000600_messages_send_lock.sql` (one send at a time per person, so parallel sends can't pass the limits; `messages.sql` already includes it, so live needs only the one file). It replaces the three report functions. Go live: SQL first, then code. Needs Finding people, Photo privacy and SBL near me first (same files).
+- **Checked:** `messages.test.sql`; `messages.test.ts`; Flows AI, AD, AG, H, R on staging. Checked in the iOS Simulator (Safari, on-screen keyboard): opens at the newest message, the field sits above the keyboard, the keyboard stays up between messages. **Not checked:** a real iPhone or the installed app.
 
 ## SBL near me (2026-12-22): on STAGING, not live
 
@@ -24,6 +24,8 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **No way around it:** the storage buckets now answer only the owner (`docs/community-v1/photo_privacy.sql`); the app checks access, then reads the file itself. If the mark can't be drawn, the photo isn't served.
 - **Order to go live is the other way round:** push the CODE first, then apply `20261222000300_photo_privacy.sql`. The old code would lose other people's photos if the SQL came first. `package.json` / `package-lock.json` change too (`sharp`, already installed through Next, is now a direct dependency).
 - **Checked:** photo and progress SQL tests; Flows AG, AD, AE on staging.
+- **Not checked: Vercel's own servers.** The preview needs the owner's Vercel sign-in. If the image library failed to load there, other people's physique photos would show as unavailable (never unmarked). So at go-live: push the code, wait for Ready, open someone else's progress photo and see the mark, and only THEN apply the SQL. Going back to the old code is safe only before that SQL.
+- **One release, one migration:** `supabase db push` applies every pending file, so copy only that release's file into `supabase/migrations/`.
 - **Not done:** hiding photos during an iPhone screenshot. Apple has no supported way to do it; the known trick needs a native build and a real phone to test. Nothing in the app claims it.
 
 ## Finding people (2026-12-22): on STAGING, not live
