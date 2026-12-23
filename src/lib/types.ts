@@ -155,6 +155,8 @@ export type UserSettings = {
   notify_first_place: boolean;
   notify_group_joins: boolean;
   featured_exercise_ids: string[];
+  /** Community (people.sql): appear in Suggested. Missing until the database has it. */
+  suggest_me?: boolean;
 };
 
 export type MyProfile = {

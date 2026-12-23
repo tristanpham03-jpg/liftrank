@@ -68,7 +68,7 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
   );
 }
 
-export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prExercises: { id: string; name: string }[] }) {
+export function SettingsForm({ profile, prExercises, community = false }: { profile: MyProfile; community?: boolean; prExercises: { id: string; name: string }[] }) {
   const s = profile.settings;
   const [gym, setGym] = useState<Gym | null>(profile.primary_gym);
   const [displayName, setDisplayName] = useState(profile.display_name ?? "");
@@ -83,6 +83,9 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
     groupJoins: s.notify_group_joins,
   });
   const [featured, setFeatured] = useState<string[]>(s.featured_exercise_ids ?? []);
+  // Only with Community on, and a database that has the setting.
+  const canSuggest = community && s.suggest_me !== undefined;
+  const [suggestMe, setSuggestMe] = useState(s.suggest_me !== false);
   const [confirm, setConfirm] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   // "Settings saved" confirms, then gets out of the way.
@@ -96,7 +99,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
   // What was last saved: the Save button only shows once something differs from it.
   const [saved, setSaved] = useState(() => snapshot());
   function snapshot() {
-    return JSON.stringify([displayName, bio, unit, profileVis, defaultVis, notify, featured]);
+    return JSON.stringify([displayName, bio, unit, profileVis, defaultVis, notify, featured, suggestMe]);
   }
   const dirty = snapshot() !== saved;
 
@@ -112,6 +115,7 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
         notifyFirstPlace: notify.firstPlace,
         notifyGroupJoins: notify.groupJoins,
         featuredExerciseIds: featured,
+        ...(canSuggest ? { suggestMe } : {}),
       });
       setMsg(b.ok ? { tone: "success", text: "Settings saved." } : { tone: "error", text: b.error });
       if (b.ok) setSaved(snapshot());
@@ -151,6 +155,12 @@ export function SettingsForm({ profile, prExercises }: { profile: MyProfile; prE
           />
           <Hint>Your name and username always show on leaderboards you appear on.</Hint>
         </div>
+        {canSuggest && profileVis === "public" ? (
+          <div>
+            <Toggle id="suggest-me" label="Suggest me to other people" checked={suggestMe} onChange={setSuggestMe} />
+            <Hint>If you post to Community, you can show up under Suggested in Find people.</Hint>
+          </div>
+        ) : null}
         {prExercises.length ? (
           <fieldset>
             <legend className="block text-sm font-medium text-fg-2 mb-1.5">Featured lifts (up to 6)</legend>

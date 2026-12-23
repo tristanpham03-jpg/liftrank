@@ -26,7 +26,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
           body={feed === "following" ? "Posts from people you follow and your friends show up here." : "Ask a question, share a session or get a form check."}
           action={
             <Button asChild>
-              <Link href={feed === "following" ? "/community" : "/community/new"}>{feed === "following" ? "See Community posts" : "New post"}</Link>
+              <Link href={feed === "following" ? "/community/people" : "/community/new"}>{feed === "following" ? "Find people" : "New post"}</Link>
             </Button>
           }
         />

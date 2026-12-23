@@ -38,8 +38,8 @@ export function CommunityNav({ feed }: { feed: FeedKind }) {
           </Link>
         </Button>
       </div>
-      <nav aria-label="People and boards" className="mb-2 flex gap-6">
-        {PLACES.map((l) => (
+      <nav aria-label="People and boards" className="mb-2 flex gap-5 min-[360px]:gap-6">
+        {[{ href: "/community/people", label: "People" }, ...PLACES].map((l) => (
           <Link key={l.href} href={l.href} className="flex min-h-11 items-center text-[15px] font-medium text-fg-2 hover:text-fg">
             {l.label}
           </Link>

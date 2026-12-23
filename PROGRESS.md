@@ -2,6 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## Finding people (2026-12-22): on STAGING, not live
+
+- **What:** `/community/people` (search by username or any word of a name; Suggested), `/community/followers` (your followers and who you follow; remove a follower). Reached from the Community row and the follower count on your own profile. Nobody can open someone else's lists.
+- **Suggested (owner's choice):** public profiles that post to Community, on by default, off in Settings → Profile. Never: you, friends, people you follow, blocks either way, anyone with a post removed by a moderator in the last 90 days. Order: most followers, then latest post.
+- **Data:** `docs/community-v1/people.sql` (one setting `suggest_me`, read-only functions). On staging as `20261222000200_find_people.sql`; NOT in `supabase/migrations/`.
+- **To go live:** promote it unchanged under that name, apply to production FIRST, then push the code.
+- **Checked:** `people.test.sql`; Flows AF, AD, AE, D, H, R on staging.
+
 ## Progress photos, the new profile and Compare (2026-12-22): LIVE
 
 - **Approved design:** mock-up 1's profile (photo grid; tabs Photos, Posts, Lifts) with mock-up 2's Compare (two photos side by side, plus est. 1RM and weekly sets per muscle). Only with Community on; otherwise the profile is unchanged.

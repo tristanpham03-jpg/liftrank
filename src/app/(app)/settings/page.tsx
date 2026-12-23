@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/misc";
+import { communityEnabled } from "@/lib/community/flag";
 import { requireProfile, rpc } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import type { PersonalRecord } from "@/lib/types";
@@ -37,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <TabPanel tab="profile" className="mb-6">
           <AvatarField userId={profile.id} name={profile.display_name || profile.username} path={profile.avatar_path} />
         </TabPanel>
-        <SettingsForm profile={profile} prExercises={prs.map((p) => ({ id: p.exercise_id, name: p.exercise_name }))} />
+        <SettingsForm profile={profile} community={communityEnabled()} prExercises={prs.map((p) => ({ id: p.exercise_id, name: p.exercise_name }))} />
         <TabPanel tab="training" className="mt-6">
           <TrainingTipsToggle initial={(settings as { training_tips?: boolean } | null)?.training_tips !== false} />
           <RestTimerSetting initial={(settings as { rest_timer_seconds?: number | null } | null)?.rest_timer_seconds ?? null} />
