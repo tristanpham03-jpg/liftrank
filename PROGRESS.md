@@ -2,13 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## Notifications for friend requests, comments and follows (2026-12-23): on staging, NOT live
+## Notifications for friend requests, comments and follows (2026-12-23): LIVE
 
 - **What:** friend requests and their acceptance (invite links too), new followers, comments on your post, replies to your comment. The name and what they did, never a comment's words. "Marked helpful" and lift notifications stay under the bell only.
 - **Who is told:** the database, from the row already under the bell, so settings, blocks and post audiences apply. Taken back within 7 s: nothing is sent.
 - **Limits, from one person to another:** requests, acceptances and follows once a day each; comments and replies six an hour. The rest wait under the bell. `push_log` remembers this even when the notification itself is deleted.
 - **In the app:** one switch per device, now "Notifications on this device" (messages included), offered in the inbox and under the bell. New switches for New followers and Comments and replies; off means neither the bell nor the phone.
-- **Data:** `docs/community-v1/push_activity.sql`, on staging as `20261223000100_push_activity.sql`. Production needs it BEFORE the code. No new keys.
+- **Data:** `docs/community-v1/push_activity.sql`, applied to staging and production as `20261223000100_push_activity.sql`. No new keys.
+- **Checked:** `push_activity.test.sql`, `payload.test.ts`, Flow AL (all five actions through the app; one comment really delivered through Google to Chrome), AD, AI, D, F, H, R on staging. **Not checked:** a real iPhone or Android phone.
 
 ## Message notifications (2026-12-23): LIVE
 
