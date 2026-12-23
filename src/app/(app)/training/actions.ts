@@ -211,21 +211,18 @@ export async function startSession(dayId: string | null, localDate: string, exer
  * without losing anything. If another device saved meanwhile, this device's
  * draft wins (it's what the person is looking at) and `conflict` is reported.
  */
-export async function saveDraft(sessionId: string, draft: Draft, baseVersion: number): Promise<ActionResult<{ version: number; conflict: boolean }>> {
+export async function saveDraft(sessionId: string, draft: Draft, baseVersion: number): Promise<ActionResult<{ version: number; conflict: { draft: unknown } | null }>> {
   if (!(await getUserId())) return signedOut;
   const supabase = await createClient();
   try {
     const version = await rpc<number>(supabase, "save_training_draft", { p_session_id: sessionId, p_draft: draft, p_base_version: baseVersion });
-    return { ok: true, data: { version, conflict: false } };
+    return { ok: true, data: { version, conflict: null } };
   } catch (e) {
     if (!(e instanceof AppError) || e.code !== "draft_conflict") return fail(e);
-    const { data } = await supabase.from("training_sessions").select("draft_version").eq("id", sessionId).single();
-    try {
-      const version = await rpc<number>(supabase, "save_training_draft", { p_session_id: sessionId, p_draft: draft, p_base_version: data?.draft_version ?? 0 });
-      return { ok: true, data: { version, conflict: true } };
-    } catch (e2) {
-      return fail(e2);
-    }
+    // Something else saved first. Nothing is overwritten: the logger gets that copy, merges, and saves again.
+    const { data, error } = await supabase.from("training_sessions").select("draft, draft_version").eq("id", sessionId).single();
+    if (error) return fail(error);
+    return { ok: true, data: { version: data.draft_version as number, conflict: { draft: data.draft } } };
   }
 }
 

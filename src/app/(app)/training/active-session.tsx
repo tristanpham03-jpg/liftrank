@@ -30,10 +30,13 @@ import {
   draftToSets,
   normalizeRoutine,
   newBlock,
+  isOwnSave,
+  mergeDrafts,
   newDraft,
   parseDraft,
   restoreLocal,
   rowHasInput,
+  sameBlocks,
   sameEdit,
   stampEdit,
   switchOption,
@@ -86,7 +89,7 @@ export function ActiveSession(props: Props) {
   return <SessionEditor {...props} />;
 }
 
-type Sync = "saved" | "saving" | "device" | "conflict";
+type Sync = "saved" | "saving" | "device" | "merged";
 
 function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds, favoriteIds, previous: initialPrevious, notes: initialNotes, addExerciseId, seenTips = [], restSeconds = null }: Props) {
   const router = useRouter();
@@ -113,12 +116,17 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
     } catch {
       // Private mode or corrupted storage: the server copy is used.
     }
-    return { draft: parseDraft(session.draft) ?? newDraft([]), base: session.version, dirty: false, by: crypto.randomUUID() };
+    const server = parseDraft(session.draft) ?? newDraft([]);
+    return { draft: server, base: session.version, dirty: false, synced: server, by: crypto.randomUUID() };
   });
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const draftRef = useRef(initial.draft);
   const base = useRef(initial.base);
+  const synced = useRef<Draft | null>(initial.synced ?? null);
+  const ending = useRef(false); // End is running: autosave stays out of its way
+  const merges = useRef(0); // times another device's changes were brought in
   const seq = useRef(0);
+  const savedSeq = useRef(initial.dirty ? -1 : 0); // the edit the server is known to have
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ended = useRef(false);
   // This screen was left (another tab): a save still on its way may finish, but must not touch newer work.
@@ -233,45 +241,85 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
 
   const store = (d: Draft, dirty: boolean) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ draft: d, base: base.current, dirty } satisfies StoredDraft));
+      localStorage.setItem(storageKey, JSON.stringify({ draft: d, base: base.current, dirty, synced: synced.current } satisfies StoredDraft));
     } catch {
       // Storage full or blocked: the server autosave still runs.
     }
   };
 
-  const flush = async () => {
-    timer.current = null;
-    if (ended.current) return;
-    const mySeq = seq.current;
-    const snapshot = draftRef.current;
-    setSync("saving");
+  /**
+   * Saves the draft. When the server's copy moved on: this screen's own earlier save (its answer never arrived) is
+   * simply built upon; another device's changes are merged in first. "merged" = the other device had something new.
+   */
+  type Pushed = "saved" | "merged" | "failed" | "left";
+  const pushing = useRef<Promise<Pushed> | null>(null);
+  /** One save at a time: End tapped while an autosave is on its way waits for it instead of racing it. */
+  const push = async (): Promise<Pushed> => {
+    while (pushing.current) await pushing.current.catch(() => {});
+    const run = pushOnce();
+    pushing.current = run;
     try {
-      const res = await saveDraft(session.id, snapshot, base.current);
-      if (ended.current) return;
-      if (!res.ok) {
-        if (left.current) return; // still on this device; sent when the workout is opened again
-        setSync("device");
-        timer.current = setTimeout(flush, 5000);
-        return;
-      }
-      base.current = res.data.version;
-      const clean = seq.current === mySeq;
-      if (left.current) {
-        // Note the new version only while the device's copy is still this screen's; coming back may have added to it.
-        if (sameEdit(localStorage.getItem(storageKey), draftRef.current)) store(draftRef.current, !clean);
-        return;
-      }
-      store(draftRef.current, !clean);
-      setSync(res.data.conflict ? "conflict" : clean ? "saved" : "saving");
-      if (!clean) schedule();
-    } catch {
-      if (left.current) return;
-      // Offline: it's on this device; try again shortly.
-      setSync("device");
-      timer.current = setTimeout(flush, 5000);
+      return await run;
+    } finally {
+      pushing.current = null;
     }
   };
+  const pushOnce = async (): Promise<Pushed> => {
+    const before = merges.current;
+    for (let tries = 0; tries < 4; tries++) {
+      const mySeq = seq.current;
+      const snapshot = draftRef.current;
+      const res = await saveDraft(session.id, snapshot, base.current);
+      if (ended.current) return "left";
+      if (!res.ok) return left.current ? "left" : "failed"; // still on this device; sent when the workout is opened again
+      const { version, conflict } = res.data;
+      if (!conflict) {
+        base.current = version;
+        synced.current = snapshot;
+        savedSeq.current = mySeq;
+        const clean = seq.current === mySeq;
+        // After leaving, only while the device's copy is still this screen's; coming back may have added to it.
+        if (!left.current || sameEdit(localStorage.getItem(storageKey), draftRef.current)) store(draftRef.current, !clean);
+        if (left.current) return "left";
+        if (!clean) schedule();
+        return merges.current !== before ? "merged" : "saved";
+      }
+      if (left.current) return "left";
+      const theirs = parseDraft(conflict.draft);
+      if (theirs && !isOwnSave(theirs, draftRef.current)) {
+        const next = mergeDrafts(synced.current, draftRef.current, theirs, "mine");
+        if (!sameBlocks(next, draftRef.current)) {
+          merges.current++;
+          draftRef.current = stampEdit(next, initial.by);
+          seq.current++;
+          setDraft(draftRef.current);
+          loadPrevious(next.blocks.map((b) => b.exerciseId));
+        }
+      }
+      base.current = version;
+      synced.current = theirs;
+      store(draftRef.current, true);
+    }
+    return "failed";
+  };
+
+  const flush = async () => {
+    timer.current = null;
+    if (ended.current || ending.current) return;
+    setSync("saving");
+    const res = await push().catch(() => (left.current ? "left" : "failed") as "left" | "failed"); // offline
+    if (res === "left") return;
+    if (res === "failed") {
+      // It's on this device; try again shortly.
+      setSync("device");
+      if (!timer.current) timer.current = setTimeout(flush, 5000);
+      return;
+    }
+    if (res === "merged") setSync("merged");
+    else setSync(timer.current ? "saving" : "saved");
+  };
   const schedule = () => {
+    if (ending.current) return; // End saves everything itself, and starts this again if it stops
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, 900);
   };
@@ -446,49 +494,72 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
   const end = () =>
     start(async () => {
       setFinishError(null);
-      const { sets, errors: errs } = draftToSets(draftRef.current, byId, unit);
-      setErrors(errs);
-      if (errs.length) {
-        setFinishError(errs.length === 1 ? "One row needs a fix before saving." : `${errs.length} rows need a fix before saving.`);
-        document.querySelector(`[data-row-error="true"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-        return;
-      }
-      if (!sets.length) {
-        setFinishError("Nothing to save yet. Enter at least one set, or discard the session.");
-        return;
-      }
-      // One finish key per session, kept with the draft, so a retry can't save twice.
-      let key = draftRef.current.finishKey;
-      if (!key) {
-        key = crypto.randomUUID();
-        const k = key;
-        update((d) => ({ ...d, finishKey: k }));
-      }
-      const exerciseNotes: Record<string, string> = {};
-      for (const b of draftRef.current.blocks) if (b.note.trim()) exerciseNotes[b.exerciseId] = [exerciseNotes[b.exerciseId], b.note.trim()].filter(Boolean).join("\n");
-      if (timer.current) clearTimeout(timer.current);
-      let res: Awaited<ReturnType<typeof finishSession>>;
-      try {
-        res = await finishSession(session.id, key, todayLocal(), sets, exerciseNotes);
-      } catch {
-        res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
-      }
-      if (!res.ok) {
-        hapticError();
-        setFinishError(res.error);
-        schedule();
-        return;
-      }
-      hapticSuccess();
-      liveActivityEnd(session.id);
-      setCurrentSession(null);
-      ended.current = true;
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {}
-      router.replace(`/training?saved=${session.id}`); // Back doesn't return to the ended logger
-      router.refresh();
+      ending.current = true;
+      const saved = await finish().catch(() => false);
+      ending.current = false;
+      if (!saved && seq.current !== savedSeq.current) schedule(); // stopped: autosave carries on
     });
+  /** Everything End does; true = the workout is saved. */
+  const finish = async (): Promise<boolean> => {
+    // Sets logged on another device since this screen last saved belong in this workout too: bring them in and
+    // let them be seen before anything is final. If that can't be checked, ending goes on as it would offline.
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const seen = merges.current;
+    const found = await push().catch(() => "failed" as const);
+    if (merges.current !== seen) {
+      setSync(found === "merged" ? "merged" : "device");
+      setNotice("Your other device had changes. They've been added here: check them, then tap End again.");
+      window.scrollTo({ top: 0, behavior: "smooth" }); // the message, and the list to check, start at the top
+      return false;
+    }
+    if (found === "saved") setSync("saved");
+    const { sets, errors: errs } = draftToSets(draftRef.current, byId, unit);
+    setErrors(errs);
+    if (errs.length) {
+      setFinishError(errs.length === 1 ? "One row needs a fix before saving." : `${errs.length} rows need a fix before saving.`);
+      document.querySelector(`[data-row-error="true"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return false;
+    }
+    if (!sets.length) {
+      setFinishError("Nothing to save yet. Enter at least one set, or discard the session.");
+      return false;
+    }
+    // One finish key per session, kept with the draft, so a retry can't save twice.
+    let key = draftRef.current.finishKey;
+    if (!key) {
+      key = crypto.randomUUID();
+      const k = key;
+      update((d) => ({ ...d, finishKey: k }));
+    }
+    const exerciseNotes: Record<string, string> = {};
+    for (const b of draftRef.current.blocks) if (b.note.trim()) exerciseNotes[b.exerciseId] = [exerciseNotes[b.exerciseId], b.note.trim()].filter(Boolean).join("\n");
+    if (timer.current) clearTimeout(timer.current);
+    let res: Awaited<ReturnType<typeof finishSession>>;
+    try {
+      res = await finishSession(session.id, key, todayLocal(), sets, exerciseNotes);
+    } catch {
+      res = { ok: false, error: "Couldn't reach SBLift. Your session is kept on this device." };
+    }
+    if (!res.ok) {
+      hapticError();
+      setFinishError(res.error);
+      return false;
+    }
+    hapticSuccess();
+    liveActivityEnd(session.id);
+    setCurrentSession(null);
+    ended.current = true;
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {}
+    router.replace(`/training?saved=${session.id}`); // Back doesn't return to the ended logger
+    router.refresh();
+    // Now and then the router never finishes this change and the button stays on "Saving…", though the workout is
+    // saved. Still here after a few seconds: load the page itself.
+    setTimeout(() => !left.current && window.location.replace(`/training?saved=${session.id}`), 4000);
+    return true;
+  };
 
   // Ask first, outside the transition: a dialog opened inside a pending transition wouldn't render.
   const discard = async () => {
@@ -526,8 +597,8 @@ function SessionEditor({ session, routine: routineProp, catalog, unit, recentIds
               {progress.setsDone} of {progress.setsTotal} sets
             </span>{" "}
             <span className="comm:hidden">· started <span className="whitespace-nowrap">{startedAt}</span></span> ·{" "}
-            <span data-testid="sync-status" className={cn(sync === "conflict" && "text-warning")}>
-              {sync === "saved" ? "Saved" : sync === "saving" ? "Saving…" : sync === "device" ? "Saved on this device" : "Updated from another device; this one's numbers kept"}
+            <span data-testid="sync-status">
+              {sync === "saved" ? "Saved" : sync === "saving" ? "Saving…" : sync === "device" ? "Saved on this device" : "Saved, with changes from your other device"}
             </span>
           </p>
         </div>

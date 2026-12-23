@@ -1144,3 +1144,122 @@ describe("restoreLocal (which copy a reopened session starts from)", () => {
     expect(parseDraft(JSON.parse(JSON.stringify(one)))).toEqual(one);
   });
 });
+
+describe("mergeDrafts (the same workout open on two devices)", () => {
+  type V = Record<string, [string, string]>;
+  const block = (key: string, vals: V = {}, over: object = {}) => ({
+    key, exerciseId: `ex-${key}`, unilateral: false, setCount: 3, note: "",
+    values: Object.fromEntries(Object.entries(vals).map(([k, [w, r]]) => [k, { w, r, rir: "" }])), ...over,
+  });
+  const draft = (...blocks: ReturnType<typeof block>[]) => ({ v: 1 as const, blocks });
+  const show = (d: { blocks: { key: string; exerciseId: string; setCount: number; values: Record<string, { w: string; r: string }> }[] }) =>
+    d.blocks.map((b) => `${b.key}:${b.exerciseId.replace("ex-", "")}/${b.setCount} ${Object.keys(b.values).sort().map((k) => `${k}=${b.values[k].w}x${b.values[k].r}`).join(" ")}`.trim());
+  const merge = async (s: ReturnType<typeof draft> | null, m: ReturnType<typeof draft>, t: ReturnType<typeof draft>, prefer: "mine" | "theirs" = "mine") => (await import("./session")).mergeDrafts(s, m, t, prefer);
+
+  it("keeps sets logged on both, and lets `prefer` decide only the very same set, whole", async () => {
+    const s = draft(block("a", { "1": ["100", "8"] }), block("b"));
+    const m = draft(block("a", { "1": ["100", "9"], "2": ["100", "7"] }), block("b"));
+    const t = draft(block("a", { "1": ["105", "10"] }), block("b", { "1": ["50", "12"] }));
+    expect(show(await merge(s, m, t))).toEqual(["a:a/3 1=100x9 2=100x7", "b:b/3 1=50x12"]);
+    expect(show(await merge(s, m, t, "theirs"))).toEqual(["a:a/3 1=105x10 2=100x7", "b:b/3 1=50x12"]);
+  });
+  it("a number cleared on one device stays cleared", async () => {
+    const s = draft(block("a", { "1": ["100", "8"], "2": ["100", "8"] }));
+    expect(show(await merge(s, draft(block("a", { "1": ["100", "8"] }, { setCount: 1 })), s))).toEqual(["a:a/1 1=100x8"]);
+    expect(show(await merge(s, s, draft(block("a", { "1": ["100", "8"] }, { setCount: 1 }))))).toEqual(["a:a/1 1=100x8"]);
+  });
+  it("a set or exercise removed on one device stays if the other just logged it", async () => {
+    const s = draft(block("a"), block("b"));
+    const logged = draft(block("a", { "3": ["60", "5"] }), block("b", { "1": ["20", "10"] }));
+    const removed = draft(block("a", {}, { setCount: 2 }));
+    for (const [m, t] of [[logged, removed], [removed, logged]]) expect(show(await merge(s, m, t))).toEqual(["a:a/3 3=60x5", "b:b/3 1=20x10"]);
+    expect(show(await merge(s, s, removed))).toEqual(["a:a/2"]); // nothing logged: the removal stands
+  });
+  it("keeps exercises added on each, and the order one of them changed", async () => {
+    const s = draft(block("a"), block("b"));
+    expect((await merge(s, draft(block("a"), block("m"), block("b")), draft(block("b"), block("a"), block("t")))).blocks.map((b) => b.key)).toEqual(["b", "a", "m", "t"]);
+  });
+  it("never mixes numbers between exercises when one device swapped, and keeps both", async () => {
+    const s = draft(block("a"));
+    const swapped = draft(block("a", { "1": ["30", "12"] }, { exerciseId: "ex-new" }));
+    const logged = draft(block("a", { "1": ["100", "8"] }));
+    const once = await merge(s, logged, swapped);
+    expect(show(once)).toEqual(["a:new/3 1=30x12", "a+ex-a:a/3 1=100x8"]);
+    // The device that logged meanwhile adds another set, then meets the merged copy: nothing doubles, nothing is lost.
+    const more = draft(block("a", { "1": ["100", "8"], "2": ["100", "6"] }));
+    expect(show(await merge(s, more, once as ReturnType<typeof draft>))).toEqual(["a:new/3 1=30x12", "a+ex-a:a/3 1=100x8 2=100x6"]);
+    expect(show(await merge(s, s, swapped))).toEqual(["a:new/3 1=30x12"]);
+  });
+  it("puts together a weight typed here and reps typed there", async () => {
+    expect(show(await merge(draft(block("a")), draft(block("a", { "1": ["100", ""] })), draft(block("a", { "1": ["", "8"] }))))).toEqual(["a:a/3 1=100x8"]);
+  });
+  it("switching to left/right on one device never hides a set the other just logged", async () => {
+    const s = draft(block("a"));
+    const lr = draft(block("a", {}, { unilateral: true }));
+    const logged = draft(block("a", { "1": ["100", "8"] }));
+    for (const [m, t] of [[lr, logged], [logged, lr]]) expect((await merge(s, m, t)).blocks).toMatchObject([{ unilateral: false, values: { "1": { w: "100", r: "8" } } }]);
+    const both = await merge(s, logged, draft(block("a", { "1L": ["40", "8"] }, { unilateral: true })));
+    expect(both.blocks.map((b) => [b.unilateral, Object.keys(b.values)])).toEqual([[true, ["1L"]], [false, ["1"]]]);
+  });
+  it("sees no difference in row order or blank rows, and never takes over the other device's End", async () => {
+    const { sameBlocks } = await import("./session");
+    expect(sameBlocks(draft(block("a", { "1R": ["5", "5"], "1L": ["6", "6"], "2L": ["", ""] })), draft(block("a", { "1L": ["6", "6"], "1R": ["5", "5"] })))).toBe(true);
+    expect((await (await import("./session")).mergeDrafts(null, draft(block("a")), { ...draft(block("a")), finishKey: "k" }, "mine")).finishKey).toBeUndefined();
+  });
+  it("random edits, swaps, left/right and removals: End saves every set typed on one device, once, and invents none", async () => {
+    const { draftToSets, mergeDrafts, blockRows } = await import("./session");
+    let seed = 7;
+    let n = 100;
+    const rnd = (k: number) => (seed = (seed * 48271) % 2147483647) % k;
+    const byId = new Map(["ex-a", "ex-b", "ex-c", "ex-n0", "ex-n1"].map((id) => [id, { id, ranking_method: "e1rm" as never }]));
+    const saved = (d: Parameters<typeof draftToSets>[0]) => draftToSets(d, byId, "lb").sets.map((x) => ({ id: `${x.exercise_id} ${x.side ?? "both"} ${x.weight}x${x.reps}`, ref: x.ref! }));
+    for (let i = 0; i < 3000; i++) {
+      const base = draft(...["a", "b", "c"].map((k) => block(k, rnd(2) ? { "1": [String(n++), "5"] } : {})));
+      const edit = () => {
+        const d = structuredClone(base);
+        for (let e = 0; e < 1 + rnd(5); e++) {
+          const b = d.blocks[rnd(d.blocks.length)];
+          const act = rnd(9);
+          if (act === 0 && d.blocks.length > 1) d.blocks.splice(d.blocks.indexOf(b), 1);
+          else if (act === 1) Object.assign(b, { exerciseId: `ex-n${rnd(2)}`, values: {}, unilateral: false });
+          else if (act === 2) b.unilateral = !b.unilateral;
+          else {
+            const rows = blockRows(b);
+            b.values[rows[rnd(rows.length)].key] = { w: String(n++), r: `${1 + rnd(20)}`, rir: "" };
+          }
+        }
+        return d;
+      };
+      const [m, t] = [edit(), edit()];
+      const was = new Set(saved(base).map((x) => x.id));
+      const check = (out: ReturnType<typeof mergeDrafts>) => {
+        const got = saved(out).map((x) => x.id);
+        expect(new Set(got).size, `twice (${i})`).toBe(got.length);
+        // Typed, then hidden by switching modes there, still counts as typed: it may show again, never vanish unseen.
+        const known = new Set([m, t].flatMap((d) => [false, true].flatMap((unilateral) => saved({ ...d, blocks: d.blocks.map((b) => ({ ...b, unilateral })) }))).map((x) => x.id));
+        for (const g of got) expect(known.has(g) || was.has(g), `invented ${g} (${i})`).toBe(true);
+        for (const [d, o] of [[m, t], [t, m]])
+          for (const x of saved(d)) {
+            const rival = saved(o).find((y) => y.ref === x.ref);
+            if (was.has(x.id) || (rival && !was.has(rival.id))) continue; // not new, or both filled in this very set
+            expect(got, `lost ${x.id} (${i})`).toContain(x.id);
+          }
+        return out;
+      };
+      const first = check(mergeDrafts(base, m, t, "mine"));
+      check(mergeDrafts(base, t, first, "mine")); // the other device then meets the merged copy
+      check(mergeDrafts(base, t, first, "theirs"));
+    }
+  });
+  it("reopening adds this device's unsent sets to the other device's newer copy", async () => {
+    const { restoreLocal } = await import("./session");
+    const s = draft(block("a", { "1": ["100", "8"] }));
+    const local = { draft: { ...draft(block("a", { "1": ["100", "9"], "2": ["100", "7"] })), edit: { by: "me", n: 5 } }, base: 3, dirty: true, synced: s };
+    const theirs = { ...draft(block("a", { "1": ["100", "10"], "3": ["90", "6"] })), edit: { by: "other", n: 1 } };
+    const res = restoreLocal(local, { draft: theirs, version: 6 })!;
+    expect(show(res.draft)).toEqual(["a:a/3 1=100x10 2=100x7 3=90x6"]);
+    expect([res.base, res.dirty, res.draft.edit]).toEqual([6, true, { by: "me", n: 6 }]);
+    // Already sent (not dirty): the server's copy as it is.
+    expect(restoreLocal({ ...local, dirty: false }, { draft: theirs, version: 6 })).toBeNull();
+  });
+});

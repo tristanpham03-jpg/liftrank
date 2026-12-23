@@ -141,8 +141,11 @@ export function parseDraft(raw: unknown): Draft | null {
   };
 }
 
-/** The draft as kept on the device: `base` is the server version it builds on, `dirty` = not known to be saved. */
-export type StoredDraft = { draft: Draft; base: number; dirty: boolean };
+/**
+ * The draft as kept on the device: `base` is the server version it builds on, `dirty` = not known to be saved.
+ * `synced` = the last copy this device and the server agreed on, so a later merge can tell who changed what.
+ */
+export type StoredDraft = { draft: Draft; base: number; dirty: boolean; synced?: Draft | null };
 
 /** Marks a changed draft as the next edit made by logger `by`. */
 export const stampEdit = (draft: Draft, by: string): Draft => ({ ...draft, edit: { by, n: (draft.edit?.by === by ? draft.edit.n : 0) + 1 } });
@@ -167,12 +170,124 @@ export function restoreLocal(local: unknown, server: { draft: unknown; version: 
   if (!stored || !draft || !Number.isInteger(stored.base)) return null;
   // Newer than the page it came with (a page shown from the client cache can be a few saves behind), or
   // unsynced changes on top of the server's version.
-  if (stored.base > server.version || (stored.dirty && stored.base === server.version)) return { draft, base: stored.base, dirty: Boolean(stored.dirty) };
+  if (stored.base > server.version || (stored.dirty && stored.base === server.version)) return { draft, base: stored.base, dirty: Boolean(stored.dirty), synced: stored.dirty ? (stored.base === server.version ? parseDraft(server.draft) : parseDraft(stored.synced)) : draft };
   // The server moved on, but its copy is an earlier edit from this same logger: a save that was still on its way
   // when the page closed. A copy last saved by another device carries that device's stamp, and wins.
-  const theirs = parseDraft(server.draft)?.edit;
-  if (draft.edit && theirs && draft.edit.by === theirs.by && draft.edit.n > theirs.n) return { draft, base: server.version, dirty: true };
-  return null;
+  const other = parseDraft(server.draft);
+  if (!draft.edit || !other) return null;
+  if (isOwnSave(other, draft)) return draft.edit.n > other.edit!.n ? { draft, base: server.version, dirty: true, synced: other } : null;
+  // Another device saved in between: its numbers win, and this device's unsent ones are added to them.
+  const synced = parseDraft(stored.synced);
+  if (!stored.dirty || !synced || other.edit?.by === draft.edit.by) return null;
+  const merged = mergeDrafts(synced, draft, other, "theirs");
+  return sameBlocks(merged, other) ? null : { draft: stampEdit(merged, draft.edit.by), base: server.version, dirty: true, synced: other };
+}
+
+/** The server's copy is this same logger's current or earlier edit: nothing in it is news here. */
+export const isOwnSave = (server: Draft, mine: Draft): boolean =>
+  Boolean(server.edit && mine.edit && server.edit.by === mine.edit.by && server.edit.n <= mine.edit.n);
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** The same exercises and numbers, whatever order the rows are stored in; blank rows don't count. */
+export function sameBlocks(a: Draft, b: Draft): boolean {
+  const plain = (d: Draft) =>
+    parseDraft(d)!.blocks.map((x) => ({ ...x, values: Object.entries(x.values).filter(([, v]) => rowHasInput(v) || v.t).sort(([p], [q]) => (p < q ? -1 : 1)) }));
+  return same(plain(a), plain(b));
+}
+
+/**
+ * Two devices changed the same workout: both sets of changes, against the last copy they shared (`synced`).
+ * Decided per set, so one logged here and one logged there both stay. When both filled in the very same set,
+ * `prefer` decides for the whole set: mixing the two would invent one nobody did. Nothing typed on either device
+ * is dropped or hidden by the other removing, swapping or left/right-splitting its exercise.
+ */
+export function mergeDrafts(syncedRaw: Draft | null, mineRaw: Draft, theirsRaw: Draft, prefer: "mine" | "theirs"): Draft {
+  const [synced, mine, theirs] = [parseDraft(syncedRaw), parseDraft(mineRaw)!, parseDraft(theirsRaw)!]; // one shape, so copies compare equal
+  const pick = <T>(b: T | undefined, m: T, t: T): T => (same(m, t) || same(t, b) ? m : same(m, b) ? t : prefer === "mine" ? m : t);
+  const find = (d: Draft | null, key: string) => d?.blocks.find((b) => b.key === key);
+  const row = (b: DraftBlock | undefined, k: string): RowValues => b?.values[k] ?? EMPTY_ROW;
+  const sameRow = (a: RowValues, b: RowValues) => a.w === b.w && a.r === b.r && a.rir === b.rir && a.t === b.t;
+  // Rows with numbers in them that aren't in the shared copy.
+  const typed = (b: DraftBlock, was: DraftBlock | undefined) =>
+    blockRows(b).filter((r) => rowHasInput(b.values[r.key]) && !(was?.exerciseId === b.exerciseId && sameRow(b.values[r.key], row(was, r.key))));
+
+  const extraKey = (b: DraftBlock) => `${b.key}+${b.exerciseId}${b.unilateral ? "+lr" : ""}`;
+  const extra = new Map<string, { block: DraftBlock; from: "mine" | "theirs" }>(); // block key → the exercise that lost its place there, kept as well
+  const both = (was: DraftBlock | undefined, m: DraftBlock, t: DraftBlock): DraftBlock => {
+    const swapped = m.exerciseId !== t.exerciseId;
+    if (swapped || (m.unilateral !== t.unilateral && typed(m, was).length && typed(t, was).length)) {
+      // Numbers belong to one exercise in one mode (both sides, or left/right), so they're never mixed: one keeps
+      // the place, the other is kept beside it. A choice an earlier merge made stands.
+      const mineWins = find(theirs, extraKey(m)) ? false : find(mine, extraKey(t)) ? true
+        : swapped ? pick(was?.exerciseId, m.exerciseId, t.exerciseId) === m.exerciseId : pick(was?.unilateral, m.unilateral, t.unilateral) === m.unilateral;
+      const [win, lose] = mineWins ? [m, t] : [t, m];
+      if (typed(lose, was).length) extra.set(m.key, { block: { ...lose, key: extraKey(lose) }, from: lose === m ? "mine" : "theirs" });
+      return win;
+    }
+    const old = was?.exerciseId === m.exerciseId ? was : undefined;
+    const shows = (d: DraftBlock, k: string) => blockRows(d).some((r) => r.key === k);
+    const mergeRow = (k: string): RowValues => {
+      const [b, x, y] = [row(old, k), row(m, k), row(t, k)];
+      if (sameRow(x, y) || sameRow(y, b)) return x;
+      if (sameRow(x, b)) return y;
+      if (shows(m, k) !== shows(t, k)) return shows(m, k) ? x : y; // hidden by a mode switch there: the one on screen wins
+      // Both changed this set. Parts only one of them filled in are put together (weight here, reps there).
+      const clash = (["w", "r", "rir"] as const).some((f) => x[f].trim() && y[f].trim() && x[f] !== y[f]);
+      if (clash) return prefer === "mine" ? x : y;
+      const type = pick(b.t, x.t, y.t);
+      return { w: x.w || y.w, r: x.r || y.r, rir: x.rir || y.rir, ...(type ? { t: type } : {}) };
+    };
+    const values: Record<string, RowValues> = {};
+    for (const k of new Set([...Object.keys(m.values), ...Object.keys(t.values)])) {
+      const v = mergeRow(k);
+      if (rowHasInput(v) || v.t) values[k] = v;
+    }
+    // Switching modes hides the other mode's rows: never away from numbers just typed.
+    const unilateral = typed(m, old).length ? m.unilateral : typed(t, old).length ? t.unilateral : pick(old?.unilateral, m.unilateral, t.unilateral);
+    // A set removed on one device but filled in on the other stays.
+    const needed = [m, t].flatMap((d) => typed(d, old).filter((r) => rowHasInput(values[r.key])).map((r) => r.n));
+    const slotFrom = pick(old && { slot: old.slot, alts: old.alts }, { slot: m.slot, alts: m.alts }, { slot: t.slot, alts: t.alts });
+    return {
+      key: m.key,
+      exerciseId: m.exerciseId,
+      unilateral,
+      setCount: Math.max(pick(old?.setCount, m.setCount, t.setCount), ...needed),
+      values,
+      note: pick(old?.note, m.note, t.note),
+      ...(slotFrom.slot != null && slotFrom.alts ? { slot: slotFrom.slot, alts: slotFrom.alts } : {}),
+    };
+  };
+
+  // The order: from whichever device moved exercises, else the server's. The other one's own additions keep their place.
+  const order = (d: Draft, other: Draft) => d.blocks.map((b) => b.key).filter((k) => find(other, k));
+  const moved = (d: Draft) => (synced ? !same(order(d, synced), order(synced, d)) : prefer === "mine");
+  const [lead, rest] = moved(mine) && (!moved(theirs) || prefer === "mine") ? [mine, theirs] : [theirs, mine];
+  const keys = lead.blocks.map((b) => b.key);
+  rest.blocks.forEach((b, i) => {
+    if (keys.includes(b.key)) return;
+    const before = rest.blocks.slice(0, i).map((x) => x.key).reverse().find((k) => keys.includes(k));
+    keys.splice(before ? keys.indexOf(before) + 1 : 0, 0, b.key);
+  });
+
+  const blocks: DraftBlock[] = [];
+  for (const key of keys) {
+    const [was, m, t] = [find(synced, key), find(mine, key), find(theirs, key)];
+    if (m && t) blocks.push(both(was, m, t));
+    else {
+      const only = (m ?? t)!;
+      if (!was || typed(only, was).length) blocks.push(only); // added here, or removed there after numbers were typed here
+    }
+    const more = extra.get(key);
+    if (more && !keys.includes(more.block.key)) blocks.push(more.block);
+  }
+  // Already kept by an earlier merge: add what was typed since.
+  for (const { block, from } of extra.values()) {
+    const at = blocks.findIndex((b) => b.key === block.key);
+    if (at >= 0 && blocks[at] !== block) blocks[at] = from === "mine" ? both(undefined, block, blocks[at]) : both(undefined, blocks[at], block);
+  }
+  const finishKey = mine.finishKey; // never the other device's: End would take its result for this one's
+  const lastSetAt = Math.max(mine.lastSetAt ?? 0, theirs.lastSetAt ?? 0);
+  return { v: 1, blocks, ...(finishKey ? { finishKey } : {}), ...(lastSetAt ? { lastSetAt } : {}), ...(mine.edit ? { edit: mine.edit } : {}) };
 }
 
 /**
