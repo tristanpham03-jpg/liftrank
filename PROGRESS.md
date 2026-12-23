@@ -28,12 +28,11 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 - **One release, one migration:** `supabase db push` applies every pending file, so copy only that release's file into `supabase/migrations/`.
 - **Not done:** hiding photos during an iPhone screenshot. Apple has no supported way to do it; the known trick needs a native build and a real phone to test. Nothing in the app claims it.
 
-## Finding people (2026-12-22): on STAGING, not live
+## Finding people (2026-12-22): LIVE
 
 - **What:** `/community/people` (search by username or any word of a name; Suggested), `/community/followers` (your followers and who you follow; remove a follower). Reached from the Community row and the follower count on your own profile. Nobody can open someone else's lists.
 - **Suggested (owner's choice):** public profiles that post to Community, on by default, off in Settings → Profile. Never: you, friends, people you follow, blocks either way, anyone with a post removed by a moderator in the last 90 days. Order: most followers, then latest post.
-- **Data:** `docs/community-v1/people.sql` (one setting `suggest_me`, read-only functions). On staging as `20261222000200_find_people.sql`; NOT in `supabase/migrations/`.
-- **To go live:** promote it unchanged under that name, apply to production FIRST, then push the code.
+- **Data:** `docs/community-v1/people.sql` (one setting `suggest_me`, read-only functions). Applied to staging and production as `20261222000200_find_people.sql`.
 - **Checked:** `people.test.sql`; Flows AF, AD, AE, D, H, R on staging.
 
 ## Progress photos, the new profile and Compare (2026-12-22): LIVE
