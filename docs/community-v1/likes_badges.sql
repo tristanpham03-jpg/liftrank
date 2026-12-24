@@ -169,7 +169,9 @@ as $$
     'friendship_id', n.friendship_id,
     'friendship_pending', exists (select 1 from public.friendships f where f.id = n.friendship_id and f.status = 'pending'),
     'post_id', n.post_id,
-    'like_count', case when n.type = 'post_like' then public._post_likes(auth.uid(), n.post_id) end,
+    -- Your own like isn't one of the "others".
+    'like_count', case when n.type = 'post_like' then public._post_likes(auth.uid(), n.post_id)
+      - (select count(*) from public.post_likes k where k.post_id = n.post_id and k.user_id = auth.uid()) end,
     'comment_id', n.comment_id
   ) order by n.created_at desc), '[]'::jsonb)
   from (

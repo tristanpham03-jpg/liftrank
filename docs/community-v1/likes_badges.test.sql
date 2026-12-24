@@ -51,6 +51,10 @@ begin
   perform pg_temp.act_as(a); perform public.mark_notifications_read(null);
   if pg_temp.likes(c, pub, true) <> 'ok' then raise exception 'L3'; end if;
   t := pg_temp.bell(a); if t <> 'clm_03 2' then raise exception 'L3: second %', t; end if;
+  -- Liking your own post counts on the post, not as one of the "others" in your bell
+  perform pg_temp.likes(a, pub, true);
+  t := pg_temp.bell(a); if t <> 'clm_03 2' or pg_temp.sees(a, pub) <> '3 true' then raise exception 'L3: own like %', t; end if;
+  perform pg_temp.likes(a, pub, false);
   perform pg_temp.likes(c, pub, false);
   t := pg_temp.bell(a); if t <> 'clm_02 1' then raise exception 'L3: unlike %', t; end if;
   perform pg_temp.likes(b, pub, false);
