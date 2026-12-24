@@ -3,6 +3,7 @@ import { Camera, Clapperboard, Columns2, Lock, MapPin, MessageCircle, Settings }
 import { FollowButton } from "@/app/(app)/community/u/[username]/follow-button";
 import { FriendMenu } from "@/app/(app)/friends/friends-client";
 import { EmptySheet, PostList, Sheet } from "@/components/community/post-card";
+import { VerifiedBadge } from "@/components/community/verified";
 import { BackButton } from "@/components/nav/back-button";
 import { ReportButton } from "@/components/report-button";
 import { ShareButton } from "@/components/share-button";
@@ -19,6 +20,7 @@ import type { MyProfile, PublicProfile } from "@/lib/types";
 import { ProfileActions } from "./profile-actions";
 import { Stat } from "./profile-head";
 import { ProfileLifts } from "./profile-lifts";
+import { VerifyButton } from "./verify-button";
 import { ProfileTabs, type ProfileTab } from "./profile-tabs";
 
 /** Community on: who they are, then Photos, Posts and Lifts. Everything here is only what the person looking may see. */
@@ -98,7 +100,10 @@ export async function CommunityProfile({ profile, me, query }: { profile: Public
             <Stat n={profile.friend_count} label={profile.friend_count === 1 ? "Friend" : "Friends"} href={isMe ? "/friends" : undefined} />
           </div>
         </div>
-        <h1 className="mt-3.5 truncate text-[20px] font-bold leading-tight tracking-[-0.02em]">{name}</h1>
+        <div className="mt-3.5 flex items-center gap-1.5">
+          <h1 className="truncate text-[20px] font-bold leading-tight tracking-[-0.02em]">{name}</h1>
+          <VerifiedBadge id={profile.id} size={18} />
+        </div>
         {profile.bio ? <p className="mt-1 break-words text-[15px] leading-[1.45]">{profile.bio}</p> : null}
         {profile.gym ? (
           <p className="mt-1.5 flex items-center gap-1 text-sm text-fg-2">
@@ -153,6 +158,11 @@ export async function CommunityProfile({ profile, me, query }: { profile: Public
       )}
       {tab === "posts" ? <Posts username={profile.username} before={query.before} base={base} mine={isMe} /> : null}
       {tab === "lifts" ? <ProfileLifts profile={profile} me={me} /> : null}
+      {me.is_moderator && !blocked ? (
+        <div className="mt-8 px-1">
+          <VerifyButton userId={profile.id} username={profile.username} />
+        </div>
+      ) : null}
       {isMe ? null : (
         <div className="mt-8 px-1">
           <ReportButton targetType="profile" targetId={profile.id} what="profile" />

@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { communityEnabled } from "@/lib/community/flag";
 import { communitySource } from "@/lib/community/source";
 import { AppError, GENERIC_ERROR, friendlyError } from "@/lib/errors";
 import { postError } from "@/lib/community/rules";
-import { getUserId } from "@/lib/data";
+import { getUserId, rpc } from "@/lib/data";
 import { notifyActivity } from "@/lib/push/send";
+import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 async function run<T = undefined>(fn: () => Promise<T>): Promise<ActionResult<T>> {
@@ -115,4 +117,20 @@ export async function reportAction(type: "post" | "comment", id: string, categor
     const c = z.enum(["spam", "harassment", "inappropriate", "other"]).parse(category);
     await (await communitySource()).report(t, uuid.parse(id), c, details.slice(0, 500));
   });
+}
+
+/** No revalidation: the button already shows it, and refetching the feed would move posts under your finger. */
+export async function likePostAction(postId: string, like: boolean): Promise<ActionResult> {
+  try {
+    await (await communitySource()).setLike(uuid.parse(postId), z.boolean().parse(like));
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: e instanceof AppError ? e.message : GENERIC_ERROR };
+  }
+}
+
+/** Moderators only; mod_set_verified refuses anyone else. */
+export async function setVerifiedAction(userId: string, verified: boolean) {
+  if (!communityEnabled()) notFound();
+  return run<void>(async () => rpc(await createClient(), "mod_set_verified", { p_user: uuid.parse(userId), p_verified: z.boolean().parse(verified) }));
 }

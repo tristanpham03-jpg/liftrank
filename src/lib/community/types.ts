@@ -24,6 +24,9 @@ export type Post = {
   comment_count: number;
   /** Comments the author marked helpful: the plates on the post's bar. */
   helpful_count: number;
+  like_count: number;
+  /** You like it. */
+  liked: boolean;
   photos: PostPhoto[];
 };
 

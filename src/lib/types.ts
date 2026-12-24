@@ -156,6 +156,7 @@ export type UserSettings = {
   notify_group_joins: boolean;
   notify_follows?: boolean;
   notify_comments?: boolean;
+  notify_likes?: boolean;
   featured_exercise_ids: string[];
   /** Community (people.sql): appear in Suggested. Missing until the database has it. */
   suggest_me?: boolean;
@@ -269,7 +270,10 @@ export type NotificationItem = {
     | "new_follower"
     | "post_comment"
     | "comment_reply"
-    | "comment_helpful";
+    | "comment_helpful"
+    | "post_like";
+  /** post_like: everyone who likes it, the actor included. */
+  like_count?: number | null;
   /** Community notifications: the post (and comment) they're about. */
   post_id?: string | null;
   comment_id?: string | null;

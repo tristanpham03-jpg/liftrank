@@ -41,7 +41,7 @@ export async function saveSettings(input: {
   notifyFirstPlace: boolean;
   notifyGroupJoins: boolean;
   /** Only with Community on. */
-  community?: { follows: boolean; comments: boolean };
+  community?: { follows: boolean; comments: boolean; likes: boolean };
   featuredExerciseIds: string[];
   suggestMe?: boolean;
 }): Promise<ActionResult> {
@@ -61,7 +61,7 @@ export async function saveSettings(input: {
       notify_first_place: Boolean(input.notifyFirstPlace),
       notify_group_joins: Boolean(input.notifyGroupJoins),
       featured_exercise_ids: featured,
-      ...(input.community ? { notify_follows: Boolean(input.community.follows), notify_comments: Boolean(input.community.comments) } : {}),
+      ...(input.community ? { notify_follows: Boolean(input.community.follows), notify_comments: Boolean(input.community.comments), notify_likes: Boolean(input.community.likes) } : {}),
       ...(input.suggestMe === undefined ? {} : { suggest_me: Boolean(input.suggestMe) }),
     })
     .eq("user_id", userId);

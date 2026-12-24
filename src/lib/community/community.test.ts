@@ -144,3 +144,18 @@ describe("newLook", () => {
     expect(newLook({ COMMUNITY_ENABLED: "1" })).toBe(true);
   });
 });
+
+describe("likes", () => {
+  it("counts everyone but blocked people, and twice is once", () => {
+    const c = new FixtureCommunity();
+    const post = () => c.feed("community", null, me).items.find((p) => p.author.username === "fixture_maya")!;
+    expect(post()).toMatchObject({ like_count: 1, liked: false });
+    c.setLike(post().id, true);
+    c.setLike(post().id, true);
+    expect(post()).toMatchObject({ like_count: 2, liked: true });
+    c.setLike(post().id, false);
+    expect(post()).toMatchObject({ like_count: 1, liked: false });
+    const hidden = c.posts.find((p) => p.body!.startsWith("Blocked"))!;
+    expect(() => c.setLike(hidden.id, true)).toThrow("not_found");
+  });
+});

@@ -7,7 +7,9 @@ import { personHref } from "@/lib/community/flag";
 import { audienceLabel, categoryLabel } from "@/lib/community/rules";
 import type { Audience, Post } from "@/lib/community/types";
 import { HelpfulCount } from "./helpful";
+import { LikeButton } from "./like-button";
 import { PostPhotos } from "./post-photos";
+import { VerifiedBadge } from "./verified";
 
 export function FixturesBanner() {
   return (
@@ -34,8 +36,9 @@ export function PostAuthor({ post }: { post: Post }) {
         <Avatar name={a.display_name || a.username} seed={a.id} path={a.avatar_path} size={40} />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link href={personHref(a.username)} className="relative z-10 flex max-w-full items-baseline gap-1.5">
+        <Link href={personHref(a.username)} className="relative z-10 flex max-w-full items-center gap-1.5">
           <span className="truncate text-[15px] font-semibold">{a.display_name || a.username}</span>
+          <VerifiedBadge id={a.id} />
           {a.display_name && a.display_name !== a.username ? <span className="truncate text-sm text-fg-3">@{a.username}</span> : null}
         </Link>
         <p className="mt-0.5 flex items-center gap-1.5 text-[13px] leading-tight text-fg-3">
@@ -74,10 +77,13 @@ export function PostCard({ post }: { post: Post }) {
       </div>
       <PostPhotos photos={post.photos} by={post.author.display_name || post.author.username} href={href} className="mt-3" />
       <div className="mt-3 flex min-h-6 items-center justify-between gap-3 px-4 text-fg-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular">
-          <MessageCircle size={20} strokeWidth={1.8} aria-hidden />
-          {post.comments_enabled ? post.comment_count : "Off"}
-          <span className="sr-only">{post.comments_enabled ? (post.comment_count === 1 ? " comment" : " comments") : " comments off"}</span>
+        <span className="flex items-center gap-3">
+          {post.removed ? null : <LikeButton postId={post.id} liked={post.liked} count={post.like_count} />}
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium tabular">
+            <MessageCircle size={20} strokeWidth={1.8} aria-hidden />
+            {post.comments_enabled ? post.comment_count : "Off"}
+            <span className="sr-only">{post.comments_enabled ? (post.comment_count === 1 ? " comment" : " comments") : " comments off"}</span>
+          </span>
         </span>
         <HelpfulCount count={post.helpful_count} />
       </div>

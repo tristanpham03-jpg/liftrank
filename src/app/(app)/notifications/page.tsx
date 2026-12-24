@@ -69,6 +69,10 @@ function text(n: NotificationItem, unit: WeightUnit, meId: string) {
       return `${who} replied to your comment.`;
     case "comment_helpful":
       return `${who} marked your comment as helpful.`;
+    case "post_like": {
+      const others = (n.like_count ?? 1) - 1;
+      return `${who}${others > 0 ? ` and ${others} other${others === 1 ? "" : "s"}` : ""} liked your post.`;
+    }
   }
 }
 
@@ -95,6 +99,7 @@ function href(n: NotificationItem) {
     case "post_comment":
     case "comment_reply":
     case "comment_helpful":
+    case "post_like":
       return n.post_id ? `/community/p/${n.post_id}` : "/community";
   }
 }

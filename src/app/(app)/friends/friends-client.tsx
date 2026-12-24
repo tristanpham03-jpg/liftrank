@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import {
   blockUser, cancelFriendRequest, removeFriend, respondFriendRequest, searchUsers, sendFriendRequest, unblockUser,
 } from "@/app/(app)/social-actions";
+import { VerifiedBadge } from "@/components/community/verified";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import type { Relationship, UserSearchResult } from "@/lib/types";
@@ -55,7 +56,10 @@ export function FriendSearch() {
                 <Link href={`/u/${u.username}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar name={u.display_name || u.username} seed={u.id} path={u.avatar_path} />
                   <span className="min-w-0">
-                    <span className="block font-semibold truncate">{u.display_name || u.username}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate font-semibold">{u.display_name || u.username}</span>
+                      <VerifiedBadge id={u.id} />
+                    </span>
                     <span className="block text-sm text-fg-3 truncate">@{u.username}</span>
                   </span>
                 </Link>

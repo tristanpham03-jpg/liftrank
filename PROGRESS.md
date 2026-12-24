@@ -2,6 +2,14 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
+## Likes and verified badges (2026-12-23): LIVE
+
+- **Likes:** a heart on every post, in feeds and on the post. Anyone who can see a post can like it; nobody can list who did. One bell row per post ("Sam and 4 others liked your post"), new again at most once an hour. Never sent to phones. Settings → App → Likes turns the bell row off. No page revalidation on a like, so the feed doesn't move.
+- **Verified badge:** a solid disc with a tick after the name on posts, comments, profiles, people lists and messages. Not on leaderboards, where a tick means a verified lift. A moderator gives or removes it at the bottom of a profile. Changing the visible name or username removes it (Settings says so).
+- **How badges show:** `verified_people()` is loaded once by the app layout and shared through `VerifiedProvider`; meant for a short list (hundreds at most).
+- **Data:** `docs/community-v1/likes_badges.sql`, applied to production as `20261224000100_likes_badges.sql` (staging got the author's-own-like count fix separately as `20261224000200`). No new keys.
+- **Checked:** `likes_badges.test.sql`, `community.test.ts`, Flow AM, plus AD, AE, AF, AH, AI, AL, H, R on staging. **Not checked:** signed-in production, a real phone, the badge in dark mode.
+
 ## Notifications for friend requests, comments and follows (2026-12-23): LIVE
 
 - **What:** friend requests and their acceptance (invite links too), new followers, comments on your post, replies to your comment. The name and what they did, never a comment's words. "Marked helpful" and lift notifications stay under the bell only.
