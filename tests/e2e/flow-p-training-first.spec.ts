@@ -27,13 +27,13 @@ test("Flow P: Training is home, Progress shows real progression, Boards are rank
   await expect(page).toHaveURL(/\/progress$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/progress$/);
-  await expect(page.locator('nav.mobile-tabs a[aria-current="page"]')).toHaveText("Home");
+  await expect(page.locator('nav.mobile-tabs a[aria-current="page"]')).toHaveText(process.env.COMMUNITY_E2E ? "Progress" : "Home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
   await expect(page.getByRole("region", { name: "Activity" })).toContainText("No new activity");
 
   // 2. Navigation: Home | Training | Boards | Friends; no Submit tab.
   const tabs = page.locator('nav.mobile-tabs[aria-label="Main"] a');
-  await expect(tabs).toHaveText(["Home", "Training", "Boards", "Friends"]);
+  await expect(tabs).toHaveText(process.env.COMMUNITY_E2E ? ["Train", "Progress", "Community", /Profile$/] : ["Home", "Training", "Boards", "Friends"]);
 
   // 3. Empty Progress: an introduction, never sample numbers.
   await expect(page.getByText("Your progress starts with your first workout.")).toBeVisible();
@@ -89,16 +89,19 @@ test("Flow P: Training is home, Progress shows real progression, Boards are rank
   await expect(chart).toContainText("+10");
 
   // 5. Leaderboards: rankings-first, compact controls, Submit lift reachable, no "Your best" card.
-  await page.locator('nav.mobile-tabs a[href="/leaderboards"]').click();
+  if (process.env.COMMUNITY_E2E) {
+    await page.locator('nav.mobile-tabs a[href="/community"]').click();
+    await page.getByRole("navigation", { name: "People and boards" }).getByRole("link", { name: "Boards" }).click();
+  } else await page.locator('nav.mobile-tabs a[href="/leaderboards"]').click();
   await expect(page.getByRole("heading", { name: "Leaderboards" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Exercise: / })).toBeVisible();
   await expect(page.getByText("Your best")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("link", { name: "Friends", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('main a[href*="scope=friends"]').first()).toHaveAttribute("aria-current", "page");
   await page.locator("summary", { hasText: "Filters" }).click();
   await expect(page.getByRole("link", { name: "Verified only" })).toBeVisible();
   await page.getByRole("link", { name: "Submit lift" }).click();
   await expect(page).toHaveURL(/\/lift\/new/);
-  await expect(page.locator('nav.mobile-tabs a[aria-current="page"]')).toHaveText("Boards");
+  await expect(page.locator('nav.mobile-tabs a[aria-current="page"]')).toHaveText(process.env.COMMUNITY_E2E ? "Community" : "Boards");
 
   // 6. Behind the bell: Activity | Notifications.
   await page.getByRole("link", { name: /^Notifications/ }).first().click();

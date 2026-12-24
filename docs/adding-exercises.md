@@ -18,6 +18,10 @@ Add a new migration file (never edit a pushed one) that:
 ## 3. Search tags
 Add the slug to `EXERCISE_MUSCLES` in `src/lib/exercise-muscles.ts` (primary/secondary muscles). Add any new words people type to `MUSCLE_WORDS`. The unit tests fail if a catalog slug has no tags.
 
+Add the slug to `EXERCISE_VOLUME` in `src/lib/exercise-volume.ts` too, or weekly volume falls back to its main muscles only.
+
+**Machines come in pairs.** Every machine has a pin-loaded and a plate-loaded version. Add both, and list the pair in `src/lib/exercise-loading.ts`: the added one then shares the original's muscles, volume and similar exercises. A unit test fails if one is missing.
+
 ## 4. Illustration
 Until approved art exists, nothing to do: the app shows the fallback icon. When it's approved, run `python3 -I scripts/optimize-exercise-images.py <folder>` (file names = slugs), copy only the new `<slug>.webp` / `<slug>-thumb.webp` pairs into `public/exercises/img/`, keep `src/lib/exercise-images.ts` listing every illustrated slug, and remove the slug from the `pending` list in `src/lib/lib.test.ts`.
 

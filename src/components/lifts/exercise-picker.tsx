@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
 import { searchExercises } from "@/lib/exercise-search";
 import { CATEGORY_LABEL, EXERCISE_MUSCLES } from "@/lib/exercise-muscles";
+import { besideTwins } from "@/lib/exercise-loading";
 import { similarTo as curatedSimilar } from "@/lib/exercise-relations";
 import type { Exercise } from "@/lib/types";
 
@@ -74,8 +75,8 @@ export function ExercisePicker({
 
   const sections = useMemo(() => {
     const inCategory = (e: Exercise) => !category || e.category === category;
-    if (query.trim()) return [{ title: "Results", items: searchExercises(catalog.filter(inCategory), query, 30) }];
-    if (category) return [{ title: CATEGORY_LABEL[category] ?? category, items: catalog.filter(inCategory) }];
+    if (query.trim()) return [{ title: "Results", items: searchExercises(catalog.filter(inCategory), query, 30) }].filter((s) => s.items.length);
+    if (category) return [{ title: CATEGORY_LABEL[category] ?? category, items: besideTwins(catalog.filter(inCategory)) }];
     const recent = recentIds.map((id) => byId.get(id)).filter((e): e is Exercise => Boolean(e));
     const favs = catalog.filter((e) => favorites.has(e.id));
     const shown = new Set([...recent, ...favs].map((e) => e.id));
@@ -221,12 +222,12 @@ export function ExercisePicker({
                             type="button"
                             onClick={() => choose(e)}
                             className={cn(
-                              "flex-1 flex items-center gap-3 rounded-[12px] px-2.5 py-2.5 text-left hover:bg-white/[0.07]",
+                              "min-w-0 flex-1 flex items-center gap-3 rounded-[12px] px-2.5 py-2.5 text-left hover:bg-white/[0.07]",
                               selected && "bg-white/[0.06]",
                             )}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="block font-medium truncate">{e.name}</span>
+                              <span className="block font-medium leading-snug">{e.name}</span>
                               {e.id === currentId ? (
                                 <span className="mr-1.5 inline-block rounded-full bg-white/[0.08] px-1.5 text-[11px] font-medium text-fg-2">Current</span>
                               ) : inDayIds.includes(e.id) ? (

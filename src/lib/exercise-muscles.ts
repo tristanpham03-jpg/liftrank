@@ -1,3 +1,5 @@
+import { withTwins } from "./exercise-loading";
+
 /**
  * Search tags: the muscles each exercise trains, in a small fixed vocabulary.
  * Kept in code (not the database) so searching by muscle works for every
@@ -17,7 +19,7 @@ const PRESS: Muscle[] = ["front_delts", "triceps"];
 const ROW: Muscle[] = ["biceps", "rear_delts"];
 const OHP: Muscle[] = ["side_delts", "triceps"];
 
-export const EXERCISE_MUSCLES: Record<string, Tags> = {
+export const EXERCISE_MUSCLES: Record<string, Tags> = withTwins({
   "barbell-bench-press": t(["chest"], PRESS),
   "incline-barbell-bench-press": t(["upper_chest", "chest"], PRESS),
   "dumbbell-bench-press": t(["chest"], PRESS),
@@ -109,7 +111,7 @@ export const EXERCISE_MUSCLES: Record<string, Tags> = {
   "machine-close-grip-lat-row": t(["lats"], ["upper_back", "biceps"]),
   "weighted-back-extension": t(["lower_back", "glutes"], ["hamstrings"]),
   "dumbbell-preacher-curl": t(["biceps"], ["forearms"]),
-};
+});
 
 const DELTS: Muscle[] = ["shoulders", "front_delts", "side_delts", "rear_delts"];
 
@@ -146,6 +148,7 @@ export const EQUIPMENT_WORDS: Record<string, string[]> = {
   machine: ["selectorized", "plate_loaded", "smith_machine"], machines: ["selectorized", "plate_loaded", "smith_machine"],
   selectorized: ["selectorized"], stack: ["selectorized"],
   plate: ["plate_loaded"], plates: ["plate_loaded"],
+  pin: ["selectorized"], loaded: ["selectorized", "plate_loaded"],
   smith: ["smith_machine"],
   bodyweight: ["bodyweight", "assisted_bodyweight"], bw: ["bodyweight", "assisted_bodyweight"], calisthenics: ["bodyweight"],
 };

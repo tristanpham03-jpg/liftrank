@@ -37,7 +37,7 @@ test("Flow K2: search by muscle, equipment and alias in every exercise picker; c
   expect(await results()).not.toContain("Deadlift");
   if (all63) {
     await chips.getByRole("button", { name: "Abs/Core" }).click();
-    expect((await results()).sort()).toEqual(["Cable Crunch", "Hanging Knee Raise", "Hanging Leg Raise", "Machine Ab Crunch", "Standing Cable Crunch", "Weighted Decline Sit-Up"]);
+    expect((await results()).sort()).toEqual(["Cable Crunch", "Hanging Knee Raise", "Hanging Leg Raise", "Machine Ab Crunch", "Plate-Loaded Ab Crunch", "Standing Cable Crunch", "Weighted Decline Sit-Up"]);
     await chips.getByRole("button", { name: "All" }).click();
     await search.fill("sldl");
     await expect(picker.getByRole("listitem").first()).toContainText("Stiff-Leg Deadlift");
@@ -60,4 +60,41 @@ test("Flow K2: search by muscle, equipment and alias in every exercise picker; c
   await page.getByRole("dialog").getByLabel("Search exercises").fill(all63 ? "jm press" : "skull");
   await page.getByRole("dialog").getByRole("button", { name: all63 ? /^Smith Machine JM Press/ : /^Skull Crusher/ }).click();
   await expect(page.getByRole("link", { name: all63 ? "Smith Machine JM Press" : "Skull Crusher", exact: true })).toBeVisible();
+});
+
+test("Flow K3: a machine's pin-loaded and plate-loaded versions sit side by side, each with its own weight", async ({ page }) => {
+  test.skip(!(await ready()), "Needs hosted Supabase.");
+  const shot = (n: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }) : null);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await signUp(page, username("pins"));
+  await page.goto("/lift/new");
+  await page.getByRole("button", { name: /^Exercise:|^Choose exercise/ }).click();
+  const picker = page.getByRole("dialog");
+  const results = () => picker.getByRole("listitem").locator("button span.font-medium").allTextContents();
+  await picker.getByRole("group", { name: "Filter by category" }).getByRole("button", { name: "Legs" }).click();
+  const legs = await results();
+  expect(legs[legs.indexOf("Leg Press") + 1]).toBe("Pin-Loaded Leg Press");
+  expect(legs[legs.indexOf("Leg Extension") + 1]).toBe("Plate-Loaded Leg Extension");
+  await shot("legs");
+  await picker.getByLabel("Search exercises").fill("chest supported");
+  await expect(picker.getByText("No exercise matches “chest supported”.")).toBeVisible(); // still under Legs
+  await picker.getByRole("button", { name: "All", exact: true }).click();
+  const long = picker.getByRole("listitem").filter({ hasText: "Pin-Loaded Chest-Supported Close-Grip Row" });
+  const star = (await long.getByRole("button").last().boundingBox())!;
+  expect(star.x + star.width).toBeLessThanOrEqual(375); // the longest name wraps instead of pushing the star out
+  await shot("search");
+  await picker.getByLabel("Search exercises").fill("leg press");
+  expect((await results()).slice(0, 2)).toEqual(["Leg Press", "Pin-Loaded Leg Press"]);
+  await picker.getByRole("button", { name: /^Pin-Loaded Leg Press/ }).click();
+  await expect(page.getByText(/Logged weight: .*stack/i)).toBeVisible();
+  await shot("lift");
+
+  // From either one, the other is the first swap.
+  await page.goto("/training/exercise/pin-loaded-leg-press");
+  const close = page.getByRole("group", { name: "Close alternatives" });
+  await expect(close.getByRole("link").first()).toContainText("Leg Press");
+  await expect(close.getByRole("link").first()).toContainText("one is loaded with plates");
+  await expect(close.getByRole("link", { name: /Hack Squat/ })).toBeVisible();
+  await close.scrollIntoViewIfNeeded();
+  await shot("similar");
 });

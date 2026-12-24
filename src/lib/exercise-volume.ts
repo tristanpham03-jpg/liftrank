@@ -1,3 +1,5 @@
+import { withTwins } from "./exercise-loading";
+
 /**
  * How much one set of each exercise counts toward each muscle's weekly volume: 1 for a muscle the
  * exercise trains as a main mover, ½ for one it trains meaningfully as a helper. Kept separate from
@@ -34,7 +36,7 @@ const SQUAT: W = { quads: 1, glutes: 1, adductors: 0.5 };
 const CURL: W = { biceps: 1 };
 const LATERAL: W = { side_delts: 1 };
 
-export const EXERCISE_VOLUME: Record<string, W> = {
+export const EXERCISE_VOLUME: Record<string, W> = withTwins({
   // Chest
   "barbell-bench-press": PRESS,
   "dumbbell-bench-press": PRESS,
@@ -132,4 +134,4 @@ export const EXERCISE_VOLUME: Record<string, W> = {
   "hanging-leg-raise": { abs: 1 },
   "hanging-knee-raise": { abs: 1 },
   "weighted-decline-sit-up": { abs: 1 },
-};
+});
