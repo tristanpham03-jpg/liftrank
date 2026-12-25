@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { X } from "lucide-react";
+import { hideFirstPostCard } from "@/app/(app)/community/actions";
 import { InviteFriends } from "@/app/(app)/friends/invite-friends";
 import { Button } from "@/components/ui/button";
-import { FIRST_POST_COOKIE, FIRST_POST_QUESTION } from "@/lib/community/first-post";
+import { FIRST_POST_QUESTION } from "@/lib/community/first-post";
 import { EmptySheet, Sheet } from "./post-card";
 
 /** On top of the Community feed until your first post, or until you close it (remembered on this device). */
@@ -22,8 +23,8 @@ export function FirstPostCard() {
             aria-label="Hide"
             className="-mr-3 -mt-3 flex h-11 w-11 shrink-0 items-center justify-center text-fg-3 hover:text-fg-2"
             onClick={() => {
-              document.cookie = `${FIRST_POST_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
               setClosed(true);
+              void hideFirstPostCard().catch(() => {});
             }}
           >
             <X size={18} aria-hidden />

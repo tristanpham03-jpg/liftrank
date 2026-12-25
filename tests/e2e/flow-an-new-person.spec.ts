@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { checkStagingTarget, guardInputs } from "../../scripts/staging-guard.mjs";
+import { encodeCursor } from "../../src/lib/community/cursor";
 import { createConfirmedAndSignIn, hostedAdmin, signUp, username } from "./helpers";
 
 /** Flow AN — a new person: who to follow, an invite link, the first-post card. STAGING ONLY, like Flow AD. */
@@ -63,9 +64,15 @@ test("Flow AN: follow someone, get an invite link, write a first post", async ({
   await poster.goto("/community");
   await poster.getByTestId("first-post").getByRole("button", { name: "Hide" }).click();
   await expect(poster.getByTestId("first-post")).toHaveCount(0);
+  await expect.poll(async () => (await poster.context().cookies()).some((c) => c.name === "sblift_first_post_hidden")).toBe(true);
   await poster.reload();
   await expect(poster.getByTestId("post-card").first()).toBeVisible();
   await expect(poster.getByTestId("first-post")).toHaveCount(0);
+
+  // Past the oldest post isn't an empty community.
+  await poster.goto(`/community?before=${encodeURIComponent(encodeCursor({ at: "2000-01-01T00:00:00.000Z", id: "00000000-0000-4000-8000-000000000000" }))}`);
+  await expect(poster.getByText("No older posts")).toBeVisible();
+  await expect(poster.getByText("Be the first to post")).toHaveCount(0);
 });
 
 test("Flow AN: an invited person can say not now and still sets up", async ({ browser }) => {

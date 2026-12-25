@@ -441,7 +441,7 @@ export default async function LeaderboardsPage({
             board.rows.length > 0 ? (
               <EmptyState
                 className="mt-4"
-                title="Invite your friends and see who’s strongest."
+                title="No friends here yet"
                 action={
                   <Button asChild variant="secondary">
                     <Link href="/friends">Find friends</Link>

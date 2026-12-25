@@ -48,6 +48,16 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
               </Button>
             }
           />
+        ) : sp.before ? (
+          <EmptySheet
+            title="No older posts"
+            body="You’ve seen everything."
+            action={
+              <Button asChild>
+                <Link href="/community">Back to the latest</Link>
+              </Button>
+            }
+          />
         ) : (
           <EmptyCommunity />
         )

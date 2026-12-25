@@ -5,11 +5,11 @@ _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deplo
 ## New person experience (2026-12-24): on staging, NOT live
 
 - **Setup, last step ("Find your people"):** up to five Suggested people with Follow (hidden when there are none), a personal invite link instead of the plain sign-up address, Create a group, Done.
-- **Community feed:** until your first post, a card on top asks how long you've lifted and what you're working on; closing it is remembered on the device (cookie). With no posts at all: "Be the first to post" and Invite friends. The composer opened from either asks the same question as its placeholder.
+- **Community feed:** until your first post, a card on top asks how long you've lifted and what you're working on; closing it is remembered on the device for a year (a cookie the server sets). With no posts at all: "Be the first to post" and Invite friends. The composer opened from either asks the same question as its placeholder.
 - **Invited people** used to skip gym, first lift and people. Now adding the friend, or "Not now", carries on with setup (`/f/[token]?new=1`, set only by `chooseUsername`).
-- **Also:** following the only suggested person no longer empties the list under your finger (`suggested-people.tsx`, also on Find people). Invite texts say "train together", not "who's stronger".
+- **Also:** following the only suggested person no longer empties the list under your finger (`suggested-people.tsx`, also on Find people). Invite texts (friends and groups) say "train together", not "who’s stronger". People who join through a group link still skip this last step.
 - **Production has no Community posts yet**, so nobody is suggested there until someone with a public profile posts. No database changes.
-- **Checked:** Flow AN (new), A, AD, AF, AK, AM, B, E, I on staging; empty screens looked at. **Not checked:** a real phone, dark mode.
+- **Checked:** Flow AN (new), A, AD, AF, AK, AM, B, E, G, I on staging; empty screens looked at. **Not checked:** a real phone, dark mode.
 
 ## Pin-loaded and plate-loaded machines (2026-12-23): LIVE
 

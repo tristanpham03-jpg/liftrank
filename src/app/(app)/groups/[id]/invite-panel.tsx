@@ -57,7 +57,7 @@ export function InvitePanel({
           <ShareButton
             url={link}
             title={`Join ${groupName} on SBLift`}
-            text={`Join ${groupName} on SBLift and let’s see who’s strongest.`}
+            text={`Join ${groupName} on SBLift and let’s train together.`}
             label="Share invite"
             event="invite_shared"
           />
@@ -173,7 +173,7 @@ export function InviteCompact({ groupId, groupName, autoCreate }: { groupId: str
       <ShareButton
         url={link}
         title={`Join ${groupName} on SBLift`}
-        text={`Join ${groupName} on SBLift and let’s see who’s strongest.`}
+        text={`Join ${groupName} on SBLift and let’s train together.`}
         label="Share invite"
         event="invite_shared"
       />

@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { communityEnabled } from "@/lib/community/flag";
+import { FIRST_POST_COOKIE } from "@/lib/community/first-post";
 import { communitySource } from "@/lib/community/source";
 import { AppError, GENERIC_ERROR, friendlyError } from "@/lib/errors";
 import { postError } from "@/lib/community/rules";
 import { getUserId, rpc } from "@/lib/data";
+import { SITE_URL } from "@/lib/env";
 import { notifyActivity } from "@/lib/push/send";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -117,6 +120,11 @@ export async function reportAction(type: "post" | "comment", id: string, categor
     const c = z.enum(["spam", "harassment", "inappropriate", "other"]).parse(category);
     await (await communitySource()).report(t, uuid.parse(id), c, details.slice(0, 500));
   });
+}
+
+/** Set here, not in the browser: Safari forgets cookies made by a page's own script after a week. */
+export async function hideFirstPostCard() {
+  (await cookies()).set(FIRST_POST_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true, secure: SITE_URL.startsWith("https://") });
 }
 
 /** No revalidation: the button already shows it, and refetching the feed would move posts under your finger. */
