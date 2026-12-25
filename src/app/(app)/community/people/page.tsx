@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, MapPin } from "lucide-react";
 import { PageBar } from "@/components/community/post-card";
-import { PeopleList } from "@/components/community/person-row";
+import { SuggestedPeople } from "@/components/community/suggested-people";
 import { BackButton } from "@/components/nav/back-button";
-import { EmptyState, SectionTitle } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/misc";
 import { communityEnabled } from "@/lib/community/flag";
 import type { PersonCard } from "@/lib/community/people";
 import { requireProfile, rpc } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
+import { InviteFriends } from "../../friends/invite-friends";
 import { PeopleSearch } from "./search";
 
 export const metadata: Metadata = { title: "Find people" };
@@ -27,14 +28,17 @@ export default async function PeoplePage() {
           <span className="flex-1 font-semibold">SBL near me</span>
           <ChevronRight size={18} className="shrink-0 text-fg-3" aria-hidden />
         </Link>
-        {suggested.length ? (
-          <section>
-            <SectionTitle>Suggested</SectionTitle>
-            <PeopleList people={suggested} />
-          </section>
-        ) : (
-          <EmptyState title="No suggestions right now" body="Search for someone by name or username." />
-        )}
+        <SuggestedPeople
+          people={suggested}
+          empty={
+            <>
+              <EmptyState title="No suggestions right now" body="Search for someone by name or username, or invite people you train with." />
+              <div className="mt-4">
+                <InviteFriends />
+              </div>
+            </>
+          }
+        />
       </PeopleSearch>
     </>
   );

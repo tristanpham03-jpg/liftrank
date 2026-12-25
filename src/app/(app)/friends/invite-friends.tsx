@@ -14,7 +14,7 @@ import { isNativeApp, nativeShare } from "@/lib/native";
  * supported) and Copy. Creating the link and opening the share sheet are two
  * taps, because iPhone Safari only allows sharing directly from a tap.
  */
-export function InviteFriends() {
+export function InviteFriends({ variant = "primary" }: { variant?: "primary" | "secondary" } = {}) {
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +36,7 @@ export function InviteFriends() {
       <div>
         <Button
           size="lg"
+          variant={variant}
           block
           disabled={pending}
           onClick={() =>
@@ -65,7 +66,7 @@ export function InviteFriends() {
             className="flex-1"
             onClick={async () => {
               void trackClientEvent("friend_invite_shared");
-              const share = { title: "SBLift", text: "Add me on SBLift and let’s see who’s stronger.", url };
+              const share = { title: "SBLift", text: "I’m on SBLift. Join me and let’s train together.", url };
               const inApp = await nativeShare(share);
               if (inApp === "shared" || inApp === "cancelled") return;
               if (inApp === "failed") return void copy(url);

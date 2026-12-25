@@ -22,7 +22,7 @@ const chip = (on: boolean) =>
  * Words, photos, or both; optional feedback focus; who sees it, said plainly.
  * `clientId`: made on the server once per composer, so a retried or double-tapped Publish makes one post.
  */
-export function Composer({ clientId, userId, canAddPhotos = true }: { clientId: string; userId: string; canAddPhotos?: boolean }) {
+export function Composer({ clientId, userId, canAddPhotos = true, placeholder = "What are you working on?" }: { clientId: string; userId: string; canAddPhotos?: boolean; placeholder?: string }) {
   const [state, action, pending] = useActionState(createPostAction, null);
   const [body, setBody] = useState("");
   const [photos, setPhotos] = useState<Picked[]>([]);
@@ -121,7 +121,7 @@ export function Composer({ clientId, userId, canAddPhotos = true }: { clientId: 
             onChange={(e) => setBody(e.target.value)}
             maxLength={POST_MAX}
             rows={4}
-            placeholder="What are you working on?"
+            placeholder={placeholder}
             className="block field-sizing-content min-h-24 w-full resize-none border-0 bg-transparent px-4 text-[18px] leading-[1.45] placeholder:text-fg-3 focus-visible:shadow-none!"
           />
           {photos.length ? (

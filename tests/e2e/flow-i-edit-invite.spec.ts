@@ -64,9 +64,14 @@ test("Flow I: edit a lift (rescored, notes-only keeps it) → invite link → fr
   await expect(b).toHaveURL(/\/onboarding/);
   await b.getByLabel("Username").fill(friend);
   await b.getByRole("button", { name: "Continue" }).click();
-  await expect(b).toHaveURL(new RegExp(`${invitePath}$`));
+  await expect(b).toHaveURL(new RegExp(`${invitePath}${process.env.COMMUNITY_E2E ? "\\?new=1" : ""}$`));
   // Deliberate consent.
   await b.getByRole("button", { name: `Add ${owner} as a friend` }).click();
+  if (process.env.COMMUNITY_E2E) {
+    // Someone new carries on setting up instead of ending on the friend's profile.
+    await expect(b).toHaveURL(/\/onboarding\/gym$/);
+    await b.goto(`/u/${owner}`);
+  }
   await expect(b).toHaveURL(new RegExp(`/u/${owner}$`));
   await expect(b.getByRole("main")).toContainText(/1\s*friend/i);
 

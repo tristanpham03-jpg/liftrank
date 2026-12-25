@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { communityEnabled } from "@/lib/community/flag";
 import { getUserId, rpc, track } from "@/lib/data";
 import { AppError, GENERIC_ERROR } from "@/lib/errors";
 import { consumePendingInvite, pendingFriendInvitePath } from "@/lib/invites";
@@ -34,7 +35,8 @@ export async function chooseUsername(_: UsernameState, formData: FormData): Prom
     redirect(`/onboarding/gym?group=${joined}`);
   }
   const friendInvite = await pendingFriendInvitePath();
-  if (friendInvite) redirect(friendInvite);
+  // new=1: after answering the invite, setup carries on instead of ending on their profile.
+  if (friendInvite) redirect(communityEnabled() ? `${friendInvite}?new=1` : friendInvite);
   redirect("/onboarding/gym");
 }
 

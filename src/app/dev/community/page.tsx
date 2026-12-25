@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Composer } from "@/app/(app)/community/new/composer";
 import { Comments } from "@/app/(app)/community/p/[id]/post-client";
+import { EmptyCommunity, FirstPostCard } from "@/components/community/first-post";
 import { CommunityNav } from "@/components/community/community-nav";
 import { FixturesBanner, PostAuthor, PostList, Sheet } from "@/components/community/post-card";
 import { FIXTURE_ME, FixtureCommunity } from "@/lib/community/fixtures";
@@ -9,7 +10,7 @@ import { threadComments } from "@/lib/community/rules";
 
 export const dynamic = "force-dynamic";
 
-const VIEWS = ["community", "following", "post", "compose"] as const;
+const VIEWS = ["community", "following", "post", "compose", "first", "empty"] as const;
 type View = (typeof VIEWS)[number];
 
 /**
@@ -39,6 +40,17 @@ export default async function DevCommunityPage({ searchParams }: { searchParams:
         <>
           <CommunityNav feed={view} />
           <PostList posts={store.feed(view, null, me, 20).items} />
+        </>
+      ) : view === "first" ? (
+        <>
+          <CommunityNav feed="community" />
+          <FirstPostCard />
+          <PostList posts={store.feed("community", null, me, 20).items} />
+        </>
+      ) : view === "empty" ? (
+        <>
+          <CommunityNav feed="community" />
+          <EmptyCommunity />
         </>
       ) : view === "post" ? (
         <>

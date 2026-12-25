@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 
 /** The deliberate step: nothing happens until this is tapped. */
-export function AcceptFriendInvite({ token, name }: { token: string; name: string }) {
+export function AcceptFriendInvite({ token, name, next }: { token: string; name: string; next?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -21,7 +21,7 @@ export function AcceptFriendInvite({ token, name }: { token: string; name: strin
           start(async () => {
             const res = await acceptFriendInvite(token);
             if (!res.ok) return setError(res.error);
-            router.push(`/u/${res.data.username}`);
+            router.push(next ?? `/u/${res.data.username}`);
           })
         }
       >

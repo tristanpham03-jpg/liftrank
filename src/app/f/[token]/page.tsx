@@ -18,13 +18,15 @@ type Preview = {
 };
 
 /** A friend's invite link. Opening it changes nothing; you choose to add them. */
-export default async function FriendInvitePage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function FriendInvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ new?: string }> }) {
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const preview: Preview = isInviteToken(token)
     ? (((await supabase.rpc("get_friend_invite_preview", { p_token: token })).data as Preview) ?? { valid: false })
     : { valid: false };
   const profile = await getMyProfile().catch(() => null);
+  // Came here in the middle of setting up (onboarding/actions.ts): either answer goes back to it.
+  const next = sp.new === "1" && profile?.username ? "/onboarding/gym" : undefined;
   const inviter = preview.inviter;
   const name = inviter ? inviter.display_name || `@${inviter.username}` : "";
 
@@ -52,7 +54,14 @@ export default async function FriendInvitePage({ params }: { params: Promise<{ t
                   <Link href={`/u/${inviter.username}`}>You’re already friends. Open profile</Link>
                 </Button>
               ) : profile?.username ? (
-                <AcceptFriendInvite token={token} name={name} />
+                <>
+                  <AcceptFriendInvite token={token} name={name} next={next} />
+                  {next ? (
+                    <Button asChild size="lg" variant="ghost" block>
+                      <Link href={next}>Not now</Link>
+                    </Button>
+                  ) : null}
+                </>
               ) : profile ? (
                 <Button asChild size="lg" block>
                   <Link href={`/f/${token}/continue?to=onboarding`} prefetch={false}>Pick a username first</Link>
@@ -75,7 +84,7 @@ export default async function FriendInvitePage({ params }: { params: Promise<{ t
             <h1 className="text-[32px] font-bold leading-tight tracking-[-0.03em]">This invite can’t be used</h1>
             <p className="mt-2 text-fg-2">The link is invalid, expired or used up. Ask your friend for a new one.</p>
             <Button asChild size="lg" variant="secondary" className="mt-8">
-              <Link href="/">Go to SBLift</Link>
+              <Link href={next ?? "/"}>{next ? "Continue" : "Go to SBLift"}</Link>
             </Button>
           </>
         )}

@@ -75,7 +75,7 @@ export default async function FriendsPage() {
           </ul>
         ) : (
           <EmptyState
-            title="Invite your friends and see who’s strongest."
+            title="No friends yet"
             body="Send your invite link above, or search for their username."
           />
         )}
