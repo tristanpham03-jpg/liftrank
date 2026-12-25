@@ -36,7 +36,9 @@ test("Returning user logs a PR in five taps or fewer", async ({ page }) => {
   await expect(page).toHaveURL(/\/training/);
 
   // Taps 1–2: Boards → Submit lift. Exercise, weight, reps and unit are remembered.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leaderboards" }).click();
+  // With Community on, Boards sits inside the Community tab (one more tap).
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: process.env.COMMUNITY_E2E ? "Community" : "Leaderboards" }).click();
+  if (process.env.COMMUNITY_E2E) await page.getByRole("navigation", { name: "People and boards" }).getByRole("link", { name: "Boards" }).click();
   await page.getByRole("link", { name: "Submit lift" }).click();
   await expect(page.getByLabel("Weight")).toHaveValue("200");
   await expect(page.getByLabel("Reps")).toHaveValue("5");

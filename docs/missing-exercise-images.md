@@ -2,6 +2,8 @@
 
 Generated 2026-11-17 from the hosted database (87 exercises, after migration 0019), the files in `public/exercises/img/` and the approval list in `src/lib/exercise-images.ts`. Machine-readable copy: [`missing-exercise-images.json`](missing-exercise-images.json).
 
+The 23 added pin-loaded and plate-loaded versions (`src/lib/exercise-loading.ts`) have no illustration either.
+
 **Catalog after 0019: 87 exercises · illustrated: 63 · missing: 24.** Until an image is approved the app shows its icon fallback; nothing breaks.
 
 ## Visual standard

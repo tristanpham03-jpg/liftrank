@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { LOADING_TWINS, besideTwins, loadingTwin } from "./exercise-loading";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Exercise } from "./types";
@@ -378,6 +379,7 @@ describe("exercise catalog and muscle search", () => {
     "20261011001900_alternatives_quick_sessions_exercises.sql", "20261208000100_top_half_shoulder_press.sql", "20261211000100_cable_supination_tnf_cuffed.sql",
   ]
     .map((f) => readFileSync(path.join(process.cwd(), "supabase/migrations", f), "utf8"))
+    .concat(readFileSync(path.join(process.cwd(), "docs/community-v1/pin_plate.sql"), "utf8"))
     .join("\n");
   const rows = [...sql.matchAll(/\('([^']+)', '([a-z0-9-]+)', '(\w+)', '([^']+)', '(\w+)', '(\w+)', '(\w+)', (?:true|false), (?:null|[\d.]+), (?:null|[\d.]+), (\d+)[,)]/g)];
   const aliasRows = [...sql.matchAll(/\('([a-z0-9-]+)', '([a-z0-9 ]+)'\)/g)];
@@ -399,13 +401,13 @@ describe("exercise catalog and muscle search", () => {
   const names = (q: string, n = 30) => searchExercises(catalog, q, n).map((e) => e.name);
   const slugs = (q: string, n = 30) => searchExercises(catalog, q, n).map((e) => e.slug);
 
-  it("has 91 distinct exercises, six of them Abs/Core, all tagged for search", async () => {
+  it("has 114 distinct exercises, seven of them Abs/Core, all tagged for search", async () => {
     const { EXERCISE_MUSCLES, CATEGORY_LABEL } = await import("./exercise-muscles");
-    expect(catalog).toHaveLength(91);
-    expect(new Set(catalog.map((e) => e.slug)).size).toBe(91);
-    expect(new Set(catalog.map((e) => e.name.toLowerCase())).size).toBe(91);
+    expect(catalog).toHaveLength(114);
+    expect(new Set(catalog.map((e) => e.slug)).size).toBe(114);
+    expect(new Set(catalog.map((e) => e.name.toLowerCase())).size).toBe(114);
     expect(catalog.filter((e) => e.category === "core").map((e) => e.slug).sort()).toEqual(
-      ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "standing-cable-crunch", "weighted-decline-sit-up"],
+      ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "plate-loaded-ab-crunch", "standing-cable-crunch", "weighted-decline-sit-up"],
     );
     for (const e of catalog) expect(EXERCISE_MUSCLES[e.slug], e.slug).toBeDefined();
     expect(CATEGORY_LABEL.core).toBe("Abs/Core");
@@ -419,6 +421,8 @@ describe("exercise catalog and muscle search", () => {
       "cable-triceps-extension", "machine-close-grip-lat-row", "weighted-back-extension", "dumbbell-preacher-curl",
       // 0025, 0026
       "top-half-shoulder-press", "tnf-reverse-curl", "cuffed-cable-lateral-raise", "standing-cable-crunch",
+      // Pin-loaded and plate-loaded versions
+      ...Object.keys(LOADING_TWINS),
     ];
     const { EXERCISE_IMAGES } = await import("./exercise-images");
     expect([...EXERCISE_IMAGES].sort()).toEqual(catalog.map((e) => e.slug).filter((s) => !pending.includes(s)).sort());
@@ -445,7 +449,7 @@ describe("exercise catalog and muscle search", () => {
     expect(similarTo("machine-lateral-raise").map((x) => x.slug)).toEqual(expect.arrayContaining(["cable-lateral-raise", "lateral-raise"]));
     const lat = similarTo("lat-pulldown");
     // Wide vs close grip are different exercises (adduction vs extension), not swaps; the pull-up is the swap.
-    expect(lat[0]).toMatchObject({ slug: "pull-up", type: "close" });
+    expect(lat.slice(0, 2)).toMatchObject([{ slug: "plate-loaded-lat-pulldown", type: "close" }, { slug: "pull-up", type: "close" }]);
     expect(lat.filter((x) => x.type === "related").map((x) => x.slug)).toEqual(["close-grip-lat-pulldown", "close-grip-lat-row"]);
     const wideRow = similarTo("chest-supported-wide-grip-row");
     expect(wideRow.find((x) => x.slug === "chest-supported-close-grip-row")?.type).toBe("related");
@@ -493,9 +497,9 @@ describe("exercise catalog and muscle search", () => {
     expect(names("lats")).toEqual(expect.arrayContaining(["Lat Pulldown", "Close-Grip Lat Pulldown", "Pull-Up"]));
   });
 
-  it("'abs' and 'core' list the five abdominal exercises first", () => {
-    const core = ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "weighted-decline-sit-up"];
-    for (const q of ["abs", "core", "Abs"]) expect(slugs(q).slice(0, 5).sort(), q).toEqual(core);
+  it("'abs' and 'core' list the abdominal exercises first", () => {
+    const core = ["cable-crunch", "hanging-knee-raise", "hanging-leg-raise", "machine-ab-crunch", "plate-loaded-ab-crunch", "weighted-decline-sit-up"];
+    for (const q of ["abs", "core", "Abs"]) expect(slugs(q).slice(0, 6).sort(), q).toEqual(core);
   });
 
   it("finds the 0026 exercises by their community names (migration 0026)", () => {
@@ -511,6 +515,42 @@ describe("exercise catalog and muscle search", () => {
     expect(cable.every((e) => e.equipment_type === "cable")).toBe(true);
     expect(names("cable bicep")[0]).toBe("Cable Curl");
     expect(names("db bicep")).toEqual(expect.arrayContaining(["Dumbbell Curl", "Incline Dumbbell Curl", "Hammer Curl"]));
+  });
+
+  it("has every machine both pin-loaded and plate-loaded", async () => {
+    const { EXERCISE_VOLUME } = await import("./exercise-volume");
+    const { EXERCISE_MUSCLES } = await import("./exercise-muscles");
+    const { similarTo } = await import("./exercise-relations");
+    const bySlug = new Map(catalog.map((e) => [e.slug, e]));
+    for (const e of catalog.filter((x) => ["selectorized", "plate_loaded"].includes(x.equipment_type))) {
+      const twin = bySlug.get(loadingTwin(e.slug) ?? "");
+      expect(twin, e.slug).toBeDefined();
+      // The lat pulldown is listed as a cable; every other pair is one of each.
+      if (twin!.slug !== "lat-pulldown") expect([e.equipment_type, twin!.equipment_type].sort(), e.slug).toEqual(["plate_loaded", "selectorized"]);
+      expect(twin!.category, e.slug).toBe(e.category);
+      expect(twin!.muscle_group, e.slug).toBe(e.muscle_group);
+      expect(EXERCISE_MUSCLES[e.slug], e.slug).toEqual(EXERCISE_MUSCLES[twin!.slug]);
+      expect(EXERCISE_VOLUME[e.slug], e.slug).toBeDefined();
+      expect(EXERCISE_VOLUME[e.slug], e.slug).toEqual(EXERCISE_VOLUME[twin!.slug]);
+      expect(similarTo(e.slug)[0].slug, e.slug).toBe(twin!.slug);
+    }
+    // An added version offers the original's swaps, never itself.
+    expect(similarTo("plate-loaded-chest-press").map((x) => x.slug)).toEqual(["machine-chest-press", "barbell-bench-press", "dumbbell-bench-press"]);
+    // The original is still first by its plain name; the loading narrows it down.
+    expect(slugs("leg press").slice(0, 2)).toEqual(["leg-press", "pin-loaded-leg-press"]);
+    expect(slugs("chest press")[0]).toBe("machine-chest-press");
+    expect(slugs("pin leg press")[0]).toBe("pin-loaded-leg-press");
+    expect(slugs("plate loaded leg extension")[0]).toBe("plate-loaded-leg-extension");
+    expect(slugs("pin loaded leg extension")[0]).toBe("leg-extension");
+    expect(slugs("plate loaded", 60)).toEqual(expect.arrayContaining(["leg-press", "plate-loaded-chest-press"]));
+    expect(slugs("pin loaded", 60)).toEqual(expect.arrayContaining(["leg-extension", "pin-loaded-row"]));
+    // Listed side by side, nothing lost.
+    const legs = besideTwins(catalog.filter((e) => e.category === "legs"));
+    expect(legs).toHaveLength(catalog.filter((e) => e.category === "legs").length);
+    expect(legs[legs.findIndex((e) => e.slug === "leg-press") + 1].slug).toBe("pin-loaded-leg-press");
+    // No search word belongs to two exercises.
+    const owners = new Map<string, string>();
+    for (const e of catalog) for (const a of e.aliases) { expect(owners.get(a) ?? e.slug, a).toBe(e.slug); owners.set(a, e.slug); }
   });
 
   it("allows left/right only where it makes sense (migration 0017)", () => {

@@ -1,3 +1,5 @@
+import { LOADING_TWINS, loadingTwin } from "./exercise-loading";
+
 /**
  * Curated Similar Exercises: hand-picked, reviewable relationships between
  * catalog exercises (by slug). No AI, no "everything that hits the same
@@ -114,12 +116,17 @@ export const RELATIONS: Relation[] = [
 
 export type Similar = { slug: string; type: RelationType; reason: string };
 
-/** Curated suggestions for one exercise, close alternatives first, in list order. */
+/**
+ * Curated suggestions for one exercise, close alternatives first, in list order. The same machine loaded the other
+ * way always comes first, and an added version (exercise-loading.ts) shares its original's suggestions.
+ */
 export function similarTo(slug: string): Similar[] {
-  const out: Similar[] = [];
+  const twin = loadingTwin(slug);
+  const out: Similar[] = twin ? [{ slug: twin, type: "close", reason: "Same movement; one is loaded with plates, the other with a pin" }] : [];
+  const original = LOADING_TWINS[slug] ?? slug;
   for (const r of RELATIONS) {
-    if (r.a === slug) out.push({ slug: r.b, type: r.type, reason: r.reason });
-    else if (r.b === slug) out.push({ slug: r.a, type: r.type, reason: r.reason });
+    if (r.a === original) out.push({ slug: r.b, type: r.type, reason: r.reason });
+    else if (r.b === original) out.push({ slug: r.a, type: r.type, reason: r.reason });
   }
   return [...out.filter((s) => s.type === "close"), ...out.filter((s) => s.type === "related")];
 }

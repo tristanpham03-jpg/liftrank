@@ -7,7 +7,7 @@ export const EQUIPMENT_LABEL: Record<string, string> = {
   smith_machine: "Smith machine",
   cable: "Cable",
   plate_loaded: "Plate-loaded",
-  selectorized: "Machine",
+  selectorized: "Pin-loaded",
   bodyweight: "Bodyweight",
   assisted_bodyweight: "Assisted",
   other: "Other",
