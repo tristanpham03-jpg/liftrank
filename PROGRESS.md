@@ -2,13 +2,13 @@
 
 _Last updated: 2026-11-29 · Done: Phases 1–7 + friend verification · **Deployed (unlisted) at https://liftrank-roan.vercel.app** · Finishing launch setup (see "Deployment status")_
 
-## Pin-loaded and plate-loaded machines (2026-12-23): on staging, NOT live
+## Pin-loaded and plate-loaded machines (2026-12-23): LIVE
 
 - **What:** every machine now has both versions: 23 added exercises (91 → 114), including a plate-loaded lat pulldown. Existing exercises keep their name, history and board. Each version is its own exercise because the logged number differs (stack number vs all the plates). Smith and other cable exercises are unchanged.
 - **How:** pairs live in `src/lib/exercise-loading.ts`; the added one shares the original's muscles, weekly volume and similar exercises, is listed right after it in a category, and is its first close alternative. The label "Machine" is now "Pin-loaded". Searching "pin loaded" or "plate loaded" works.
 - **Also fixed:** the exercise picker says so when a search under a category finds nothing (it was blank); long names wrap instead of pushing the star off the screen.
-- **Data:** `docs/community-v1/pin_plate.sql`, on staging as `20261224000300_pin_plate_loaded.sql`. No illustrations for the added ones.
-- **Checked:** `pin_plate.test.sql`, `lib.test.ts`, Flows A, AD, E, K, M, N, P, Q, U, W on staging. Flows A and P were updated for the Community tabs.
+- **Data:** `docs/community-v1/pin_plate.sql`, on staging and production as `20261224000300_pin_plate_loaded.sql`. No illustrations for the added ones.
+- **Checked:** `pin_plate.test.sql`, `lib.test.ts`, Flows A, AD, E, K, M, N, P, Q, U, W on staging. Flows A and P were updated for the Community tabs. **Not checked:** signed-in production, a real phone.
 
 ## Likes and verified badges (2026-12-23): LIVE
 
